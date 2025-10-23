@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>眼健康平台 - 多模态对话</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #f5f5f5;
+            color: #333;
+        }
+
+        .container {
+            max-width: 375px;
+            margin: 0 auto;
+            background-color: #fff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding-bottom: 80px; /* 为底部导航栏留出空间 */
+        }
+
+        /* 头部 */
+        .header {
+            background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            position: relative;
+        }
+
+        .back-btn {
+            position: absolute;
+            left: 20px;
+            top: 20px;
+            font-size: 20px;
+            color: white;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .header h1 {
+            font-size: 20px;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .ai-status {
+            position: absolute;
+            right: 20px;
+            top: 20px;
+            display: flex;
+            align-items: center;
+            font-size: 12px;
+            opacity: 0.9;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background-color: #4CAF50;
+            border-radius: 50%;
+            margin-right: 5px;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        /* 对话区域 */
+        .chat-container {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            background-color: #f8f9fa;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            display: flex;
+            align-items: flex-start;
+        }
+
+        .message.user {
+            justify-content: flex-end;
+        }
+
+        .message.assistant {
+            justify-content: flex-start;
+        }
+
+        .message-avatar {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            margin: 0 10px;
+        }
+
+        .message.user .message-avatar {
+            background-color: #27ae60;
+            color: white;
+            order: 2;
+        }
+
+        .message.assistant .message-avatar {
+            background-color: #e8f5e8;
+            color: #27ae60;
+        }
+
+        .message-content {
+            max-width: 70%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            font-size: 14px;
+            line-height: 1.4;
+        }
+
+        .message.user .message-content {
+            background-color: #27ae60;
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        .message.assistant .message-content {
+            background-color: white;
+            color: #333;
+            border-bottom-left-radius: 4px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .message-time {
+            font-size: 11px;
+            color: #999;
+            margin-top: 5px;
+            text-align: center;
+        }
+
+        /* 多模态输入区域 */
+        .input-area {
+            background-color: white;
+            border-top: 1px solid #eee;
+            padding: 15px 20px;
+        }
+
+        .input-tabs {
+            display: flex;
+            margin-bottom: 15px;
+            background-color: #f8f9fa;
+            border-radius: 25px;
+            padding: 3px;
+        }
+
+        .input-tab {
+            flex: 1;
+            padding: 8px 12px;
+            text-align: center;
+            font-size: 12px;
+            color: #666;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .input-tab.active {
+            background-color: #27ae60;
+            color: white;
+        }
+
+        .input-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .input-field {
+            flex: 1;
+            padding: 12px 15px;
+            border: 1px solid #ddd;
+            border-radius: 25px;
+            font-size: 14px;
+            background-color: #f8f9fa;
+        }
+
+        .input-field:focus {
+            outline: none;
+            border-color: #27ae60;
+        }
+
+        .input-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .action-btn {
+            width: 40px;
+            height: 40px;
+            border: none;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .voice-btn {
+            background-color: #e74c3c;
+            color: white;
+        }
+
+        .voice-btn:hover {
+            background-color: #c0392b;
+        }
+
+        .voice-btn.recording {
+            background-color: #27ae60;
+            animation: pulse 1s infinite;
+        }
+
+        .camera-btn {
+            background-color: #3498db;
+            color: white;
+        }
+
+        .camera-btn:hover {
+            background-color: #2980b9;
+        }
+
+        .send-btn {
+            background-color: #27ae60;
+            color: white;
+        }
+
+        .send-btn:hover {
+            background-color: #229954;
+        }
+
+        .send-btn:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+
+        /* 快捷回复 */
+        .quick-replies {
+            padding: 15px 20px;
+            background-color: white;
+            border-top: 1px solid #eee;
+        }
+
+        .quick-replies-title {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 10px;
+        }
+
+        .quick-reply-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .quick-reply-tag {
+            padding: 6px 12px;
+            background-color: #f8f9fa;
+            color: #666;
+            border-radius: 15px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .quick-reply-tag:hover {
+            background-color: #e9ecef;
+        }
+
+        /* 模态输入区域 */
+        .modal-input {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            z-index: 1000;
+        }
+
+        .modal-content {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background-color: white;
+            border-radius: 20px 20px 0 0;
+            padding: 20px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-title {
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .modal-close {
+            font-size: 24px;
+            color: #999;
+            cursor: pointer;
+        }
+
+        /* 语音输入 */
+        .voice-input {
+            text-align: center;
+            padding: 40px 20px;
+        }
+
+        .voice-visualizer {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background-color: #f8f9fa;
+            margin: 0 auto 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            color: #e74c3c;
+        }
+
+        .voice-text {
+            font-size: 16px;
+            color: #666;
+            margin-bottom: 20px;
+        }
+
+        /* 图片输入 */
+        .image-input {
+            text-align: center;
+        }
+
+        .image-upload-area {
+            border: 2px dashed #ddd;
+            border-radius: 12px;
+            padding: 40px 20px;
+            margin-bottom: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .image-upload-area:hover {
+            border-color: #667eea;
+            background-color: #f8f9fa;
+        }
+
+        .upload-icon {
+            font-size: 40px;
+            color: #999;
+            margin-bottom: 10px;
+        }
+
+        .upload-text {
+            font-size: 14px;
+            color: #666;
+        }
+
+        .image-preview {
+            display: none;
+            margin-bottom: 20px;
+        }
+
+        .preview-image {
+            max-width: 100%;
+            max-height: 200px;
+            border-radius: 8px;
+        }
+
+        /* 底部导航 */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 375px;
+            background-color: #fff;
+            border-top: 1px solid #eee;
+            display: flex;
+            justify-content: space-around;
+            padding: 10px 0;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+            z-index: 1000;
+        }
+
+        .nav-item {
+            text-align: center;
+            color: #999;
+            font-size: 12px;
+        }
+
+        .nav-item.active {
+            color: #27ae60;
+        }
+
+        .nav-icon {
+            font-size: 20px;
+            margin-bottom: 5px;
+        }
+
+        /* 响应式 */
+        @media (max-width: 375px) {
+            .container {
+                max-width: 100%;
+            }
+            
+            .bottom-nav {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 头部 -->
+        <div class="header">
+            <div class="back-btn" onclick="navigateTo('首页.html')">‹</div>
+            <h1>多模态对话</h1>
+            <p>支持文字、语音、图片的智能对话</p>
+            <div class="ai-status">
+                <div class="status-dot"></div>
+                <span>AI在线</span>
+            </div>
+        </div>
+
+        <!-- 对话区域 -->
+        <div class="chat-container" id="chatContainer">
+            <div class="message assistant">
+                <div class="message-avatar">🤖</div>
+                <div>
+                    <div class="message-content">
+                        您好！我是您的眼健康AI助手。我可以帮您分析眼健康问题、推荐护眼产品、解读检查报告等。您可以通过文字、语音或图片与我交流。
+                    </div>
+                    <div class="message-time">刚刚</div>
+                </div>
+            </div>
+
+            <div class="message user">
+                <div class="message-avatar">👤</div>
+                <div>
+                    <div class="message-content">
+                        我最近眼睛很疲劳，有什么建议吗？
+                    </div>
+                    <div class="message-time">刚刚</div>
+                </div>
+            </div>
+
+            <div class="message assistant">
+                <div class="message-avatar">🤖</div>
+                <div>
+                    <div class="message-content">
+                        根据您的描述，眼疲劳是很常见的问题。我建议您：
+                        <br>1. 每20分钟休息一次，看远处20秒
+                        <br>2. 保持适当的用眼距离
+                        <br>3. 可以考虑使用叶黄素类护眼产品
+                        <br>4. 如果症状持续，建议就医检查
+                        <br><br>您想了解更多关于哪种护眼产品的信息吗？
+                    </div>
+                    <div class="message-time">刚刚</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 快捷回复 -->
+        <div class="quick-replies">
+            <div class="quick-replies-title">快捷回复</div>
+            <div class="quick-reply-tags">
+                <div class="quick-reply-tag" onclick="sendQuickReply('眼疲劳怎么办？')">眼疲劳</div>
+                <div class="quick-reply-tag" onclick="sendQuickReply('推荐护眼产品')">产品推荐</div>
+                <div class="quick-reply-tag" onclick="sendQuickReply('解读检查报告')">检查报告</div>
+                <div class="quick-reply-tag" onclick="sendQuickReply('用眼习惯建议')">用眼习惯</div>
+                <div class="quick-reply-tag" onclick="sendQuickReply('护眼知识')">护眼知识</div>
+            </div>
+        </div>
+
+        <!-- 输入区域 -->
+        <div class="input-area">
+            <div class="input-tabs">
+                <div class="input-tab active" onclick="switchInputMode('text')">文字</div>
+                <div class="input-tab" onclick="switchInputMode('voice')">语音</div>
+                <div class="input-tab" onclick="switchInputMode('image')">图片</div>
+            </div>
+            
+            <div class="input-container">
+                <input type="text" class="input-field" id="textInput" placeholder="输入您的问题..." onkeypress="handleKeyPress(event)">
+                <div class="input-actions">
+                    <button class="action-btn voice-btn" id="voiceBtn" onclick="toggleVoiceInput()">🎤</button>
+                    <button class="action-btn camera-btn" onclick="openImageInput()">📷</button>
+                    <button class="action-btn send-btn" id="sendBtn" onclick="sendMessage()">发送</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 模态输入区域 -->
+        <div class="modal-input" id="modalInput">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <div class="modal-title" id="modalTitle">语音输入</div>
+                    <div class="modal-close" onclick="closeModal()">×</div>
+                </div>
+                
+                <!-- 语音输入 -->
+                <div class="voice-input" id="voiceInput">
+                    <div class="voice-visualizer" id="voiceVisualizer">🎤</div>
+                    <div class="voice-text" id="voiceText">点击开始录音</div>
+                    <button class="action-btn voice-btn" onclick="startRecording()">开始录音</button>
+                </div>
+                
+                <!-- 图片输入 -->
+                <div class="image-input" id="imageInput" style="display: none;">
+                    <div class="image-upload-area" onclick="selectImage()">
+                        <div class="upload-icon">📷</div>
+                        <div class="upload-text">点击选择图片或拍照</div>
+                    </div>
+                    <div class="image-preview" id="imagePreview">
+                        <img class="preview-image" id="previewImage" src="" alt="预览图片">
+                        <button class="action-btn send-btn" onclick="sendImage()">发送图片</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 底部导航 -->
+        <div class="bottom-nav">
+            <div class="nav-item" onclick="navigateTo('首页.html')">
+                <div class="nav-icon">🏠</div>
+                <div>首页</div>
+            </div>
+            <div class="nav-item" onclick="navigateTo('商城.html')">
+                <div class="nav-icon">🛍️</div>
+                <div>商城</div>
+            </div>
+            <div class="nav-item" onclick="navigateTo('健康档案.html')">
+                <div class="nav-icon">📋</div>
+                <div>档案</div>
+            </div>
+            <div class="nav-item active">
+                <div class="nav-icon">💬</div>
+                <div>对话</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentInputMode = 'text';
+        let isRecording = false;
+        let selectedImage = null;
+
+        // 页面跳转功能
+        function navigateTo(page) {
+            window.location.href = page;
+        }
+
+        // 切换输入模式
+        function switchInputMode(mode) {
+            currentInputMode = mode;
+            
+            // 更新标签样式
+            document.querySelectorAll('.input-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            // 更新输入框提示
+            const textInput = document.getElementById('textInput');
+            switch(mode) {
+                case 'text':
+                    textInput.placeholder = '输入您的问题...';
+                    break;
+                case 'voice':
+                    textInput.placeholder = '点击语音按钮开始录音...';
+                    break;
+                case 'image':
+                    textInput.placeholder = '点击相机按钮选择图片...';
+                    break;
+            }
+        }
+
+        // 发送消息
+        function sendMessage() {
+            const textInput = document.getElementById('textInput');
+            const message = textInput.value.trim();
+            
+            if (message) {
+                addMessage(message, 'user');
+                textInput.value = '';
+                
+                // 模拟AI回复
+                setTimeout(() => {
+                    const aiResponse = generateAIResponse(message);
+                    addMessage(aiResponse, 'assistant');
+                }, 1000);
+            }
+        }
+
+        // 发送快捷回复
+        function sendQuickReply(message) {
+            addMessage(message, 'user');
+            
+            // 模拟AI回复
+            setTimeout(() => {
+                const aiResponse = generateAIResponse(message);
+                addMessage(aiResponse, 'assistant');
+            }, 1000);
+        }
+
+        // 添加消息到聊天区域
+        function addMessage(content, sender) {
+            const chatContainer = document.getElementById('chatContainer');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${sender}`;
+            
+            const avatar = sender === 'user' ? '👤' : '🤖';
+            const time = new Date().toLocaleTimeString('zh-CN', {hour: '2-digit', minute: '2-digit'});
+            
+            messageDiv.innerHTML = `
+                <div class="message-avatar">${avatar}</div>
+                <div>
+                    <div class="message-content">${content}</div>
+                    <div class="message-time">${time}</div>
+                </div>
+            `;
+            
+            chatContainer.appendChild(messageDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        // 生成AI回复
+        function generateAIResponse(userMessage) {
+            const responses = {
+                '眼疲劳': '眼疲劳是很常见的问题。建议您：1. 每20分钟休息一次 2. 保持适当用眼距离 3. 使用护眼产品 4. 如症状持续请就医',
+                '产品推荐': '根据您的需求，我推荐以下护眼产品：1. 叶黄素软胶囊 - 保护视网膜 2. 护眼仪 - 缓解眼疲劳 3. 维生素A - 维持视觉功能',
+                '检查报告': '请上传您的检查报告图片，我可以帮您解读检查结果，分析眼健康状况，并提供相应的建议。',
+                '用眼习惯': '良好的用眼习惯包括：1. 保持30-40cm用眼距离 2. 每20分钟休息一次 3. 充足光线 4. 避免长时间用眼 5. 定期检查视力',
+                '护眼知识': '护眼知识包括：1. 营养补充 - 叶黄素、维生素A 2. 用眼卫生 - 避免揉眼 3. 环境因素 - 光线、湿度 4. 定期检查 - 早期发现问题'
+            };
+            
+            for (let key in responses) {
+                if (userMessage.includes(key)) {
+                    return responses[key];
+                }
+            }
+            
+            return '感谢您的问题！我是您的眼健康AI助手，可以帮您分析眼健康问题、推荐护眼产品、解读检查报告等。请告诉我您具体想了解什么？';
+        }
+
+        // 处理回车键
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+
+        // 语音输入
+        function toggleVoiceInput() {
+            if (isRecording) {
+                stopRecording();
+            } else {
+                openModal('voice');
+            }
+        }
+
+        function openModal(type) {
+            const modal = document.getElementById('modalInput');
+            const modalTitle = document.getElementById('modalTitle');
+            const voiceInput = document.getElementById('voiceInput');
+            const imageInput = document.getElementById('imageInput');
+            
+            modal.style.display = 'block';
+            
+            if (type === 'voice') {
+                modalTitle.textContent = '语音输入';
+                voiceInput.style.display = 'block';
+                imageInput.style.display = 'none';
+            } else if (type === 'image') {
+                modalTitle.textContent = '图片输入';
+                voiceInput.style.display = 'none';
+                imageInput.style.display = 'block';
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('modalInput').style.display = 'none';
+            if (isRecording) {
+                stopRecording();
+            }
+        }
+
+        function startRecording() {
+            isRecording = true;
+            const voiceBtn = document.getElementById('voiceBtn');
+            const voiceVisualizer = document.getElementById('voiceVisualizer');
+            const voiceText = document.getElementById('voiceText');
+            
+            voiceBtn.classList.add('recording');
+            voiceBtn.textContent = '⏹️';
+            voiceVisualizer.textContent = '🎙️';
+            voiceText.textContent = '正在录音...';
+            
+            // 模拟录音过程
+            setTimeout(() => {
+                stopRecording();
+            }, 3000);
+        }
+
+        function stopRecording() {
+            isRecording = false;
+            const voiceBtn = document.getElementById('voiceBtn');
+            const voiceVisualizer = document.getElementById('voiceVisualizer');
+            const voiceText = document.getElementById('voiceText');
+            
+            voiceBtn.classList.remove('recording');
+            voiceBtn.textContent = '🎤';
+            voiceVisualizer.textContent = '🎤';
+            voiceText.textContent = '录音完成';
+            
+            // 模拟语音识别结果
+            setTimeout(() => {
+                const recognizedText = '我最近眼睛很疲劳，有什么建议吗？';
+                document.getElementById('textInput').value = recognizedText;
+                closeModal();
+            }, 1000);
+        }
+
+        // 图片输入
+        function openImageInput() {
+            openModal('image');
+        }
+
+        function selectImage() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = 'image/*';
+            input.onchange = function(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        selectedImage = e.target.result;
+                        document.getElementById('previewImage').src = selectedImage;
+                        document.getElementById('imagePreview').style.display = 'block';
+                    };
+                    reader.readAsDataURL(file);
+                }
+            };
+            input.click();
+        }
+
+        function sendImage() {
+            if (selectedImage) {
+                addMessage('📷 [图片]', 'user');
+                
+                // 模拟AI分析图片
+                setTimeout(() => {
+                    addMessage('我已经分析了您上传的图片，看起来是眼健康检查报告。建议您：1. 定期复查 2. 注意用眼卫生 3. 适当使用护眼产品。需要我详细解读报告内容吗？', 'assistant');
+                }, 2000);
+                
+                closeModal();
+                selectedImage = null;
+                document.getElementById('imagePreview').style.display = 'none';
+            }
+        }
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            // 自动滚动到底部
+            const chatContainer = document.getElementById('chatContainer');
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        });
+    </script>
+</body>
+</html>

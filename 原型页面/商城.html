@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>眼健康平台 - 商城</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #f5f5f5;
+            color: #333;
+        }
+
+        .container {
+            max-width: 375px;
+            margin: 0 auto;
+            background-color: #fff;
+            min-height: 100vh;
+            padding-bottom: 80px; /* 为底部导航栏留出空间 */
+        }
+
+        /* 头部 */
+        .header {
+            background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            position: relative;
+        }
+
+        .back-btn {
+            position: absolute;
+            left: 20px;
+            top: 20px;
+            font-size: 20px;
+            color: white;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .header h1 {
+            font-size: 20px;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .search-icon {
+            position: absolute;
+            right: 20px;
+            top: 20px;
+            width: 40px;
+            height: 40px;
+            background-color: rgba(255,255,255,0.2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            color: white;
+            cursor: pointer;
+        }
+
+        /* 搜索栏 */
+        .search-bar {
+            padding: 15px 20px;
+            background-color: #fff;
+            border-bottom: 1px solid #eee;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid #ddd;
+            border-radius: 25px;
+            font-size: 14px;
+            background-color: #f8f9fa;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: #27ae60;
+        }
+
+        /* 分类导航 */
+        .category-nav {
+            padding: 15px 20px;
+            background-color: #fff;
+            border-bottom: 1px solid #eee;
+        }
+
+        .category-tabs {
+            display: flex;
+            gap: 10px;
+            overflow-x: auto;
+            padding-bottom: 5px;
+        }
+
+        .category-tab {
+            padding: 8px 16px;
+            background-color: #f8f9fa;
+            border-radius: 20px;
+            font-size: 14px;
+            color: #666;
+            text-decoration: none;
+            white-space: nowrap;
+            transition: all 0.3s ease;
+        }
+
+        .category-tab.active {
+            background-color: #27ae60;
+            color: white;
+        }
+
+        /* 筛选栏 */
+        .filter-bar {
+            padding: 15px 20px;
+            background-color: #fff;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .filter-item {
+            display: flex;
+            align-items: center;
+            font-size: 14px;
+            color: #666;
+            cursor: pointer;
+        }
+
+        .filter-icon {
+            margin-right: 5px;
+        }
+
+        /* 产品网格 */
+        .products-grid {
+            padding: 20px;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        .product-card {
+            background-color: #fff;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            overflow: hidden;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .product-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        .product-image {
+            width: 100%;
+            height: 120px;
+            background-size: cover;
+            background-position: center;
+            border-radius: 8px 8px 0 0;
+            border: 1px solid #e9ecef;
+        }
+
+        .product-info {
+            padding: 15px;
+            background-color: #fff;
+        }
+
+        .product-name {
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #333;
+            line-height: 1.3;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .product-price {
+            font-size: 18px;
+            color: #e74c3c;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .product-rating {
+            display: flex;
+            align-items: center;
+            font-size: 12px;
+            color: #f39c12;
+            margin-bottom: 5px;
+        }
+
+        .product-sales {
+            font-size: 12px;
+            color: #999;
+        }
+
+        .product-tags {
+            display: flex;
+            gap: 4px;
+            margin-top: 8px;
+        }
+
+        .product-tag {
+            padding: 2px 6px;
+            background-color: #e8f5e8;
+            color: #27ae60;
+            border-radius: 8px;
+            font-size: 10px;
+        }
+
+        /* 加载更多 */
+        .load-more {
+            padding: 20px;
+            text-align: center;
+        }
+
+        .load-more-btn {
+            padding: 12px 30px;
+            background-color: #f8f9fa;
+            color: #666;
+            border: none;
+            border-radius: 25px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .load-more-btn:hover {
+            background-color: #e9ecef;
+        }
+
+        /* 购物车悬浮按钮 */
+        .cart-float {
+            position: fixed;
+            right: 20px;
+            bottom: 80px;
+            width: 50px;
+            height: 50px;
+            background-color: #e74c3c;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            color: white;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            transition: all 0.3s ease;
+        }
+
+        .cart-float:hover {
+            transform: scale(1.1);
+        }
+
+        .cart-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            width: 20px;
+            height: 20px;
+            background-color: #f39c12;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            color: white;
+            font-weight: bold;
+        }
+
+        /* 底部导航 */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 375px;
+            background-color: #fff;
+            border-top: 1px solid #eee;
+            display: flex;
+            justify-content: space-around;
+            padding: 10px 0;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+            z-index: 1000;
+        }
+
+        .nav-item {
+            text-align: center;
+            color: #999;
+            font-size: 12px;
+        }
+
+        .nav-item.active {
+            color: #27ae60;
+        }
+
+        .nav-icon {
+            font-size: 20px;
+            margin-bottom: 5px;
+        }
+
+        /* 响应式 */
+        @media (max-width: 375px) {
+            .container {
+                max-width: 100%;
+            }
+            
+            .bottom-nav {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 头部 -->
+        <div class="header">
+            <div class="back-btn" onclick="navigateTo('首页.html')">‹</div>
+            <h1>护眼商城</h1>
+            <p>精选护眼产品，守护您的眼健康</p>
+            <div class="search-icon" onclick="toggleSearch()">🔍</div>
+        </div>
+
+        <!-- 搜索栏 -->
+        <div class="search-bar" id="searchBar" style="display: none;">
+            <input type="text" class="search-input" placeholder="搜索护眼产品..." onkeypress="handleSearch(event)">
+        </div>
+
+        <!-- 分类导航 -->
+        <div class="category-nav">
+            <div class="category-tabs">
+                <a href="#" class="category-tab active" onclick="filterCategory('all')">全部</a>
+                <a href="#" class="category-tab" onclick="filterCategory('lutein')">叶黄素</a>
+                <a href="#" class="category-tab" onclick="filterCategory('device')">护眼仪</a>
+                <a href="#" class="category-tab" onclick="filterCategory('vitamin')">维生素</a>
+                <a href="#" class="category-tab" onclick="filterCategory('patch')">眼贴</a>
+                <a href="#" class="category-tab" onclick="filterCategory('child')">儿童专用</a>
+                <a href="#" class="category-tab" onclick="filterCategory('elderly')">中老年</a>
+            </div>
+        </div>
+
+        <!-- 筛选栏 -->
+        <div class="filter-bar">
+            <div class="filter-item" onclick="showSortOptions()">
+                <span class="filter-icon">📊</span>
+                <span>综合排序</span>
+            </div>
+            <div class="filter-item" onclick="showPriceFilter()">
+                <span class="filter-icon">💰</span>
+                <span>价格筛选</span>
+            </div>
+            <div class="filter-item" onclick="showBrandFilter()">
+                <span class="filter-icon">🏷️</span>
+                <span>品牌筛选</span>
+            </div>
+        </div>
+
+        <!-- 产品网格 -->
+        <div class="products-grid" id="productsGrid">
+            <!-- 叶黄素类产品 -->
+            <div class="product-card" data-category="lutein" onclick="navigateTo('产品详情.html')">
+                <div class="product-image" style="background-image: url('https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=300&h=200&fit=crop&crop=center');"></div>
+                <div class="product-info">
+                    <div class="product-name">蓝莓叶黄素软胶囊</div>
+                    <div class="product-price">¥89.00</div>
+                    <div class="product-rating">⭐⭐⭐⭐⭐ 4.8</div>
+                    <div class="product-sales">已售500+</div>
+                    <div class="product-tags">
+                        <div class="product-tag">叶黄素</div>
+                        <div class="product-tag">热销</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="product-card" data-category="lutein" onclick="navigateTo('产品详情.html')">
+                <div class="product-image" style="background-image: url('https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=300&h=200&fit=crop&crop=center');"></div>
+                <div class="product-info">
+                    <div class="product-name">胡萝卜素叶黄素</div>
+                    <div class="product-price">¥65.00</div>
+                    <div class="product-rating">⭐⭐⭐⭐ 4.6</div>
+                    <div class="product-sales">已售300+</div>
+                    <div class="product-tags">
+                        <div class="product-tag">叶黄素</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 护眼仪类产品 -->
+            <div class="product-card" data-category="device" onclick="navigateTo('产品详情.html')">
+                <div class="product-image" style="background-image: url('https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=300&h=200&fit=crop&crop=center');"></div>
+                <div class="product-info">
+                    <div class="product-name">智能护眼仪</div>
+                    <div class="product-price">¥299.00</div>
+                    <div class="product-rating">⭐⭐⭐⭐⭐ 4.9</div>
+                    <div class="product-sales">已售200+</div>
+                    <div class="product-tags">
+                        <div class="product-tag">护眼仪</div>
+                        <div class="product-tag">智能</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="product-card" data-category="device" onclick="navigateTo('产品详情.html')">
+                <div class="product-image" style="background-image: url('https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=300&h=200&fit=crop&crop=center');"></div>
+                <div class="product-info">
+                    <div class="product-name">眼部按摩仪</div>
+                    <div class="product-price">¥199.00</div>
+                    <div class="product-rating">⭐⭐⭐⭐ 4.7</div>
+                    <div class="product-sales">已售150+</div>
+                    <div class="product-tags">
+                        <div class="product-tag">按摩仪</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 维生素类产品 -->
+            <div class="product-card" data-category="vitamin" onclick="navigateTo('产品详情.html')">
+                <div class="product-image" style="background-image: url('https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=300&h=200&fit=crop&crop=center');"></div>
+                <div class="product-info">
+                    <div class="product-name">维生素A软胶囊</div>
+                    <div class="product-price">¥45.00</div>
+                    <div class="product-rating">⭐⭐⭐⭐ 4.6</div>
+                    <div class="product-sales">已售400+</div>
+                    <div class="product-tags">
+                        <div class="product-tag">维生素A</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="product-card" data-category="vitamin" onclick="navigateTo('产品详情.html')">
+                <div class="product-image" style="background-image: url('https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=300&h=200&fit=crop&crop=center');"></div>
+                <div class="product-info">
+                    <div class="product-name">维生素C护眼片</div>
+                    <div class="product-price">¥38.00</div>
+                    <div class="product-rating">⭐⭐⭐⭐ 4.5</div>
+                    <div class="product-sales">已售250+</div>
+                    <div class="product-tags">
+                        <div class="product-tag">维生素C</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 眼贴类产品 -->
+            <div class="product-card" data-category="patch" onclick="navigateTo('产品详情.html')">
+                <div class="product-image" style="background-image: url('https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=300&h=200&fit=crop&crop=center');"></div>
+                <div class="product-info">
+                    <div class="product-name">蒸汽眼贴</div>
+                    <div class="product-price">¥25.00</div>
+                    <div class="product-rating">⭐⭐⭐⭐ 4.4</div>
+                    <div class="product-sales">已售600+</div>
+                    <div class="product-tags">
+                        <div class="product-tag">眼贴</div>
+                        <div class="product-tag">蒸汽</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="product-card" data-category="patch" onclick="navigateTo('产品详情.html')">
+                <div class="product-image" style="background-image: url('https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=300&h=200&fit=crop&crop=center');"></div>
+                <div class="product-info">
+                    <div class="product-name">中药眼贴</div>
+                    <div class="product-price">¥35.00</div>
+                    <div class="product-rating">⭐⭐⭐⭐ 4.3</div>
+                    <div class="product-sales">已售180+</div>
+                    <div class="product-tags">
+                        <div class="product-tag">中药</div>
+                        <div class="product-tag">眼贴</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 儿童专用产品 -->
+            <div class="product-card" data-category="child" onclick="navigateTo('产品详情.html')">
+                <div class="product-image" style="background-image: url('https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=300&h=200&fit=crop&crop=center');"></div>
+                <div class="product-info">
+                    <div class="product-name">儿童叶黄素软糖</div>
+                    <div class="product-price">¥68.00</div>
+                    <div class="product-rating">⭐⭐⭐⭐⭐ 4.8</div>
+                    <div class="product-sales">已售320+</div>
+                    <div class="product-tags">
+                        <div class="product-tag">儿童</div>
+                        <div class="product-tag">软糖</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="product-card" data-category="child" onclick="navigateTo('产品详情.html')">
+                <div class="product-image">🧸</div>
+                <div class="product-info">
+                    <div class="product-name">儿童护眼灯</div>
+                    <div class="product-price">¥158.00</div>
+                    <div class="product-rating">⭐⭐⭐⭐ 4.7</div>
+                    <div class="product-sales">已售120+</div>
+                    <div class="product-tags">
+                        <div class="product-tag">儿童</div>
+                        <div class="product-tag">护眼灯</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 中老年专用产品 -->
+            <div class="product-card" data-category="elderly" onclick="navigateTo('产品详情.html')">
+                <div class="product-image">👴</div>
+                <div class="product-info">
+                    <div class="product-name">中老年护眼胶囊</div>
+                    <div class="product-price">¥95.00</div>
+                    <div class="product-rating">⭐⭐⭐⭐ 4.6</div>
+                    <div class="product-sales">已售280+</div>
+                    <div class="product-tags">
+                        <div class="product-tag">中老年</div>
+                        <div class="product-tag">抗氧化</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="product-card" data-category="elderly" onclick="navigateTo('产品详情.html')">
+                <div class="product-image">🌰</div>
+                <div class="product-info">
+                    <div class="product-name">蓝莓护眼片</div>
+                    <div class="product-price">¥78.00</div>
+                    <div class="product-rating">⭐⭐⭐⭐ 4.5</div>
+                    <div class="product-sales">已售200+</div>
+                    <div class="product-tags">
+                        <div class="product-tag">蓝莓</div>
+                        <div class="product-tag">中老年</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 加载更多 -->
+        <div class="load-more">
+            <button class="load-more-btn" onclick="loadMoreProducts()">加载更多产品</button>
+        </div>
+
+        <!-- 购物车悬浮按钮 -->
+        <div class="cart-float" onclick="navigateTo('购物车.html')">
+            🛒
+            <div class="cart-badge">3</div>
+        </div>
+
+        <!-- 底部导航 -->
+        <div class="bottom-nav">
+            <div class="nav-item" onclick="navigateTo('首页.html')">
+                <div class="nav-icon">🏠</div>
+                <div>首页</div>
+            </div>
+            <div class="nav-item active">
+                <div class="nav-icon">🛍️</div>
+                <div>商城</div>
+            </div>
+            <div class="nav-item" onclick="navigateTo('健康档案.html')">
+                <div class="nav-icon">📋</div>
+                <div>档案</div>
+            </div>
+            <div class="nav-item" onclick="navigateTo('个人中心.html')">
+                <div class="nav-icon">👤</div>
+                <div>我的</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentCategory = 'all';
+        let currentSort = 'default';
+        let currentPage = 1;
+
+        // 页面跳转功能
+        function navigateTo(page) {
+            window.location.href = page;
+        }
+
+        // 切换搜索栏显示
+        function toggleSearch() {
+            const searchBar = document.getElementById('searchBar');
+            searchBar.style.display = searchBar.style.display === 'none' ? 'block' : 'none';
+        }
+
+        // 处理搜索
+        function handleSearch(event) {
+            if (event.key === 'Enter') {
+                const keyword = event.target.value.trim();
+                if (keyword) {
+                    alert(`搜索关键词: ${keyword}`);
+                    // 这里可以添加实际的搜索逻辑
+                }
+            }
+        }
+
+        // 分类筛选
+        function filterCategory(category) {
+            currentCategory = category;
+            
+            // 更新标签样式
+            document.querySelectorAll('.category-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            // 筛选产品
+            const products = document.querySelectorAll('.product-card');
+            products.forEach(product => {
+                if (category === 'all' || product.dataset.category === category) {
+                    product.style.display = 'block';
+                } else {
+                    product.style.display = 'none';
+                }
+            });
+        }
+
+        // 显示排序选项
+        function showSortOptions() {
+            const options = ['综合排序', '价格从低到高', '价格从高到低', '销量排序', '评分排序'];
+            const choice = prompt('请选择排序方式:\n1. 综合排序\n2. 价格从低到高\n3. 价格从高到低\n4. 销量排序\n5. 评分排序\n\n请输入数字(1-5):');
+            
+            if (choice && choice >= 1 && choice <= 5) {
+                const selectedOption = options[choice - 1];
+                alert(`已选择: ${selectedOption}`);
+                // 这里可以添加实际的排序逻辑
+            }
+        }
+
+        // 显示价格筛选
+        function showPriceFilter() {
+            const priceRange = prompt('请输入价格范围:\n例如: 50-100 (50元到100元)\n或: 100+ (100元以上)');
+            if (priceRange) {
+                alert(`价格筛选: ${priceRange}`);
+                // 这里可以添加实际的价格筛选逻辑
+            }
+        }
+
+        // 显示品牌筛选
+        function showBrandFilter() {
+            const brands = ['护眼专家', '蓝莓世家', '维生素王', '中药世家', '智能科技'];
+            let brandList = '请选择品牌:\n';
+            brands.forEach((brand, index) => {
+                brandList += `${index + 1}. ${brand}\n`;
+            });
+            
+            const choice = prompt(brandList + '\n请输入数字(1-5):');
+            if (choice && choice >= 1 && choice <= 5) {
+                const selectedBrand = brands[choice - 1];
+                alert(`已选择品牌: ${selectedBrand}`);
+                // 这里可以添加实际的品牌筛选逻辑
+            }
+        }
+
+        // 加载更多产品
+        function loadMoreProducts() {
+            const loadBtn = document.querySelector('.load-more-btn');
+            loadBtn.textContent = '加载中...';
+            loadBtn.disabled = true;
+            
+            // 模拟加载过程
+            setTimeout(() => {
+                // 这里可以添加实际的产品加载逻辑
+                alert('已加载更多产品');
+                loadBtn.textContent = '加载更多产品';
+                loadBtn.disabled = false;
+            }, 1500);
+        }
+
+        // 页面初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            // 添加产品卡片点击效果
+            document.querySelectorAll('.product-card').forEach(card => {
+                card.addEventListener('mouseenter', function() {
+                    this.style.transform = 'translateY(-2px)';
+                });
+                
+                card.addEventListener('mouseleave', function() {
+                    this.style.transform = 'translateY(0)';
+                });
+            });
+
+            // 购物车悬浮按钮动画
+            const cartFloat = document.querySelector('.cart-float');
+            cartFloat.addEventListener('mouseenter', function() {
+                this.style.transform = 'scale(1.1)';
+            });
+            
+            cartFloat.addEventListener('mouseleave', function() {
+                this.style.transform = 'scale(1)';
+            });
+        });
+    </script>
+</body>
+</html>
