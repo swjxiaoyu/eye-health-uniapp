@@ -1,0 +1,21 @@
+# 生产环境配置
+spring:
+  datasource:
+    url: jdbc:mysql://prod-mysql:3306/eye_health_platform_prod?useUnicode=true&characterEncoding=utf8&useSSL=true&serverTimezone=Asia/Shanghai
+    username: ${DB_USERNAME:prod_user}
+    password: ${DB_PASSWORD:prod_password}
+    
+  redis:
+    host: ${REDIS_HOST:prod-redis}
+    port: ${REDIS_PORT:6379}
+    password: ${REDIS_PASSWORD:prod_redis_password}
+    database: 0
+
+# 生产环境日志配置
+logging:
+  level:
+    com.eyehealth: info
+    org.springframework: warn
+    root: warn
+  file:
+    name: /var/log/eye-health-platform/application.log

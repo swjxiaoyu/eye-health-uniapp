@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 
+         http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    
+    <parent>
+        <groupId>com.eyehealth</groupId>
+        <artifactId>eye-health-platform</artifactId>
+        <version>1.0.0</version>
+    </parent>
+    
+    <artifactId>eye-health-ai</artifactId>
+    <packaging>jar</packaging>
+    <name>Eye Health AI</name>
+    <description>AI模块 - AI对话、智能推荐</description>
+    
+    <dependencies>
+        <!-- 公共模块 -->
+        <dependency>
+            <groupId>com.eyehealth</groupId>
+            <artifactId>eye-health-common</artifactId>
+            <version>1.0.0</version>
+        </dependency>
+        
+        <!-- 健康档案模块 -->
+        <dependency>
+            <groupId>com.eyehealth</groupId>
+            <artifactId>eye-health-health</artifactId>
+            <version>1.0.0</version>
+        </dependency>
+        
+        <!-- 商品模块 -->
+        <dependency>
+            <groupId>com.eyehealth</groupId>
+            <artifactId>eye-health-goods</artifactId>
+            <version>1.0.0</version>
+        </dependency>
+        
+        <!-- HTTP客户端 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webflux</artifactId>
+        </dependency>
+    </dependencies>
+</project>

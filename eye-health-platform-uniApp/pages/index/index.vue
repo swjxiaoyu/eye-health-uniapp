@@ -1,0 +1,514 @@
+<template>
+	<view class="container">
+		<!-- 自定义头部 -->
+		<view class="header">
+			<view class="header-content">
+				<view class="header-text">
+					<text class="title">全球去中心化眼健康平台</text>
+					<text class="subtitle">守护您的眼部健康</text>
+				</view>
+				<view class="user-section" @click="handleUserClick">
+					<image v-if="userInfo.avatar" :src="userInfo.avatar" class="user-avatar"></image>
+					<view v-else class="user-avatar-placeholder">
+						<text class="avatar-text">{{ userInfo.nickname ? userInfo.nickname[0] : '用' }}</text>
+					</view>
+				</view>
+			</view>
+		</view>
+
+		<!-- 搜索栏 -->
+		<view class="search-bar">
+			<view class="search-input" @click="handleSearch">
+				<text class="search-icon">🔍</text>
+				<text class="search-placeholder">搜索产品、症状...</text>
+			</view>
+		</view>
+
+		<!-- 快捷功能 -->
+		<view class="quick-functions">
+			<view class="section-title">快捷功能</view>
+			<view class="function-grid">
+				<view class="function-item" @click="navigateTo('/pages/health-record/health-record')">
+					<view class="function-icon health">📋</view>
+					<text class="function-text">健康档案</text>
+				</view>
+				<view class="function-item" @click="navigateTo('/pages/product-trace/product-trace')">
+					<view class="function-icon trace">🔍</view>
+					<text class="function-text">产品溯源</text>
+				</view>
+				<view class="function-item" @click="navigateTo('/pages/ai-recommend/ai-recommend')">
+					<view class="function-icon ai">🤖</view>
+					<text class="function-text">AI推荐</text>
+				</view>
+				<view class="function-item" @click="navigateTo('/pages/multimodal-chat/multimodal-chat')">
+					<view class="function-icon chat">💬</view>
+					<text class="function-text">AI对话</text>
+				</view>
+			</view>
+		</view>
+
+		<!-- 推荐产品 -->
+		<view class="recommended-products">
+			<view class="section-header">
+				<text class="section-title">推荐产品</text>
+				<text class="more-btn" @click="navigateTo('/pages/mall/mall')">更多 ></text>
+			</view>
+			<scroll-view class="product-scroll" scroll-x="true" show-scrollbar="false">
+				<view class="product-list">
+					<view 
+						v-for="product in recommendedProducts" 
+						:key="product.id" 
+						class="product-card"
+						@click="navigateToProductDetail(product.id)"
+					>
+						<image :src="product.image" class="product-image" mode="aspectFill"></image>
+						<view class="product-info">
+							<text class="product-name">{{ product.name }}</text>
+							<text class="product-price">¥{{ product.price }}</text>
+							<text class="product-desc">{{ product.description }}</text>
+						</view>
+					</view>
+				</view>
+			</scroll-view>
+		</view>
+
+		<!-- 健康档案预览 -->
+		<view class="health-preview">
+			<view class="section-title">健康档案</view>
+			<view class="health-stats">
+				<view class="stat-item">
+					<text class="stat-number">{{ healthStats.totalRecords }}</text>
+					<text class="stat-label">总记录</text>
+				</view>
+				<view class="stat-item">
+					<text class="stat-number">{{ healthStats.thisMonth }}</text>
+					<text class="stat-label">本月新增</text>
+				</view>
+				<view class="stat-item">
+					<text class="stat-number">{{ healthStats.avgScore }}</text>
+					<text class="stat-label">平均评分</text>
+				</view>
+			</view>
+			<view class="health-actions">
+				<button class="action-btn primary" @click="navigateTo('/pages/health-record/health-record')">
+					查看档案
+				</button>
+				<button class="action-btn secondary" @click="addHealthRecord">
+					添加记录
+				</button>
+			</view>
+		</view>
+
+		<!-- 悬浮购物车按钮 -->
+		<view class="floating-cart" @click="navigateTo('/pages/cart/cart')">
+			<text class="cart-icon">🛒</text>
+			<view v-if="cartCount > 0" class="cart-badge">{{ cartCount }}</view>
+		</view>
+	</view>
+</template>
+
+<script setup>
+import { ref, reactive, onMounted } from 'vue'
+import { navigation } from '@/utils/navigation.js'
+
+// 响应式数据
+const userInfo = reactive({
+	nickname: '用户',
+	avatar: '',
+	isLogin: false
+})
+
+const recommendedProducts = ref([
+	{
+		id: 1,
+		name: '护眼叶黄素',
+		price: 89.00,
+		description: '天然叶黄素，保护视网膜',
+		image: '/static/images/product1.jpg'
+	},
+	{
+		id: 2,
+		name: '蓝光护目镜',
+		price: 199.00,
+		description: '防蓝光，减少眼疲劳',
+		image: '/static/images/product2.jpg'
+	},
+	{
+		id: 3,
+		name: '眼部按摩仪',
+		price: 299.00,
+		description: '智能按摩，缓解眼疲劳',
+		image: '/static/images/product3.jpg'
+	}
+])
+
+const healthStats = reactive({
+	totalRecords: 156,
+	thisMonth: 12,
+	avgScore: 8.5
+})
+
+const cartCount = ref(3)
+
+// 方法
+const handleUserClick = () => {
+	if (userInfo.isLogin) {
+		navigation.switchTab('/pages/profile/profile')
+	} else {
+		navigation.navigate('/pages/login/login')
+	}
+}
+
+const handleSearch = () => {
+	navigation.switchTab('/pages/mall/mall')
+}
+
+const navigateTo = (url) => {
+	navigation.navigateTo(url)
+}
+
+const navigateToProductDetail = (productId) => {
+	uni.navigateTo({
+		url: `/pages/product-detail/product-detail?id=${productId}`
+	})
+}
+
+const addHealthRecord = () => {
+	uni.showToast({
+		title: '功能开发中',
+		icon: 'none'
+	})
+}
+
+// 生命周期
+onMounted(() => {
+	// 检查登录状态
+	checkLoginStatus()
+	// 加载推荐产品
+	loadRecommendedProducts()
+	// 加载健康档案统计
+	loadHealthStats()
+})
+
+const checkLoginStatus = () => {
+	// 模拟检查登录状态
+	const token = uni.getStorageSync('token')
+	if (token) {
+		userInfo.isLogin = true
+		userInfo.nickname = uni.getStorageSync('nickname') || '用户'
+	}
+}
+
+const loadRecommendedProducts = () => {
+	// 模拟加载推荐产品数据
+	console.log('加载推荐产品')
+}
+
+const loadHealthStats = () => {
+	// 模拟加载健康档案统计数据
+	console.log('加载健康档案统计')
+}
+</script>
+
+<style scoped>
+.container {
+	min-height: 100vh;
+	background-color: #f5f5f5;
+	padding-bottom: 100rpx;
+}
+
+/* 头部样式 */
+.header {
+	background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
+	padding: 40rpx 40rpx 30rpx;
+	color: white;
+}
+
+.header-content {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+}
+
+.header-text {
+	flex: 1;
+}
+
+.title {
+	font-size: 36rpx;
+	font-weight: bold;
+	display: block;
+	margin-bottom: 10rpx;
+}
+
+.subtitle {
+	font-size: 24rpx;
+	opacity: 0.9;
+}
+
+.user-section {
+	width: 80rpx;
+	height: 80rpx;
+}
+
+.user-avatar {
+	width: 100%;
+	height: 100%;
+	border-radius: 50%;
+}
+
+.user-avatar-placeholder {
+	width: 100%;
+	height: 100%;
+	border-radius: 50%;
+	background-color: rgba(255, 255, 255, 0.2);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.avatar-text {
+	font-size: 32rpx;
+	color: white;
+}
+
+/* 搜索栏 */
+.search-bar {
+	padding: 30rpx 40rpx;
+	background-color: white;
+}
+
+.search-input {
+	display: flex;
+	align-items: center;
+	padding: 20rpx 30rpx;
+	background-color: #f8f9fa;
+	border-radius: 50rpx;
+	border: 2rpx solid #e9ecef;
+}
+
+.search-icon {
+	font-size: 28rpx;
+	margin-right: 20rpx;
+	color: #6c757d;
+}
+
+.search-placeholder {
+	font-size: 28rpx;
+	color: #6c757d;
+}
+
+/* 快捷功能 */
+.quick-functions {
+	padding: 40rpx;
+	background-color: white;
+	margin-bottom: 20rpx;
+}
+
+.section-title {
+	font-size: 32rpx;
+	font-weight: bold;
+	margin-bottom: 30rpx;
+	color: #333;
+}
+
+.function-grid {
+	display: flex;
+	justify-content: space-between;
+}
+
+.function-item {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	flex: 1;
+}
+
+.function-icon {
+	width: 100rpx;
+	height: 100rpx;
+	border-radius: 50%;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 40rpx;
+	margin-bottom: 20rpx;
+}
+
+.function-icon.health {
+	background-color: #e8f5e8;
+}
+
+.function-icon.trace {
+	background-color: #e3f2fd;
+}
+
+.function-icon.ai {
+	background-color: #f3e5f5;
+}
+
+.function-icon.chat {
+	background-color: #fff3e0;
+}
+
+.function-text {
+	font-size: 24rpx;
+	color: #666;
+}
+
+/* 推荐产品 */
+.recommended-products {
+	padding: 40rpx;
+	background-color: white;
+	margin-bottom: 20rpx;
+}
+
+.section-header {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	margin-bottom: 30rpx;
+}
+
+.more-btn {
+	font-size: 24rpx;
+	color: #27ae60;
+}
+
+.product-scroll {
+	white-space: nowrap;
+}
+
+.product-list {
+	display: flex;
+	gap: 30rpx;
+}
+
+.product-card {
+	width: 280rpx;
+	background-color: #f8f9fa;
+	border-radius: 20rpx;
+	overflow: hidden;
+	flex-shrink: 0;
+}
+
+.product-image {
+	width: 100%;
+	height: 200rpx;
+	background-color: #e9ecef;
+}
+
+.product-info {
+	padding: 20rpx;
+}
+
+.product-name {
+	font-size: 28rpx;
+	font-weight: bold;
+	color: #333;
+	display: block;
+	margin-bottom: 10rpx;
+}
+
+.product-price {
+	font-size: 32rpx;
+	color: #27ae60;
+	font-weight: bold;
+	display: block;
+	margin-bottom: 10rpx;
+}
+
+.product-desc {
+	font-size: 22rpx;
+	color: #666;
+	line-height: 1.4;
+}
+
+/* 健康档案预览 */
+.health-preview {
+	padding: 40rpx;
+	background-color: white;
+	margin-bottom: 20rpx;
+}
+
+.health-stats {
+	display: flex;
+	justify-content: space-around;
+	margin-bottom: 40rpx;
+}
+
+.stat-item {
+	text-align: center;
+}
+
+.stat-number {
+	font-size: 48rpx;
+	font-weight: bold;
+	color: #27ae60;
+	display: block;
+	margin-bottom: 10rpx;
+}
+
+.stat-label {
+	font-size: 24rpx;
+	color: #666;
+}
+
+.health-actions {
+	display: flex;
+	gap: 20rpx;
+}
+
+.action-btn {
+	flex: 1;
+	padding: 20rpx;
+	border-radius: 50rpx;
+	font-size: 28rpx;
+	border: none;
+}
+
+.action-btn.primary {
+	background-color: #27ae60;
+	color: white;
+}
+
+.action-btn.secondary {
+	background-color: #f8f9fa;
+	color: #27ae60;
+	border: 2rpx solid #27ae60;
+}
+
+/* 悬浮购物车 */
+.floating-cart {
+	position: fixed;
+	right: 40rpx;
+	bottom: 120rpx;
+	width: 100rpx;
+	height: 100rpx;
+	background-color: #27ae60;
+	border-radius: 50%;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	box-shadow: 0 8rpx 20rpx rgba(39, 174, 96, 0.3);
+	z-index: 999;
+}
+
+.cart-icon {
+	font-size: 40rpx;
+	color: white;
+}
+
+.cart-badge {
+	position: absolute;
+	top: -10rpx;
+	right: -10rpx;
+	background-color: #e74c3c;
+	color: white;
+	font-size: 20rpx;
+	padding: 8rpx 12rpx;
+	border-radius: 20rpx;
+	min-width: 30rpx;
+	text-align: center;
+}
+</style>

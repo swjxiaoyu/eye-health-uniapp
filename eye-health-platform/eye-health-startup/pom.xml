@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 
+         http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    
+    <parent>
+        <groupId>com.eyehealth</groupId>
+        <artifactId>eye-health-platform</artifactId>
+        <version>1.0.0</version>
+    </parent>
+    
+    <artifactId>eye-health-startup</artifactId>
+    <packaging>jar</packaging>
+    <name>Eye Health Startup</name>
+    <description>启动模块 - 应用启动入口</description>
+    
+    <dependencies>
+        <!-- 公共模块 -->
+        <dependency>
+            <groupId>com.eyehealth</groupId>
+            <artifactId>eye-health-common</artifactId>
+            <version>1.0.0</version>
+        </dependency>
+        
+        <!-- 用户模块 -->
+        <dependency>
+            <groupId>com.eyehealth</groupId>
+            <artifactId>eye-health-user</artifactId>
+            <version>1.0.0</version>
+        </dependency>
+        
+        <!-- 认证模块 -->
+        <dependency>
+            <groupId>com.eyehealth</groupId>
+            <artifactId>eye-health-auth</artifactId>
+            <version>1.0.0</version>
+        </dependency>
+        
+        <!-- 商品模块 -->
+        <dependency>
+            <groupId>com.eyehealth</groupId>
+            <artifactId>eye-health-goods</artifactId>
+            <version>1.0.0</version>
+        </dependency>
+        
+        <!-- 订单模块 -->
+        <dependency>
+            <groupId>com.eyehealth</groupId>
+            <artifactId>eye-health-order</artifactId>
+            <version>1.0.0</version>
+        </dependency>
+        
+        <!-- 支付模块 -->
+        <dependency>
+            <groupId>com.eyehealth</groupId>
+            <artifactId>eye-health-pay</artifactId>
+            <version>1.0.0</version>
+        </dependency>
+        
+        <!-- 健康档案模块 -->
+        <dependency>
+            <groupId>com.eyehealth</groupId>
+            <artifactId>eye-health-health</artifactId>
+            <version>1.0.0</version>
+        </dependency>
+        
+        <!-- AI模块 -->
+        <dependency>
+            <groupId>com.eyehealth</groupId>
+            <artifactId>eye-health-ai</artifactId>
+            <version>1.0.0</version>
+        </dependency>
+        
+        <!-- 溯源模块 -->
+        <dependency>
+            <groupId>com.eyehealth</groupId>
+            <artifactId>eye-health-trace</artifactId>
+            <version>1.0.0</version>
+        </dependency>
+        
+        <!-- 钱包模块 -->
+        <dependency>
+            <groupId>com.eyehealth</groupId>
+            <artifactId>eye-health-wallet</artifactId>
+            <version>1.0.0</version>
+        </dependency>
+        
+        <!-- 通知模块 -->
+        <dependency>
+            <groupId>com.eyehealth</groupId>
+            <artifactId>eye-health-notification</artifactId>
+            <version>1.0.0</version>
+        </dependency>
+        
+        <!-- 管理后台模块 -->
+        <dependency>
+            <groupId>com.eyehealth</groupId>
+            <artifactId>eye-health-admin</artifactId>
+            <version>1.0.0</version>
+        </dependency>
+    </dependencies>
+    
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>repackage</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

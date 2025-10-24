@@ -1,0 +1,54 @@
+package com.eyehealth.user.service;
+
+import com.baomidou.mybatisplus.extension.service.IService;
+import com.eyehealth.user.dto.UserLoginDTO;
+import com.eyehealth.user.dto.UserRegisterDTO;
+import com.eyehealth.user.entity.User;
+import com.eyehealth.user.vo.UserVO;
+
+/**
+ * 用户服务接口
+ */
+public interface UserService extends IService<User> {
+    
+    /**
+     * 用户注册
+     */
+    UserVO register(UserRegisterDTO registerDTO);
+    
+    /**
+     * 用户登录
+     */
+    String login(UserLoginDTO loginDTO);
+    
+    /**
+     * 根据用户名查询用户
+     */
+    User findByUsername(String username);
+    
+    /**
+     * 根据邮箱查询用户
+     */
+    User findByEmail(String email);
+    
+    /**
+     * 根据手机号查询用户
+     */
+    User findByPhone(String phone);
+    
+    /**
+     * 获取用户信息
+     */
+    UserVO getUserInfo(Long userId);
+    
+    /**
+     * 更新用户信息
+     */
+    UserVO updateUserInfo(Long userId, UserVO userVO);
+    
+    /**
+     * 修改密码
+     */
+    void changePassword(Long userId, String oldPassword, String newPassword);
+}
+
