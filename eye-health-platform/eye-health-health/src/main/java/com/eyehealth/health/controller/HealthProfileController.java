@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * 健康档案控制器
@@ -22,9 +23,11 @@ public class HealthProfileController {
      * 创建健康档案
      */
     @PostMapping("/profile")
-    public ResultVO<HealthProfileVO> createProfile(@RequestHeader("userId") Long userId,
+    public ResultVO<HealthProfileVO> createProfile(@RequestHeader(value = "userId", required = false) Long userId,
                                                    @RequestBody HealthProfileVO profileVO) {
-        HealthProfileVO result = healthProfileService.createProfile(userId, profileVO);
+        // 如果没有传递userId，使用默认值1L进行测试
+        Long actualUserId = userId != null ? userId : 1L;
+        HealthProfileVO result = healthProfileService.createProfile(actualUserId, profileVO);
         return ResultVO.success("健康档案创建成功", result);
     }
     
@@ -32,8 +35,10 @@ public class HealthProfileController {
      * 获取用户健康档案列表
      */
     @GetMapping("/profiles")
-    public ResultVO<List<HealthProfileVO>> getUserProfiles(@RequestHeader("userId") Long userId) {
-        List<HealthProfileVO> profiles = healthProfileService.getUserProfiles(userId);
+    public ResultVO<List<HealthProfileVO>> getUserProfiles(@RequestHeader(value = "userId", required = false) Long userId) {
+        // 如果没有传递userId，使用默认值1L进行测试
+        Long actualUserId = userId != null ? userId : 1L;
+        List<HealthProfileVO> profiles = healthProfileService.getUserProfiles(actualUserId);
         return ResultVO.success(profiles);
     }
     
@@ -63,6 +68,17 @@ public class HealthProfileController {
     public ResultVO<Void> deleteProfile(@PathVariable Long profileId) {
         healthProfileService.deleteProfile(profileId);
         return ResultVO.success("健康档案删除成功");
+    }
+    
+    /**
+     * 获取健康档案统计
+     */
+    @GetMapping("/stats")
+    public ResultVO<Map<String, Object>> getHealthStats(@RequestHeader(value = "userId", required = false) Long userId) {
+        // 如果没有传递userId，使用默认值1L进行测试
+        Long actualUserId = userId != null ? userId : 1L;
+        Map<String, Object> stats = healthProfileService.getHealthStats(actualUserId);
+        return ResultVO.success(stats);
     }
 }
 
