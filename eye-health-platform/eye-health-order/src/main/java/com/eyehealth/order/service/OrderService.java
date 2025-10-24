@@ -1,8 +1,5 @@
 package com.eyehealth.order.service;
 
-import com.baomidou.mybatisplus.extension.service.IService;
-import com.eyehealth.order.entity.Order;
-import com.eyehealth.order.entity.ShoppingCart;
 import com.eyehealth.order.vo.OrderVO;
 
 import java.util.List;
@@ -10,7 +7,7 @@ import java.util.List;
 /**
  * 订单服务接口
  */
-public interface OrderService extends IService<Order> {
+public interface OrderService {
     
     /**
      * 创建订单

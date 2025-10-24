@@ -8,26 +8,6 @@ spring:
     active: dev
   application:
     name: eye-health-platform
-  
-  datasource:
-    driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://localhost:3306/eye_health_platform?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai
-    username: root
-    password: 123456
-    
-  redis:
-    host: localhost
-    port: 6379
-    password: 
-    database: 0
-    timeout: 5000ms
-    lettuce:
-      pool:
-        max-active: 8
-        max-wait: -1ms
-        max-idle: 8
-        min-idle: 0
-
 mybatis-plus:
   configuration:
     map-underscore-to-camel-case: true
@@ -44,3 +24,7 @@ logging:
   level:
     com.eyehealth: debug
     org.springframework: info
+
+# 安全配置
+security:
+  enabled: false  # 禁用Spring Security

@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.eyehealth.user.mapper.UserMapper">
+
+    <!-- 用户结果映射 -->
+    <resultMap id="BaseResultMap" type="com.eyehealth.user.entity.User">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="uuid" property="uuid" jdbcType="VARCHAR"/>
+        <result column="username" property="username" jdbcType="VARCHAR"/>
+        <result column="password" property="password" jdbcType="VARCHAR"/>
+        <result column="nickname" property="nickname" jdbcType="VARCHAR"/>
+        <result column="email" property="email" jdbcType="VARCHAR"/>
+        <result column="phone" property="phone" jdbcType="VARCHAR"/>
+        <result column="gender" property="gender" jdbcType="INTEGER"/>
+        <result column="birthday" property="birthday" jdbcType="DATE"/>
+        <result column="avatar" property="avatar" jdbcType="VARCHAR"/>
+        <result column="status" property="status" jdbcType="INTEGER"/>
+        <result column="created_time" property="createdTime" jdbcType="TIMESTAMP"/>
+        <result column="updated_time" property="updatedTime" jdbcType="TIMESTAMP"/>
+        <result column="deleted" property="deleted" jdbcType="INTEGER"/>
+    </resultMap>
+
+    <!-- 插入用户 -->
+    <insert id="insert" parameterType="com.eyehealth.user.entity.User" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO user_info (
+            uuid, username, password, nickname, email, phone, 
+            gender, birthday, avatar, status, created_time, updated_time, deleted
+        ) VALUES (
+            #{uuid}, #{username}, #{password}, #{nickname}, #{email}, #{phone},
+            #{gender}, #{birthday}, #{avatar}, #{status}, #{createdTime}, #{updatedTime}, 0
+        )
+    </insert>
+
+    <!-- 根据ID查询用户 -->
+    <select id="selectById" parameterType="java.lang.Long" resultMap="BaseResultMap">
+        SELECT * FROM user_info 
+        WHERE id = #{id} AND deleted = 0
+    </select>
+
+    <!-- 根据ID更新用户 -->
+    <update id="updateById" parameterType="com.eyehealth.user.entity.User">
+        UPDATE user_info SET
+            nickname = #{nickname},
+            email = #{email},
+            phone = #{phone},
+            gender = #{gender},
+            birthday = #{birthday},
+            avatar = #{avatar},
+            password = #{password},
+            updated_time = #{updatedTime}
+        WHERE id = #{id} AND deleted = 0
+    </update>
+
+    <!-- 根据用户名查询用户 -->
+    <select id="findByUsername" resultMap="BaseResultMap">
+        SELECT * FROM user_info 
+        WHERE username = #{username} 
+        AND deleted = 0
+    </select>
+
+    <!-- 根据邮箱查询用户 -->
+    <select id="findByEmail" resultMap="BaseResultMap">
+        SELECT * FROM user_info 
+        WHERE email = #{email} 
+        AND deleted = 0
+    </select>
+
+    <!-- 根据手机号查询用户 -->
+    <select id="findByPhone" resultMap="BaseResultMap">
+        SELECT * FROM user_info 
+        WHERE phone = #{phone} 
+        AND deleted = 0
+    </select>
+
+</mapper>

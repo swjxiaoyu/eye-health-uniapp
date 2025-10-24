@@ -2,6 +2,7 @@ package com.eyehealth;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration;
 import org.springframework.context.annotation.ComponentScan;
 
 /**
@@ -11,7 +12,8 @@ import org.springframework.context.annotation.ComponentScan;
  * @author EyeHealth Team
  * @version 1.0.0
  */
-@SpringBootApplication
+@SpringBootApplication(exclude = {SecurityAutoConfiguration.class})
+@ComponentScan(basePackages = {"com.eyehealth"})
 public class EyeHealthApplication {
     
     public static void main(String[] args) {
@@ -19,6 +21,7 @@ public class EyeHealthApplication {
         System.out.println("=================================");
         System.out.println("Eye Health Platform Started!");
         System.out.println("全球去中心化眼健康平台启动成功!");
+        System.out.println("Spring Security已禁用");
         System.out.println("=================================");
     }
 }

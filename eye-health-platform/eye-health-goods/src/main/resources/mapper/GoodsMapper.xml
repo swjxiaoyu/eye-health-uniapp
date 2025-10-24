@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.eyehealth.goods.mapper.GoodsMapper">
+
+    <!-- 商品结果映射 -->
+    <resultMap id="BaseResultMap" type="com.eyehealth.goods.entity.Goods">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="name" property="name" jdbcType="VARCHAR"/>
+        <result column="category_id" property="categoryId" jdbcType="BIGINT"/>
+        <result column="price" property="price" jdbcType="DECIMAL"/>
+        <result column="original_price" property="originalPrice" jdbcType="DECIMAL"/>
+        <result column="stock" property="stock" jdbcType="INTEGER"/>
+        <result column="sales" property="sales" jdbcType="INTEGER"/>
+        <result column="description" property="description" jdbcType="VARCHAR"/>
+        <result column="images" property="images" jdbcType="VARCHAR"/>
+        <result column="specifications" property="specifications" jdbcType="VARCHAR"/>
+        <result column="usage_method" property="usageMethod" jdbcType="VARCHAR"/>
+        <result column="precautions" property="precautions" jdbcType="VARCHAR"/>
+        <result column="trace_code" property="traceCode" jdbcType="VARCHAR"/>
+        <result column="status" property="status" jdbcType="INTEGER"/>
+        <result column="created_time" property="createdTime" jdbcType="TIMESTAMP"/>
+        <result column="updated_time" property="updatedTime" jdbcType="TIMESTAMP"/>
+        <result column="deleted" property="deleted" jdbcType="INTEGER"/>
+    </resultMap>
+
+    <!-- 根据ID查询商品 -->
+    <select id="selectById" parameterType="java.lang.Long" resultMap="BaseResultMap">
+        SELECT * FROM goods_info 
+        WHERE id = #{id} AND deleted = 0
+    </select>
+
+    <!-- 分页查询商品列表 -->
+    <select id="selectGoodsList" resultMap="BaseResultMap">
+        SELECT * FROM goods_info 
+        WHERE deleted = 0
+        <if test="queryDTO.status != null">
+            AND status = #{queryDTO.status}
+        </if>
+        <if test="queryDTO.name != null and queryDTO.name != ''">
+            AND name LIKE CONCAT('%', #{queryDTO.name}, '%')
+        </if>
+        <if test="queryDTO.categoryId != null">
+            AND category_id = #{queryDTO.categoryId}
+        </if>
+        <if test="queryDTO.minPrice != null">
+            AND price >= #{queryDTO.minPrice}
+        </if>
+        <if test="queryDTO.maxPrice != null">
+            AND price &lt;= #{queryDTO.maxPrice}
+        </if>
+        <choose>
+            <when test="queryDTO.orderBy == 'price'">
+                <if test="queryDTO.orderDirection == 'asc'">
+                    ORDER BY price ASC
+                </if>
+                <if test="queryDTO.orderDirection == 'desc'">
+                    ORDER BY price DESC
+                </if>
+            </when>
+            <when test="queryDTO.orderBy == 'sales'">
+                ORDER BY sales DESC
+            </when>
+            <otherwise>
+                ORDER BY created_time DESC
+            </otherwise>
+        </choose>
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <!-- 查询推荐商品 -->
+    <select id="selectRecommendGoods" resultMap="BaseResultMap">
+        SELECT * FROM goods_info 
+        WHERE status = 1 AND deleted = 0
+        ORDER BY sales DESC
+        LIMIT #{limit}
+    </select>
+
+    <!-- 搜索商品 -->
+    <select id="searchGoods" resultMap="BaseResultMap">
+        SELECT * FROM goods_info 
+        WHERE deleted = 0 AND status = 1
+        AND (name LIKE CONCAT('%', #{keyword}, '%') 
+             OR description LIKE CONCAT('%', #{keyword}, '%'))
+        ORDER BY sales DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <!-- 根据分类查询商品 -->
+    <select id="selectByCategory" resultMap="BaseResultMap">
+        SELECT * FROM goods_info 
+        WHERE category_id = #{categoryId} 
+        AND status = 1 AND deleted = 0
+        ORDER BY created_time DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+</mapper>

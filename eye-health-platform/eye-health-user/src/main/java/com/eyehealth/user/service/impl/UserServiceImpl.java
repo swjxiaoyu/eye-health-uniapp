@@ -4,8 +4,6 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.crypto.digest.BCrypt;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.eyehealth.common.constant.CommonConstant;
 import com.eyehealth.common.exception.BusinessException;
 import com.eyehealth.user.dto.UserLoginDTO;
@@ -14,6 +12,7 @@ import com.eyehealth.user.entity.User;
 import com.eyehealth.user.mapper.UserMapper;
 import com.eyehealth.user.service.UserService;
 import com.eyehealth.user.vo.UserVO;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,7 +22,10 @@ import java.time.LocalDateTime;
  * 用户服务实现类
  */
 @Service
-public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements UserService {
+public class UserServiceImpl implements UserService {
+    
+    @Autowired
+    private UserMapper userMapper;
     
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -61,7 +63,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         user.setCreatedTime(LocalDateTime.now());
         user.setUpdatedTime(LocalDateTime.now());
         
-        save(user);
+        userMapper.insert(user);
         
         return convertToVO(user);
     }
@@ -99,22 +101,22 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     
     @Override
     public User findByUsername(String username) {
-        return baseMapper.findByUsername(username);
+        return userMapper.findByUsername(username);
     }
     
     @Override
     public User findByEmail(String email) {
-        return baseMapper.findByEmail(email);
+        return userMapper.findByEmail(email);
     }
     
     @Override
     public User findByPhone(String phone) {
-        return baseMapper.findByPhone(phone);
+        return userMapper.findByPhone(phone);
     }
     
     @Override
     public UserVO getUserInfo(Long userId) {
-        User user = getById(userId);
+        User user = userMapper.selectById(userId);
         if (user == null) {
             throw new BusinessException("用户不存在");
         }
@@ -124,7 +126,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     @Override
     @Transactional(rollbackFor = Exception.class)
     public UserVO updateUserInfo(Long userId, UserVO userVO) {
-        User user = getById(userId);
+        User user = userMapper.selectById(userId);
         if (user == null) {
             throw new BusinessException("用户不存在");
         }
@@ -138,7 +140,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         user.setAvatar(userVO.getAvatar());
         user.setUpdatedTime(LocalDateTime.now());
         
-        updateById(user);
+        userMapper.updateById(user);
         
         return convertToVO(user);
     }
@@ -146,7 +148,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void changePassword(Long userId, String oldPassword, String newPassword) {
-        User user = getById(userId);
+        User user = userMapper.selectById(userId);
         if (user == null) {
             throw new BusinessException("用户不存在");
         }
@@ -160,7 +162,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         user.setPassword(BCrypt.hashpw(newPassword));
         user.setUpdatedTime(LocalDateTime.now());
         
-        updateById(user);
+        userMapper.updateById(user);
     }
     
     /**

@@ -94,5 +94,15 @@ public class CommonConstant {
      * 商品状态 - 下架
      */
     public static final Integer GOODS_STATUS_OFF_SALE = 0;
+    
+    /**
+     * 分类状态 - 启用
+     */
+    public static final Integer CATEGORY_STATUS_ENABLED = 1;
+    
+    /**
+     * 分类状态 - 禁用
+     */
+    public static final Integer CATEGORY_STATUS_DISABLED = 0;
 }
 

@@ -1,0 +1,515 @@
+// API请求工具
+const BASE_URL = 'http://localhost:8080/api'
+
+// 开发环境配置
+const isDev = process.env.NODE_ENV === 'development'
+
+// 请求拦截器
+const request = (options) => {
+	return new Promise((resolve, reject) => {
+		// 添加loading
+		if (options.loading !== false) {
+			uni.showLoading({
+				title: options.loadingText || '请求中...',
+				mask: true
+			})
+		}
+		
+		// 构建完整URL
+		const url = options.url.startsWith('http') ? options.url : BASE_URL + options.url
+		
+		// 构建请求头
+		const header = {
+			'Content-Type': 'application/json',
+			...options.header
+		}
+		
+		// 添加token
+		const token = uni.getStorageSync('token')
+		if (token) {
+			header['Authorization'] = `Bearer ${token}`
+		}
+		
+		// 开发环境打印请求信息
+		if (isDev) {
+			console.log('API请求:', {
+				url,
+				method: options.method || 'GET',
+				data: options.data,
+				header
+			})
+		}
+		
+		// 发起请求
+		uni.request({
+			url,
+			method: options.method || 'GET',
+			data: options.data,
+			header,
+			timeout: options.timeout || 10000,
+			success: (res) => {
+				uni.hideLoading()
+				
+				// 开发环境打印响应信息
+				if (isDev) {
+					console.log('API响应:', res)
+				}
+				
+				// 处理响应
+				if (res.statusCode === 200) {
+					if (res.data && res.data.code === 200) {
+						resolve(res.data)
+					} else {
+						// 业务错误
+						const errorMsg = res.data?.message || '请求失败'
+						uni.showToast({
+							title: errorMsg,
+							icon: 'none',
+							duration: 3000
+						})
+						reject(new Error(errorMsg))
+					}
+				} else if (res.statusCode === 401) {
+					// 未授权，清除token并跳转登录
+					uni.removeStorageSync('token')
+					uni.removeStorageSync('userInfo')
+					uni.showToast({
+						title: '登录已过期，请重新登录',
+						icon: 'none'
+					})
+					setTimeout(() => {
+						uni.navigateTo({
+							url: '/pages/login/login'
+						})
+					}, 1500)
+					reject(new Error('未授权'))
+				} else {
+					// 网络错误
+					const errorMsg = `网络错误 (${res.statusCode})`
+					uni.showToast({
+						title: errorMsg,
+						icon: 'none',
+						duration: 3000
+					})
+					reject(new Error(errorMsg))
+				}
+			},
+			fail: (err) => {
+				uni.hideLoading()
+				
+				// 开发环境打印错误信息
+				if (isDev) {
+					console.error('API请求失败:', err)
+				}
+				
+				let errorMsg = '网络连接失败'
+				
+				// 根据错误类型提供更具体的错误信息
+				if (err.errMsg) {
+					if (err.errMsg.includes('CORS')) {
+						errorMsg = '跨域请求被阻止，请检查后端CORS配置'
+					} else if (err.errMsg.includes('timeout')) {
+						errorMsg = '请求超时，请重试'
+					} else if (err.errMsg.includes('fail')) {
+						errorMsg = '网络连接失败，请检查网络'
+					}
+				}
+				
+				uni.showToast({
+					title: errorMsg,
+					icon: 'none',
+					duration: 3000
+				})
+				reject(new Error(errorMsg))
+			}
+		})
+	})
+}
+
+// API方法
+export const api = {
+	// 用户相关
+	user: {
+		// 用户登录
+		login(data) {
+			return request({
+				url: '/user/login',
+				method: 'POST',
+				data,
+				loadingText: '登录中...'
+			})
+		},
+		
+		// 用户注册
+		register(data) {
+			return request({
+				url: '/user/register',
+				method: 'POST',
+				data,
+				loadingText: '注册中...'
+			})
+		},
+		
+		// 获取用户信息
+		getUserInfo() {
+			return request({
+				url: '/user/info',
+				method: 'GET'
+			})
+		},
+		
+		// 更新用户信息
+		updateUserInfo(data) {
+			return request({
+				url: '/user/info',
+				method: 'PUT',
+				data,
+				loadingText: '更新中...'
+			})
+		},
+		
+		// 修改密码
+		changePassword(data) {
+			return request({
+				url: '/user/password',
+				method: 'PUT',
+				data,
+				loadingText: '修改中...'
+			})
+		}
+	},
+	
+	// 商品相关
+	goods: {
+		// 获取商品列表
+		getGoodsList(params) {
+			return request({
+				url: '/goods/list',
+				method: 'GET',
+				data: params
+			})
+		},
+		
+		// 获取商品详情
+		getGoodsDetail(id) {
+			return request({
+				url: `/goods/${id}`,
+				method: 'GET'
+			})
+		},
+		
+		// 获取推荐商品
+		getRecommendGoods() {
+			return request({
+				url: '/goods/recommend',
+				method: 'GET'
+			})
+		},
+		
+		// 搜索商品
+		searchGoods(params) {
+			return request({
+				url: '/goods/search',
+				method: 'GET',
+				data: params
+			})
+		},
+		
+		// 获取商品分类
+		getGoodsCategories() {
+			return request({
+				url: '/goods/categories/list',
+				method: 'GET'
+			})
+		}
+	},
+	
+	// 订单相关
+	order: {
+		// 获取订单列表
+		getOrderList(params) {
+			return request({
+				url: '/order/list',
+				method: 'GET',
+				data: params
+			})
+		},
+		
+		// 获取订单详情
+		getOrderDetail(id) {
+			return request({
+				url: `/order/${id}`,
+				method: 'GET'
+			})
+		},
+		
+		// 创建订单
+		createOrder(data) {
+			return request({
+				url: '/order/create',
+				method: 'POST',
+				data,
+				loadingText: '创建订单中...'
+			})
+		},
+		
+		// 取消订单
+		cancelOrder(id, reason) {
+			return request({
+				url: `/order/cancel/${id}`,
+				method: 'PUT',
+				data: { reason },
+				loadingText: '取消订单中...'
+			})
+		},
+		
+		// 确认收货
+		confirmOrder(id) {
+			return request({
+				url: `/order/confirm/${id}`,
+				method: 'PUT',
+				loadingText: '确认收货中...'
+			})
+		}
+	},
+	
+	// 支付相关
+	payment: {
+		// 创建支付
+		createPayment(data) {
+			return request({
+				url: '/payment/create',
+				method: 'POST',
+				data,
+				loadingText: '创建支付中...'
+			})
+		},
+		
+		// 查询支付状态
+		queryPayment(id) {
+			return request({
+				url: `/payment/query/${id}`,
+				method: 'GET'
+			})
+		},
+		
+		// 申请退款
+		refund(data) {
+			return request({
+				url: '/payment/refund',
+				method: 'POST',
+				data,
+				loadingText: '申请退款中...'
+			})
+		}
+	},
+	
+	// 购物车相关
+	cart: {
+		// 添加到购物车
+		addToCart(data) {
+			return request({
+				url: '/cart/add',
+				method: 'POST',
+				data,
+				loadingText: '添加中...'
+			})
+		},
+		
+		// 获取购物车列表
+		getCartList() {
+			return request({
+				url: '/cart/list',
+				method: 'GET'
+			})
+		},
+		
+		// 更新购物车商品数量
+		updateCartQuantity(data) {
+			return request({
+				url: '/cart/update',
+				method: 'PUT',
+				data,
+				loadingText: '更新中...'
+			})
+		},
+		
+		// 删除购物车商品
+		removeFromCart(id) {
+			return request({
+				url: `/cart/remove/${id}`,
+				method: 'DELETE',
+				loadingText: '删除中...'
+			})
+		},
+		
+		// 清空购物车
+		clearCart() {
+			return request({
+				url: '/cart/clear',
+				method: 'DELETE',
+				loadingText: '清空中...'
+			})
+		}
+	},
+	
+	// 地址相关
+	address: {
+		// 获取地址列表
+		getAddressList() {
+			return request({
+				url: '/address/list',
+				method: 'GET'
+			})
+		},
+		
+		// 获取默认地址
+		getDefaultAddress() {
+			return request({
+				url: '/address/default',
+				method: 'GET'
+			})
+		},
+		
+		// 根据ID获取地址详情
+		getAddressById(id) {
+			return request({
+				url: `/address/${id}`,
+				method: 'GET'
+			})
+		},
+		
+		// 添加地址
+		addAddress(data) {
+			return request({
+				url: '/address/add',
+				method: 'POST',
+				data,
+				loadingText: '添加中...'
+			})
+		},
+		
+		// 更新地址
+		updateAddress(data) {
+			return request({
+				url: '/address/update',
+				method: 'PUT',
+				data,
+				loadingText: '更新中...'
+			})
+		},
+		
+		// 删除地址
+		deleteAddress(id) {
+			return request({
+				url: `/address/delete/${id}`,
+				method: 'DELETE',
+				loadingText: '删除中...'
+			})
+		},
+		
+		// 设置默认地址
+		setDefaultAddress(id) {
+			return request({
+				url: `/address/set-default/${id}`,
+				method: 'PUT',
+				loadingText: '设置中...'
+			})
+		}
+	},
+	
+	// 优惠券相关
+	coupon: {
+		// 获取优惠券列表
+		getCouponList(params) {
+			return request({
+				url: '/coupon/list',
+				method: 'GET',
+				data: params
+			})
+		},
+		
+		// 获取可用优惠券
+		getAvailableCoupons(amount) {
+			return request({
+				url: `/coupon/available?amount=${amount}`,
+				method: 'GET'
+			})
+		},
+		
+		// 领取优惠券
+		receiveCoupon(id) {
+			return request({
+				url: `/coupon/receive/${id}`,
+				method: 'POST',
+				loadingText: '领取中...'
+			})
+		}
+	},
+	
+	// 健康档案相关
+	health: {
+		// 获取健康档案列表
+		getHealthProfiles() {
+			return request({
+				url: '/health/profiles',
+				method: 'GET'
+			})
+		},
+		
+		// 获取健康档案详情
+		getHealthProfileDetail(id) {
+			return request({
+				url: `/health/profile/${id}`,
+				method: 'GET'
+			})
+		},
+		
+		// 创建健康档案
+		createHealthProfile(data) {
+			return request({
+				url: '/health/profile',
+				method: 'POST',
+				data,
+				loadingText: '创建中...'
+			})
+		},
+		
+		// 更新健康档案
+		updateHealthProfile(id, data) {
+			return request({
+				url: `/health/profile/${id}`,
+				method: 'PUT',
+				data,
+				loadingText: '更新中...'
+			})
+		},
+		
+		// 删除健康档案
+		deleteHealthProfile(id) {
+			return request({
+				url: `/health/profile/${id}`,
+				method: 'DELETE',
+				loadingText: '删除中...'
+			})
+		},
+		
+		// 获取健康档案统计
+		getHealthStats() {
+			return request({
+				url: '/health/stats',
+				method: 'GET'
+			})
+		},
+		
+		// 获取视力检测记录
+		getVisionTestRecords() {
+			return request({
+				url: '/health/vision-test',
+				method: 'GET'
+			})
+		}
+	}
+}
+
+export default api

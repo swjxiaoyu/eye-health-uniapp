@@ -62,6 +62,11 @@ public class GoodsVO {
     private List<String> images;
     
     /**
+     * 主图（第一张图片）
+     */
+    private String image;
+    
+    /**
      * 规格参数
      */
     private Object specifications;

@@ -1,15 +1,14 @@
 package com.eyehealth.health.service;
 
-import com.baomidou.mybatisplus.extension.service.IService;
-import com.eyehealth.health.entity.HealthProfile;
 import com.eyehealth.health.vo.HealthProfileVO;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * 健康档案服务接口
  */
-public interface HealthProfileService extends IService<HealthProfile> {
+public interface HealthProfileService {
     
     /**
      * 创建健康档案
@@ -35,5 +34,10 @@ public interface HealthProfileService extends IService<HealthProfile> {
      * 删除健康档案
      */
     void deleteProfile(Long profileId);
+    
+    /**
+     * 获取健康档案统计
+     */
+    Map<String, Object> getHealthStats(Long userId);
 }
 

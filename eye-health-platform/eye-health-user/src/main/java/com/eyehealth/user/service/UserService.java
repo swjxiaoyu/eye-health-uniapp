@@ -1,6 +1,5 @@
 package com.eyehealth.user.service;
 
-import com.baomidou.mybatisplus.extension.service.IService;
 import com.eyehealth.user.dto.UserLoginDTO;
 import com.eyehealth.user.dto.UserRegisterDTO;
 import com.eyehealth.user.entity.User;
@@ -9,7 +8,7 @@ import com.eyehealth.user.vo.UserVO;
 /**
  * 用户服务接口
  */
-public interface UserService extends IService<User> {
+public interface UserService {
     
     /**
      * 用户注册

@@ -5,8 +5,6 @@ import com.eyehealth.common.entity.BaseEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-import java.math.BigDecimal;
-
 /**
  * 商品分类实体
  */

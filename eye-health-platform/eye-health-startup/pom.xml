@@ -31,12 +31,12 @@
             <version>1.0.0</version>
         </dependency>
         
-        <!-- 认证模块 -->
-        <dependency>
+        <!-- 认证模块 - 暂时移除Spring Security -->
+        <!-- <dependency>
             <groupId>com.eyehealth</groupId>
             <artifactId>eye-health-auth</artifactId>
             <version>1.0.0</version>
-        </dependency>
+        </dependency> -->
         
         <!-- 商品模块 -->
         <dependency>

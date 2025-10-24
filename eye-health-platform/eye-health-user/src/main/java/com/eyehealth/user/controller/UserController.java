@@ -44,7 +44,11 @@ public class UserController {
      * 获取用户信息
      */
     @GetMapping("/info")
-    public ResultVO<UserVO> getUserInfo(@RequestHeader("userId") Long userId) {
+    public ResultVO<UserVO> getUserInfo(@RequestHeader(value = "userId", required = false) Long userId) {
+        // 暂时使用测试用户ID，后续可以添加token解析逻辑
+        if (userId == null) {
+            userId = 1L; // 使用测试用户ID
+        }
         UserVO userVO = userService.getUserInfo(userId);
         return ResultVO.success(userVO);
     }

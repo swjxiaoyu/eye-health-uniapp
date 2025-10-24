@@ -1,6 +1,5 @@
 package com.eyehealth.order.service;
 
-import com.baomidou.mybatisplus.extension.service.IService;
 import com.eyehealth.order.entity.ShoppingCart;
 
 import java.util.List;
@@ -8,7 +7,7 @@ import java.util.List;
 /**
  * 购物车服务接口
  */
-public interface ShoppingCartService extends IService<ShoppingCart> {
+public interface ShoppingCartService {
     
     /**
      * 添加到购物车

@@ -1,10 +1,9 @@
 package com.eyehealth.order.service.impl;
 
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.eyehealth.order.entity.Order;
 import com.eyehealth.order.mapper.OrderMapper;
 import com.eyehealth.order.service.OrderService;
 import com.eyehealth.order.vo.OrderVO;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -13,7 +12,10 @@ import java.util.List;
  * 订单服务实现类
  */
 @Service
-public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements OrderService {
+public class OrderServiceImpl implements OrderService {
+    
+    @Autowired
+    private OrderMapper orderMapper;
     
     @Override
     public OrderVO createOrder(Long userId, List<Long> cartIds) {

@@ -3,7 +3,6 @@ package com.eyehealth.health.vo;
 import lombok.Data;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
 
 /**
  * 健康档案VO

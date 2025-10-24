@@ -1,8 +1,6 @@
 package com.eyehealth.goods.service;
 
-import com.baomidou.mybatisplus.extension.service.IService;
 import com.eyehealth.goods.dto.GoodsQueryDTO;
-import com.eyehealth.goods.entity.Goods;
 import com.eyehealth.goods.vo.GoodsVO;
 
 import java.util.List;
@@ -10,7 +8,7 @@ import java.util.List;
 /**
  * 商品服务接口
  */
-public interface GoodsService extends IService<Goods> {
+public interface GoodsService {
     
     /**
      * 分页查询商品

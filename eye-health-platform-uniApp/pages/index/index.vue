@@ -53,7 +53,14 @@
 				<text class="section-title">推荐产品</text>
 				<text class="more-btn" @click="navigateTo('/pages/mall/mall')">更多 ></text>
 			</view>
-			<scroll-view class="product-scroll" scroll-x="true" show-scrollbar="false">
+			
+			<!-- 加载状态 -->
+			<view v-if="isLoadingProducts" class="loading-state">
+				<text class="loading-text">正在加载推荐产品...</text>
+			</view>
+			
+			<!-- 产品列表 -->
+			<scroll-view v-else class="product-scroll" scroll-x="true" show-scrollbar="false">
 				<view class="product-list">
 					<view 
 						v-for="product in recommendedProducts" 
@@ -61,7 +68,7 @@
 						class="product-card"
 						@click="navigateToProductDetail(product.id)"
 					>
-						<image :src="product.image" class="product-image" mode="aspectFill"></image>
+						<image :src="product.image" class="product-image" mode="aspectFill" @error="handleImageError"></image>
 						<view class="product-info">
 							<text class="product-name">{{ product.name }}</text>
 							<text class="product-price">¥{{ product.price }}</text>
@@ -70,6 +77,12 @@
 					</view>
 				</view>
 			</scroll-view>
+			
+			<!-- 空状态 -->
+			<view v-if="!isLoadingProducts && recommendedProducts.length === 0" class="empty-products">
+				<text class="empty-icon">📦</text>
+				<text class="empty-text">暂无推荐产品</text>
+			</view>
 		</view>
 
 		<!-- 健康档案预览 -->
@@ -110,6 +123,7 @@
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
 import { navigation } from '@/utils/navigation.js'
+import { api } from '@/utils/api.js'
 
 // 响应式数据
 const userInfo = reactive({
@@ -118,29 +132,8 @@ const userInfo = reactive({
 	isLogin: false
 })
 
-const recommendedProducts = ref([
-	{
-		id: 1,
-		name: '护眼叶黄素',
-		price: 89.00,
-		description: '天然叶黄素，保护视网膜',
-		image: '/static/images/product1.jpg'
-	},
-	{
-		id: 2,
-		name: '蓝光护目镜',
-		price: 199.00,
-		description: '防蓝光，减少眼疲劳',
-		image: '/static/images/product2.jpg'
-	},
-	{
-		id: 3,
-		name: '眼部按摩仪',
-		price: 299.00,
-		description: '智能按摩，缓解眼疲劳',
-		image: '/static/images/product3.jpg'
-	}
-])
+const recommendedProducts = ref([])
+const isLoadingProducts = ref(false)
 
 const healthStats = reactive({
 	totalRecords: 156,
@@ -148,7 +141,7 @@ const healthStats = reactive({
 	avgScore: 8.5
 })
 
-const cartCount = ref(3)
+const cartCount = ref(0)
 
 // 方法
 const handleUserClick = () => {
@@ -186,6 +179,8 @@ onMounted(() => {
 	checkLoginStatus()
 	// 加载推荐产品
 	loadRecommendedProducts()
+	// 加载购物车数量
+	loadCartCount()
 	// 加载健康档案统计
 	loadHealthStats()
 })
@@ -199,14 +194,138 @@ const checkLoginStatus = () => {
 	}
 }
 
-const loadRecommendedProducts = () => {
-	// 模拟加载推荐产品数据
-	console.log('加载推荐产品')
+const loadRecommendedProducts = async () => {
+	try {
+		isLoadingProducts.value = true
+		console.log('开始加载推荐产品...')
+		
+		const response = await api.goods.getRecommendGoods()
+		console.log('推荐产品API响应:', response)
+		
+		if (response.data && response.data.length > 0) {
+			recommendedProducts.value = response.data.map(product => ({
+				id: product.id,
+				name: product.name,
+				price: product.price,
+				description: product.description || '优质护眼产品',
+				image: product.image || product.images?.[0] || '/static/images/default-product.jpg'
+			}))
+		} else {
+			// 如果没有数据，使用默认推荐产品
+			recommendedProducts.value = [
+				{
+					id: 1,
+					name: '护眼叶黄素',
+					price: 89.00,
+					description: '天然叶黄素，保护视网膜',
+					image: 'http://47.110.78.6/images/1.jpg'
+				},
+				{
+					id: 2,
+					name: '蓝光护目镜',
+					price: 199.00,
+					description: '防蓝光，减少眼疲劳',
+					image: 'http://47.110.78.6/images/2.jpg'
+				},
+				{
+					id: 3,
+					name: '眼部按摩仪',
+					price: 299.00,
+					description: '智能按摩，缓解眼疲劳',
+					image: 'http://47.110.78.6/images/3.jpg'
+				},
+				{
+					id: 4,
+					name: '护眼灯',
+					price: 159.00,
+					description: '无频闪，护眼更健康',
+					image: 'http://47.110.78.6/images/4.jpg'
+				},
+				{
+					id: 5,
+					name: '眼贴',
+					price: 39.00,
+					description: '草本精华，舒缓眼部',
+					image: 'http://47.110.78.6/images/5.jpg'
+				}
+			]
+		}
+		
+		console.log('推荐产品加载完成:', recommendedProducts.value)
+		
+	} catch (error) {
+		console.error('加载推荐产品失败:', error)
+		
+		// 出错时使用默认数据
+		recommendedProducts.value = [
+			{
+				id: 1,
+				name: '护眼叶黄素',
+				price: 89.00,
+				description: '天然叶黄素，保护视网膜',
+				image: 'http://47.110.78.6/images/1.jpg'
+			},
+			{
+				id: 2,
+				name: '蓝光护目镜',
+				price: 199.00,
+				description: '防蓝光，减少眼疲劳',
+				image: 'http://47.110.78.6/images/2.jpg'
+			},
+			{
+				id: 3,
+				name: '眼部按摩仪',
+				price: 299.00,
+				description: '智能按摩，缓解眼疲劳',
+				image: 'http://47.110.78.6/images/3.jpg'
+			}
+		]
+	} finally {
+		isLoadingProducts.value = false
+	}
 }
 
-const loadHealthStats = () => {
-	// 模拟加载健康档案统计数据
-	console.log('加载健康档案统计')
+const loadCartCount = async () => {
+	try {
+		const response = await api.cart.getCartList()
+		if (response.data && Array.isArray(response.data)) {
+			cartCount.value = response.data.reduce((total, item) => total + (item.quantity || 0), 0)
+		}
+	} catch (error) {
+		console.error('加载购物车数量失败:', error)
+		cartCount.value = 0
+	}
+}
+
+const handleImageError = (e) => {
+	console.log('图片加载失败:', e)
+	// 可以设置默认图片
+	e.target.src = '/static/images/default-product.jpg'
+}
+
+const loadHealthStats = async () => {
+	try {
+		console.log('开始加载健康档案统计...')
+		
+		const response = await api.health.getHealthStats()
+		console.log('健康档案统计API响应:', response)
+		
+		if (response.data) {
+			healthStats.totalRecords = response.data.totalRecords || 0
+			healthStats.thisMonth = response.data.thisMonth || 0
+			healthStats.avgScore = response.data.avgScore || 8.0
+		}
+		
+		console.log('健康档案统计加载完成:', healthStats)
+		
+	} catch (error) {
+		console.error('加载健康档案统计失败:', error)
+		
+		// 使用默认统计数据
+		healthStats.totalRecords = 156
+		healthStats.thisMonth = 12
+		healthStats.avgScore = 8.5
+	}
 }
 </script>
 
@@ -422,6 +541,34 @@ const loadHealthStats = () => {
 	font-size: 22rpx;
 	color: #666;
 	line-height: 1.4;
+}
+
+/* 加载状态 */
+.loading-state {
+	padding: 60rpx 0;
+	text-align: center;
+}
+
+.loading-text {
+	font-size: 28rpx;
+	color: #999;
+}
+
+/* 空状态 */
+.empty-products {
+	padding: 60rpx 0;
+	text-align: center;
+}
+
+.empty-icon {
+	font-size: 60rpx;
+	margin-bottom: 20rpx;
+	display: block;
+}
+
+.empty-text {
+	font-size: 28rpx;
+	color: #999;
 }
 
 /* 健康档案预览 */

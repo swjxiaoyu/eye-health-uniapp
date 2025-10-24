@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.eyehealth.health.mapper.HealthProfileMapper">
+
+    <!-- 健康档案结果映射 -->
+    <resultMap id="BaseResultMap" type="com.eyehealth.health.entity.HealthProfile">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="user_id" property="userId" jdbcType="BIGINT"/>
+        <result column="name" property="name" jdbcType="VARCHAR"/>
+        <result column="age" property="age" jdbcType="INTEGER"/>
+        <result column="gender" property="gender" jdbcType="INTEGER"/>
+        <result column="height" property="height" jdbcType="DECIMAL"/>
+        <result column="weight" property="weight" jdbcType="DECIMAL"/>
+        <result column="left_eye_vision" property="leftEyeVision" jdbcType="DECIMAL"/>
+        <result column="right_eye_vision" property="rightEyeVision" jdbcType="DECIMAL"/>
+        <result column="eye_pressure" property="eyePressure" jdbcType="DECIMAL"/>
+        <result column="eye_diseases" property="eyeDiseases" jdbcType="VARCHAR"/>
+        <result column="medications" property="medications" jdbcType="VARCHAR"/>
+        <result column="allergies" property="allergies" jdbcType="VARCHAR"/>
+        <result column="notes" property="notes" jdbcType="VARCHAR"/>
+        <result column="created_time" property="createdTime" jdbcType="TIMESTAMP"/>
+        <result column="updated_time" property="updatedTime" jdbcType="TIMESTAMP"/>
+        <result column="deleted" property="deleted" jdbcType="INTEGER"/>
+    </resultMap>
+
+    <!-- 插入健康档案 -->
+    <insert id="insert" parameterType="com.eyehealth.health.entity.HealthProfile" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO health_profile (
+            user_id, name, age, gender, height, weight,
+            left_eye_vision, right_eye_vision, eye_pressure,
+            eye_diseases, medications, allergies, notes,
+            created_time, updated_time, deleted
+        ) VALUES (
+            #{userId}, #{name}, #{age}, #{gender}, #{height}, #{weight},
+            #{leftEyeVision}, #{rightEyeVision}, #{eyePressure},
+            #{eyeDiseases}, #{medications}, #{allergies}, #{notes},
+            #{createdTime}, #{updatedTime}, 0
+        )
+    </insert>
+
+    <!-- 根据ID查询健康档案 -->
+    <select id="selectById" parameterType="java.lang.Long" resultMap="BaseResultMap">
+        SELECT * FROM health_profile 
+        WHERE id = #{id} AND deleted = 0
+    </select>
+
+    <!-- 根据ID更新健康档案 -->
+    <update id="updateById" parameterType="com.eyehealth.health.entity.HealthProfile">
+        UPDATE health_profile SET
+            name = #{name},
+            age = #{age},
+            gender = #{gender},
+            height = #{height},
+            weight = #{weight},
+            left_eye_vision = #{leftEyeVision},
+            right_eye_vision = #{rightEyeVision},
+            eye_pressure = #{eyePressure},
+            eye_diseases = #{eyeDiseases},
+            medications = #{medications},
+            allergies = #{allergies},
+            notes = #{notes},
+            updated_time = #{updatedTime}
+        WHERE id = #{id} AND deleted = 0
+    </update>
+
+    <!-- 根据ID删除健康档案 -->
+    <update id="deleteById" parameterType="java.lang.Long">
+        UPDATE health_profile SET deleted = 1 WHERE id = #{id}
+    </update>
+
+    <!-- 根据用户ID查询健康档案列表 -->
+    <select id="selectByUserId" resultMap="BaseResultMap">
+        SELECT * FROM health_profile 
+        WHERE user_id = #{userId} 
+        AND deleted = 0
+        ORDER BY created_time DESC
+    </select>
+
+    <!-- 获取健康档案统计 -->
+    <select id="getHealthStats" resultType="java.util.Map">
+        SELECT 
+            COUNT(*) as totalRecords,
+            COUNT(CASE WHEN DATE(created_time) >= DATE_SUB(CURDATE(), INTERVAL DAY(CURDATE())-1 DAY) THEN 1 END) as thisMonth,
+            AVG(
+                CASE 
+                    WHEN left_eye_vision IS NOT NULL AND right_eye_vision IS NOT NULL THEN
+                        CASE 
+                            WHEN (left_eye_vision + right_eye_vision) / 2 >= 5.0 THEN 9.0
+                            WHEN (left_eye_vision + right_eye_vision) / 2 >= 4.5 THEN 8.5
+                            WHEN (left_eye_vision + right_eye_vision) / 2 >= 4.0 THEN 8.0
+                            ELSE 7.0
+                        END
+                    ELSE 8.0
+                END
+            ) as avgScore,
+            COUNT(DISTINCT DATE(created_time)) as continuousDays
+        FROM health_profile 
+        WHERE user_id = #{userId} AND deleted = 0
+    </select>
+
+</mapper>
