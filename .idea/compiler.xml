@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="CompilerConfiguration">
+    <annotationProcessing>
+      <profile name="Maven default annotation processors profile" enabled="true">
+        <sourceOutputDir name="target/generated-sources/annotations" />
+        <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
+        <outputRelativeToContentRoot value="true" />
+        <module name="eye-health-trace" />
+        <module name="eye-health-notification" />
+        <module name="eye-health-startup" />
+        <module name="eye-health-wallet" />
+        <module name="eye-health-common" />
+        <module name="eye-health-auth" />
+        <module name="eye-health-pay" />
+        <module name="eye-health-health" />
+        <module name="eye-health-order" />
+        <module name="eye-health-ai" />
+        <module name="eye-health-admin" />
+        <module name="eye-health-user" />
+        <module name="eye-health-goods" />
+      </profile>
+    </annotationProcessing>
+    <bytecodeTargetLevel>
+      <module name="eye-health-admin" target="17" />
+      <module name="eye-health-ai" target="17" />
+      <module name="eye-health-auth" target="17" />
+      <module name="eye-health-common" target="17" />
+      <module name="eye-health-goods" target="17" />
+      <module name="eye-health-health" target="17" />
+      <module name="eye-health-notification" target="17" />
+      <module name="eye-health-order" target="17" />
+      <module name="eye-health-pay" target="17" />
+      <module name="eye-health-platform" target="1.5" />
+      <module name="eye-health-startup" target="17" />
+      <module name="eye-health-trace" target="17" />
+      <module name="eye-health-user" target="17" />
+      <module name="eye-health-wallet" target="17" />
+    </bytecodeTargetLevel>
+  </component>
+  <component name="JavacSettings">
+    <option name="ADDITIONAL_OPTIONS_OVERRIDE">
+      <module name="eye-health-admin" options="-parameters" />
+      <module name="eye-health-ai" options="-parameters" />
+      <module name="eye-health-auth" options="-parameters" />
+      <module name="eye-health-common" options="-parameters" />
+      <module name="eye-health-goods" options="-parameters" />
+      <module name="eye-health-health" options="-parameters" />
+      <module name="eye-health-notification" options="-parameters" />
+      <module name="eye-health-order" options="-parameters" />
+      <module name="eye-health-pay" options="-parameters" />
+      <module name="eye-health-startup" options="-parameters" />
+      <module name="eye-health-trace" options="-parameters" />
+      <module name="eye-health-user" options="-parameters" />
+      <module name="eye-health-wallet" options="-parameters" />
+    </option>
+  </component>
+</project>

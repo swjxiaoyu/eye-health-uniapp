@@ -1,0 +1,14 @@
+<component name="ArtifactManager">
+  <artifact type="war" name="eye-health-platform:war">
+    <output-path>$PROJECT_DIR$/eye-health-platform/target</output-path>
+    <properties id="maven-jee-properties">
+      <options>
+        <module>eye-health-platform</module>
+        <packaging>war</packaging>
+      </options>
+    </properties>
+    <root id="archive" name="eye-health-platform.war">
+      <element id="artifact" artifact-name="eye-health-platform:war exploded" />
+    </root>
+  </artifact>
+</component>

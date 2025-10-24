@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="Encoding">
+    <file url="file://$PROJECT_DIR$/eye-health-platform/eye-health-admin/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/eye-health-platform/eye-health-admin/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/eye-health-platform/eye-health-ai/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/eye-health-platform/eye-health-ai/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/eye-health-platform/eye-health-auth/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/eye-health-platform/eye-health-auth/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/eye-health-platform/eye-health-common/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/eye-health-platform/eye-health-common/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/eye-health-platform/eye-health-goods/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/eye-health-platform/eye-health-goods/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/eye-health-platform/eye-health-health/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/eye-health-platform/eye-health-health/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/eye-health-platform/eye-health-notification/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/eye-health-platform/eye-health-notification/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/eye-health-platform/eye-health-order/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/eye-health-platform/eye-health-order/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/eye-health-platform/eye-health-pay/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/eye-health-platform/eye-health-pay/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/eye-health-platform/eye-health-startup/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/eye-health-platform/eye-health-startup/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/eye-health-platform/eye-health-trace/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/eye-health-platform/eye-health-trace/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/eye-health-platform/eye-health-user/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/eye-health-platform/eye-health-user/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/eye-health-platform/eye-health-wallet/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/eye-health-platform/eye-health-wallet/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/eye-health-platform/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/eye-health-platform/src/main/resources" charset="UTF-8" />
+  </component>
+</project>
