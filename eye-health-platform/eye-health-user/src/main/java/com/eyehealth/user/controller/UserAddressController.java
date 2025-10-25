@@ -1,6 +1,6 @@
 package com.eyehealth.user.controller;
 
-
+import com.eyehealth.common.context.UserContext;
 import com.eyehealth.common.vo.ResultVO;
 import com.eyehealth.user.entity.UserAddress;
 import com.eyehealth.user.service.UserAddressService;
@@ -23,10 +23,10 @@ public class UserAddressController {
      * 获取用户地址列表
      */
     @GetMapping("/list")
-    public ResultVO<List<UserAddress>> getAddressList(@RequestHeader(value = "userId", required = false) Long userId) {
-        // 暂时使用测试用户ID，后续可以添加token解析逻辑
+    public ResultVO<List<UserAddress>> getAddressList() {
+        Long userId = UserContext.getUserId();
         if (userId == null) {
-            userId = 1L; // 使用测试用户ID
+            return ResultVO.error("未登录或登录已过期");
         }
         List<UserAddress> addressList = userAddressService.getUserAddressList(userId);
         return ResultVO.success(addressList);
@@ -36,10 +36,10 @@ public class UserAddressController {
      * 获取用户默认地址
      */
     @GetMapping("/default")
-    public ResultVO<UserAddress> getDefaultAddress(@RequestHeader(value = "userId", required = false) Long userId) {
-        // 暂时使用测试用户ID，后续可以添加token解析逻辑
+    public ResultVO<UserAddress> getDefaultAddress() {
+        Long userId = UserContext.getUserId();
         if (userId == null) {
-            userId = 1L; // 使用测试用户ID
+            return ResultVO.error("未登录或登录已过期");
         }
         UserAddress defaultAddress = userAddressService.getDefaultAddress(userId);
         return ResultVO.success(defaultAddress);
@@ -58,11 +58,10 @@ public class UserAddressController {
      * 添加地址
      */
     @PostMapping("/add")
-    public ResultVO<UserAddress> addAddress(@RequestHeader(value = "userId", required = false) Long userId,
-                                           @RequestBody UserAddress userAddress) {
-        // 暂时使用测试用户ID，后续可以添加token解析逻辑
+    public ResultVO<UserAddress> addAddress(@RequestBody UserAddress userAddress) {
+        Long userId = UserContext.getUserId();
         if (userId == null) {
-            userId = 1L; // 使用测试用户ID
+            return ResultVO.error("未登录或登录已过期");
         }
         userAddress.setUserId(userId);
         UserAddress savedAddress = userAddressService.addAddress(userAddress);
@@ -91,11 +90,10 @@ public class UserAddressController {
      * 设置默认地址
      */
     @PutMapping("/set-default/{id}")
-    public ResultVO<Void> setDefaultAddress(@RequestHeader(value = "userId", required = false) Long userId,
-                                          @PathVariable Long id) {
-        // 暂时使用测试用户ID，后续可以添加token解析逻辑
+    public ResultVO<Void> setDefaultAddress(@PathVariable Long id) {
+        Long userId = UserContext.getUserId();
         if (userId == null) {
-            userId = 1L; // 使用测试用户ID
+            return ResultVO.error("未登录或登录已过期");
         }
         userAddressService.setDefaultAddress(userId, id);
         return ResultVO.success("设置默认地址成功");

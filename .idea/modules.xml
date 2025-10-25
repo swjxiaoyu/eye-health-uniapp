@@ -6,6 +6,7 @@
       <module fileurl="file://$PROJECT_DIR$/eye-health-platform/eye-health-ai/eye-health-ai.iml" filepath="$PROJECT_DIR$/eye-health-platform/eye-health-ai/eye-health-ai.iml" />
       <module fileurl="file://$PROJECT_DIR$/eye-health-platform/eye-health-auth/eye-health-auth.iml" filepath="$PROJECT_DIR$/eye-health-platform/eye-health-auth/eye-health-auth.iml" />
       <module fileurl="file://$PROJECT_DIR$/eye-health-platform/eye-health-common/eye-health-common.iml" filepath="$PROJECT_DIR$/eye-health-platform/eye-health-common/eye-health-common.iml" />
+      <module fileurl="file://$PROJECT_DIR$/eye-health-platform/eye-health-coupon/eye-health-coupon.iml" filepath="$PROJECT_DIR$/eye-health-platform/eye-health-coupon/eye-health-coupon.iml" />
       <module fileurl="file://$PROJECT_DIR$/eye-health-platform/eye-health-goods/eye-health-goods.iml" filepath="$PROJECT_DIR$/eye-health-platform/eye-health-goods/eye-health-goods.iml" />
       <module fileurl="file://$PROJECT_DIR$/eye-health-platform/eye-health-health/eye-health-health.iml" filepath="$PROJECT_DIR$/eye-health-platform/eye-health-health/eye-health-health.iml" />
       <module fileurl="file://$PROJECT_DIR$/eye-health-platform/eye-health-notification/eye-health-notification.iml" filepath="$PROJECT_DIR$/eye-health-platform/eye-health-notification/eye-health-notification.iml" />

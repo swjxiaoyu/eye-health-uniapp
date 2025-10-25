@@ -41,7 +41,17 @@ public interface GoodsMapper {
      * 根据分类查询商品
      */
     List<Goods> selectByCategory(@Param("categoryId") Long categoryId, 
-                                @Param("offset") int offset, 
-                                @Param("size") int size);
+                               @Param("offset") int offset, 
+                               @Param("size") int size);
+    
+    /**
+     * 更新商品销量
+     */
+    int updateSales(@Param("goodsId") Long goodsId, @Param("quantity") Integer quantity);
+    
+    /**
+     * 根据ID列表查询商品
+     */
+    List<Goods> selectByIds(@Param("ids") List<Long> ids);
 }
 

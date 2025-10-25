@@ -4,6 +4,12 @@ const BASE_URL = 'http://localhost:8080/api'
 // 开发环境配置
 const isDev = process.env.NODE_ENV === 'development'
 
+// 获取当前用户ID
+const getCurrentUserId = () => {
+	const userInfo = uni.getStorageSync('userInfo')
+	return userInfo ? userInfo.id : null
+}
+
 // 请求拦截器
 const request = (options) => {
 	return new Promise((resolve, reject) => {
@@ -168,6 +174,14 @@ export const api = {
 			})
 		},
 		
+		// 获取用户统计数据
+		getUserStats() {
+			return request({
+				url: '/user/stats',
+				method: 'GET'
+			})
+		},
+		
 		// 修改密码
 		changePassword(data) {
 			return request({
@@ -221,6 +235,40 @@ export const api = {
 				url: '/goods/categories/list',
 				method: 'GET'
 			})
+		},
+		
+		// 收藏商品
+		addToFavorites(goodsId) {
+			return request({
+				url: `/goods/favorites/${goodsId}`,
+				method: 'POST',
+				loadingText: '收藏中...'
+			})
+		},
+		
+		// 取消收藏商品
+		removeFromFavorites(goodsId) {
+			return request({
+				url: `/goods/favorites/${goodsId}`,
+				method: 'DELETE',
+				loadingText: '取消收藏中...'
+			})
+		},
+		
+		// 获取用户收藏商品列表
+		getUserFavorites() {
+			return request({
+				url: '/goods/favorites',
+				method: 'GET'
+			})
+		},
+		
+		// 检查商品是否已收藏
+		checkFavoriteStatus(goodsId) {
+			return request({
+				url: `/goods/favorites/${goodsId}/status`,
+				method: 'GET'
+			})
 		}
 	},
 	
@@ -256,9 +304,8 @@ export const api = {
 		// 取消订单
 		cancelOrder(id, reason) {
 			return request({
-				url: `/order/cancel/${id}`,
+				url: `/order/${id}/cancel?reason=${encodeURIComponent(reason)}`,
 				method: 'PUT',
-				data: { reason },
 				loadingText: '取消订单中...'
 			})
 		},
@@ -266,7 +313,7 @@ export const api = {
 		// 确认收货
 		confirmOrder(id) {
 			return request({
-				url: `/order/confirm/${id}`,
+				url: `/order/${id}/confirm`,
 				method: 'PUT',
 				loadingText: '确认收货中...'
 			})
@@ -309,9 +356,8 @@ export const api = {
 		// 添加到购物车
 		addToCart(data) {
 			return request({
-				url: '/cart/add',
+				url: `/cart/add?goodsId=${data.goodsId}&quantity=${data.quantity || 1}`,
 				method: 'POST',
-				data,
 				loadingText: '添加中...'
 			})
 		},
@@ -324,12 +370,21 @@ export const api = {
 			})
 		},
 		
+		// 同步购物车数据
+		syncCart(cartItems) {
+			return request({
+				url: '/cart/sync',
+				method: 'POST',
+				data: { cartItems },
+				loadingText: '同步中...'
+			})
+		},
+		
 		// 更新购物车商品数量
 		updateCartQuantity(data) {
 			return request({
-				url: '/cart/update',
+				url: `/cart/update?goodsId=${data.goodsId}&quantity=${data.quantity}`,
 				method: 'PUT',
-				data,
 				loadingText: '更新中...'
 			})
 		},
@@ -349,6 +404,16 @@ export const api = {
 				url: '/cart/clear',
 				method: 'DELETE',
 				loadingText: '清空中...'
+			})
+		},
+		
+		// 批量操作购物车
+		batchUpdate(cartItems) {
+			return request({
+				url: '/cart/batch-update',
+				method: 'PUT',
+				data: { cartItems },
+				loadingText: '批量更新中...'
 			})
 		}
 	},
@@ -429,6 +494,15 @@ export const api = {
 			})
 		},
 		
+		// 获取用户优惠券列表
+		getUserCoupons(status) {
+			return request({
+				url: '/coupon/my',
+				method: 'GET',
+				data: status ? { status } : {}
+			})
+		},
+		
 		// 获取可用优惠券
 		getAvailableCoupons(amount) {
 			return request({
@@ -506,6 +580,25 @@ export const api = {
 		getVisionTestRecords() {
 			return request({
 				url: '/health/vision-test',
+				method: 'GET'
+			})
+		},
+		// 获取健康趋势数据
+		getHealthTrends(days = 30) {
+			return request({
+				url: '/health/trends',
+				method: 'GET',
+				data: { days }
+			})
+		}
+	},
+	
+	// 用户统计相关
+	userStats: {
+		// 获取用户统计数据
+		getUserStats() {
+			return request({
+				url: '/user/stats',
 				method: 'GET'
 			})
 		}

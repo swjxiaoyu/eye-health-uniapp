@@ -52,6 +52,13 @@
             <version>1.0.0</version>
         </dependency>
         
+        <!-- 优惠券模块 -->
+        <dependency>
+            <groupId>com.eyehealth</groupId>
+            <artifactId>eye-health-coupon</artifactId>
+            <version>1.0.0</version>
+        </dependency>
+        
         <!-- 支付模块 -->
         <dependency>
             <groupId>com.eyehealth</groupId>

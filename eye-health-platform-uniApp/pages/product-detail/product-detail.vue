@@ -151,7 +151,7 @@
 			<view class="action-buttons">
 				<button class="action-btn secondary" @click="addToCart">
 					<text class="btn-icon">🛒</text>
-					<text class="btn-text">加入购物车</text>
+					<text class="btn-text">{{ isInCart ? '已在购物车' : '加入购物车' }}</text>
 				</button>
 				<button class="action-btn primary" @click="buyNow">
 					<text class="btn-text">立即购买</text>
@@ -165,6 +165,7 @@
 import { ref, reactive, onMounted } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { api } from '@/utils/api.js'
+import { cartManager } from '@/utils/cartManager.js'
 
 // 响应式数据
 const product = reactive({
@@ -246,39 +247,6 @@ const decreaseQuantity = () => {
 	}
 }
 
-const addToCart = () => {
-	const cartItem = {
-		productId: product.id,
-		name: product.name,
-		price: product.price,
-		image: product.images[0],
-		quantity: quantity.value,
-		specs: selectedSpecs
-	}
-	
-	uni.showToast({
-		title: '已添加到购物车',
-		icon: 'success'
-	})
-	
-	// 这里可以调用API添加到购物车
-	console.log('添加到购物车:', cartItem)
-}
-
-const buyNow = () => {
-	const orderItem = {
-		productId: product.id,
-		name: product.name,
-		price: product.price,
-		image: product.images[0],
-		quantity: quantity.value,
-		specs: selectedSpecs
-	}
-	
-	uni.navigateTo({
-		url: `/pages/order-confirm/order-confirm?items=${encodeURIComponent(JSON.stringify([orderItem]))}`
-	})
-}
 
 const viewAllReviews = () => {
 	uni.showToast({
@@ -307,6 +275,78 @@ onMounted(() => {
 	}
 })
 
+// 购物车相关
+const cartCount = ref(0)
+const isInCart = ref(false)
+
+// 添加到购物车
+const addToCart = async () => {
+	try {
+		console.log('添加商品到购物车，商品ID:', product.id)
+		
+		// 直接调用后端API添加到购物车
+		await api.cart.addToCart({
+			goodsId: product.id,
+			quantity: 1
+		})
+		
+		uni.showToast({
+			title: '已添加到购物车',
+			icon: 'success'
+		})
+		
+		// 更新购物车状态
+		updateCartStatus()
+		
+	} catch (error) {
+		console.error('添加到购物车失败:', error)
+		uni.showToast({
+			title: '添加失败，请重试',
+			icon: 'none'
+		})
+	}
+}
+
+// 更新购物车状态
+const updateCartStatus = async () => {
+	try {
+		// 直接调用后端API获取购物车数据
+		const response = await api.cart.getCartList()
+		const cartItems = response.data || []
+		
+		// 计算购物车总数
+		cartCount.value = cartItems.reduce((total, item) => total + (item.quantity || 0), 0)
+		
+		// 检查当前商品是否在购物车中
+		isInCart.value = cartItems.some(item => item.goodsId === product.id)
+		
+		console.log('购物车状态更新:', { cartCount: cartCount.value, isInCart: isInCart.value })
+		
+	} catch (error) {
+		console.error('更新购物车状态失败:', error)
+		cartCount.value = 0
+		isInCart.value = false
+	}
+}
+
+// 立即购买
+const buyNow = async () => {
+	try {
+		// 先添加到购物车
+		await addToCart()
+		
+		// 跳转到订单确认页面
+		navigation.navigate('/pages/order-confirm/order-confirm')
+		
+	} catch (error) {
+		console.error('立即购买失败:', error)
+		uni.showToast({
+			title: '购买失败，请重试',
+			icon: 'none'
+		})
+	}
+}
+
 // uniApp页面生命周期 - 获取页面参数
 onLoad((options) => {
 	console.log('onLoad获取到的参数:', options)
@@ -322,6 +362,9 @@ onLoad((options) => {
 	}
 	
 	console.log('成功获取产品ID:', productId.value)
+	
+	// 更新购物车状态
+	updateCartStatus()
 })
 
 const loadProductDetail = async (productId) => {

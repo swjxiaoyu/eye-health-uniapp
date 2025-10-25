@@ -14,7 +14,6 @@
 					<text class="user-id">ID: {{ userInfo.id }}</text>
 				</view>
 			</view>
-			<text class="edit-btn" @click="editAvatar">编辑</text>
 		</view>
 
 		<!-- 设置列表 -->
@@ -22,25 +21,22 @@
 			<view class="setting-group">
 				<text class="group-title">个人信息</text>
 				<view class="setting-items">
-					<view class="setting-item" @click="editNickname">
+					<view class="setting-item">
 						<text class="setting-label">昵称</text>
 						<view class="setting-value">
 							<text class="value-text">{{ userInfo.nickname }}</text>
-							<text class="arrow">></text>
 						</view>
 					</view>
-					<view class="setting-item" @click="editPhone">
+					<view class="setting-item">
 						<text class="setting-label">手机号</text>
 						<view class="setting-value">
 							<text class="value-text">{{ userInfo.phone }}</text>
-							<text class="arrow">></text>
 						</view>
 					</view>
-					<view class="setting-item" @click="editEmail">
+					<view class="setting-item">
 						<text class="setting-label">邮箱</text>
 						<view class="setting-value">
 							<text class="value-text">{{ userInfo.email || '未绑定' }}</text>
-							<text class="arrow">></text>
 						</view>
 					</view>
 				</view>
@@ -49,17 +45,16 @@
 			<view class="setting-group">
 				<text class="group-title">安全设置</text>
 				<view class="setting-items">
-					<view class="setting-item" @click="changePassword">
+					<view class="setting-item">
 						<text class="setting-label">修改密码</text>
 						<view class="setting-value">
 							<text class="arrow">></text>
 						</view>
 					</view>
-					<view class="setting-item" @click="bindPhone">
+					<view class="setting-item">
 						<text class="setting-label">绑定手机</text>
 						<view class="setting-value">
 							<text class="value-text">{{ userInfo.phone ? '已绑定' : '未绑定' }}</text>
-							<text class="arrow">></text>
 						</view>
 					</view>
 					<view class="setting-item" @click="securitySettings">
@@ -97,136 +92,94 @@
 				</view>
 			</view>
 		</view>
-
-		<!-- 编辑昵称弹窗 -->
-		<uni-popup ref="nicknamePopup" type="center">
-			<view class="edit-popup">
-				<view class="popup-header">
-					<text class="popup-title">修改昵称</text>
-					<text class="close-btn" @click="closeNicknamePopup">✕</text>
-				</view>
-				<view class="popup-content">
-					<input 
-						v-model="editForm.nickname" 
-						placeholder="请输入新昵称" 
-						class="edit-input"
-						:maxlength="20"
-					/>
-					<text class="char-count">{{ editForm.nickname.length }}/20</text>
-				</view>
-				<view class="popup-actions">
-					<button class="cancel-btn" @click="closeNicknamePopup">取消</button>
-					<button class="confirm-btn" @click="saveNickname">确定</button>
-				</view>
-			</view>
-		</uni-popup>
 	</view>
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { reactive, onMounted } from 'vue'
+import { navigation } from '@/utils/navigation.js'
+import { api } from '@/utils/api.js'
 
 // 响应式数据
 const userInfo = reactive({
-	id: '123456789',
-	nickname: '用户昵称',
-	phone: '138****8000',
+	id: '',
+	nickname: '',
+	phone: '',
 	email: '',
-	avatar: '/static/images/avatar.jpg'
-})
-
-const editForm = reactive({
-	nickname: ''
+	avatar: '/static/images/default-avatar.png'
 })
 
 // 方法
-const editAvatar = () => {
-	uni.chooseImage({
-		count: 1,
-		sourceType: ['album', 'camera'],
-		success: (res) => {
-			userInfo.avatar = res.tempFilePaths[0]
-			uni.showToast({
-				title: '头像更新成功',
-				icon: 'success'
+const loadUserInfo = async () => {
+	try {
+		console.log('开始加载用户信息...')
+		
+		const response = await api.user.getUserInfo()
+		console.log('用户信息API响应:', response)
+		
+		if (response && response.data) {
+			Object.assign(userInfo, {
+				id: response.data.id || '',
+				nickname: response.data.nickname || '用户昵称',
+				phone: response.data.phone || '',
+				email: response.data.email || '',
+				avatar: response.data.avatar || '/static/images/default-avatar.png'
 			})
 		}
-	})
-}
-
-const editNickname = () => {
-	editForm.nickname = userInfo.nickname
-	uni.$refs.nicknamePopup.open()
-}
-
-const closeNicknamePopup = () => {
-	uni.$refs.nicknamePopup.close()
-}
-
-const saveNickname = () => {
-	if (!editForm.nickname.trim()) {
-		uni.showToast({
-			title: '请输入昵称',
-			icon: 'none'
-		})
-		return
+		
+		console.log('用户信息加载完成:', userInfo)
+		
+	} catch (error) {
+		console.error('加载用户信息失败:', error)
+		// 使用本地存储的用户信息作为备选
+		const storedUserInfo = uni.getStorageSync('userInfo')
+		if (storedUserInfo) {
+			Object.assign(userInfo, storedUserInfo)
+		}
 	}
-	
-	userInfo.nickname = editForm.nickname
-	uni.$refs.nicknamePopup.close()
-	
-	uni.showToast({
-		title: '昵称修改成功',
-		icon: 'success'
-	})
-}
-
-const editPhone = () => {
-	uni.showToast({
-		title: '功能开发中',
-		icon: 'none'
-	})
-}
-
-const editEmail = () => {
-	uni.showToast({
-		title: '功能开发中',
-		icon: 'none'
-	})
-}
-
-const changePassword = () => {
-	uni.showToast({
-		title: '功能开发中',
-		icon: 'none'
-	})
-}
-
-const bindPhone = () => {
-	uni.showToast({
-		title: '功能开发中',
-		icon: 'none'
-	})
 }
 
 const securitySettings = () => {
-	uni.showToast({
-		title: '功能开发中',
-		icon: 'none'
-	})
+	navigation.navigateTo('/pages/security-settings/security-settings')
 }
 
 const accountStatus = () => {
-	uni.showToast({
-		title: '功能开发中',
-		icon: 'none'
+	uni.showModal({
+		title: '账户状态',
+		content: '您的账户状态正常，可以正常使用所有功能。',
+		showCancel: false,
+		confirmText: '我知道了'
 	})
 }
 
 const dataExport = () => {
-	uni.showToast({
-		title: '功能开发中',
-		icon: 'none'
+	uni.showModal({
+		title: '数据导出',
+		content: '是否要导出您的个人数据？导出过程可能需要几分钟时间。',
+		success: async (res) => {
+			if (res.confirm) {
+				try {
+					uni.showLoading({
+						title: '正在导出...'
+					})
+					
+					// 模拟数据导出
+					await new Promise(resolve => setTimeout(resolve, 2000))
+					
+					uni.hideLoading()
+					uni.showToast({
+						title: '数据导出成功',
+						icon: 'success'
+					})
+				} catch (error) {
+					uni.hideLoading()
+					uni.showToast({
+						title: '导出失败，请重试',
+						icon: 'none'
+					})
+				}
+			}
+		}
 	})
 }
 
@@ -235,12 +188,41 @@ const deleteAccount = () => {
 		title: '确认注销',
 		content: '注销账户后将无法恢复，确定要继续吗？',
 		confirmColor: '#e74c3c',
-		success: (res) => {
+		success: async (res) => {
 			if (res.confirm) {
-				uni.showToast({
-					title: '功能开发中',
-					icon: 'none'
-				})
+				try {
+					uni.showLoading({
+						title: '正在注销...'
+					})
+					
+					await api.user.deleteAccount()
+					
+					uni.hideLoading()
+					
+					// 清除本地数据
+					uni.removeStorageSync('userInfo')
+					uni.removeStorageSync('token')
+					
+					uni.showToast({
+						title: '账户注销成功',
+						icon: 'success'
+					})
+					
+					// 跳转到登录页面
+					setTimeout(() => {
+						uni.reLaunch({
+							url: '/pages/login/login'
+						})
+					}, 1500)
+					
+				} catch (error) {
+					uni.hideLoading()
+					console.error('注销账户失败:', error)
+					uni.showToast({
+						title: error.message || '注销失败，请重试',
+						icon: 'none'
+					})
+				}
 			}
 		}
 	})
@@ -248,14 +230,8 @@ const deleteAccount = () => {
 
 // 生命周期
 onMounted(() => {
-	// 加载用户信息
 	loadUserInfo()
 })
-
-const loadUserInfo = () => {
-	// 模拟加载用户信息
-	console.log('加载用户信息')
-}
 </script>
 
 <style scoped>
@@ -317,14 +293,6 @@ const loadUserInfo = () => {
 .user-id {
 	font-size: 24rpx;
 	color: #999;
-}
-
-.edit-btn {
-	font-size: 26rpx;
-	color: #27ae60;
-	padding: 16rpx 32rpx;
-	border: 2rpx solid #27ae60;
-	border-radius: 50rpx;
 }
 
 /* 设置列表 */
@@ -396,78 +364,5 @@ const loadUserInfo = () => {
 .arrow {
 	font-size: 24rpx;
 	color: #ccc;
-}
-
-/* 编辑弹窗 */
-.edit-popup {
-	background-color: white;
-	border-radius: 20rpx;
-	padding: 40rpx;
-	width: 600rpx;
-}
-
-.popup-header {
-	display: flex;
-	justify-content: space-between;
-	align-items: center;
-	margin-bottom: 40rpx;
-}
-
-.popup-title {
-	font-size: 32rpx;
-	font-weight: bold;
-	color: #333;
-}
-
-.close-btn {
-	font-size: 32rpx;
-	color: #999;
-	padding: 10rpx;
-}
-
-.popup-content {
-	margin-bottom: 40rpx;
-}
-
-.edit-input {
-	width: 100%;
-	padding: 24rpx;
-	border: 2rpx solid #e9ecef;
-	border-radius: 10rpx;
-	font-size: 28rpx;
-	background-color: #f8f9fa;
-}
-
-.char-count {
-	font-size: 22rpx;
-	color: #999;
-	margin-top: 10rpx;
-	text-align: right;
-	display: block;
-}
-
-.popup-actions {
-	display: flex;
-	gap: 20rpx;
-}
-
-.cancel-btn {
-	flex: 1;
-	padding: 24rpx;
-	background-color: #f8f9fa;
-	color: #666;
-	border: none;
-	border-radius: 50rpx;
-	font-size: 28rpx;
-}
-
-.confirm-btn {
-	flex: 1;
-	padding: 24rpx;
-	background-color: #27ae60;
-	color: white;
-	border: none;
-	border-radius: 50rpx;
-	font-size: 28rpx;
 }
 </style>

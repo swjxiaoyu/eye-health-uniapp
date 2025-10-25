@@ -42,11 +42,19 @@
 		<view class="records-section">
 			<view class="section-header">
 				<text class="section-title">健康档案</text>
-				<button class="add-btn" @click="addRecord">+ 添加</button>
+				<view class="header-actions">
+					<button class="refresh-btn" @click="refreshData">刷新</button>
+					<button class="add-btn" @click="addRecord">+ 添加</button>
+				</view>
 			</view>
 			
-			<view v-if="filteredRecords.length > 0" class="records-list">
-				<view v-for="record in filteredRecords" :key="record.id" class="record-item">
+			<!-- 加载状态 -->
+			<view v-if="isLoading" class="loading-state">
+				<text class="loading-text">正在加载健康档案...</text>
+			</view>
+			
+			<view v-else-if="filteredRecords.length > 0" class="records-list">
+				<view v-for="record in filteredRecords" :key="record.id" class="record-item" @click="viewRecordDetail(record.id)">
 					<view class="record-header">
 						<view class="record-info">
 							<text class="record-title">{{ record.title }}</text>
@@ -66,7 +74,7 @@
 						<text v-for="tag in record.tags" :key="tag" class="tag">{{ tag }}</text>
 					</view>
 					
-					<view class="record-actions">
+					<view class="record-actions" @click.stop>
 						<button class="action-btn secondary" @click="editRecord(record.id)">编辑</button>
 						<button class="action-btn danger" @click="deleteRecord(record.id)">删除</button>
 					</view>
@@ -83,11 +91,113 @@
 
 		<!-- 健康趋势图表 -->
 		<view class="chart-section">
-			<text class="section-title">健康趋势</text>
+			<view class="section-header">
+				<text class="section-title">健康趋势</text>
+				<view class="chart-controls">
+					<view 
+						v-for="period in chartPeriods" 
+						:key="period.value"
+						:class="['period-btn', { active: selectedPeriod === period.value }]"
+						@click="selectPeriod(period.value)"
+					>
+						<text class="period-text">{{ period.label }}</text>
+					</view>
+				</view>
+			</view>
 			<view class="chart-container">
-				<view class="chart-placeholder">
-					<text class="chart-text">📊 健康趋势图表</text>
-					<text class="chart-desc">显示最近30天的健康评分变化</text>
+				<!-- 加载状态 -->
+				<view v-if="isLoadingChart" class="chart-loading">
+					<text class="loading-text">正在加载趋势数据...</text>
+				</view>
+				
+				<!-- 图表内容 -->
+				<view v-else-if="chartData.length > 0" class="chart-content">
+					<!-- 图表标题 -->
+					<view class="chart-title">
+						<text class="title-text">健康评分趋势</text>
+						<text class="subtitle-text">最近{{ selectedPeriod }}天</text>
+					</view>
+					
+					<!-- 图表区域 -->
+					<view class="chart-area">
+						<view class="chart-grid">
+							<!-- Y轴标签 -->
+							<view class="y-axis">
+								<text class="y-label">10</text>
+								<text class="y-label">8</text>
+								<text class="y-label">6</text>
+								<text class="y-label">4</text>
+								<text class="y-label">2</text>
+							</view>
+							
+							<!-- 图表主体 -->
+							<view class="chart-main">
+								<!-- 网格线 -->
+								<view class="grid-lines">
+									<view class="grid-line" v-for="i in 4" :key="i"></view>
+								</view>
+								
+								<!-- 数据点连线 -->
+								<view class="chart-line">
+									<view 
+										v-for="(point, index) in chartPoints" 
+										:key="index"
+										class="data-point"
+										:style="{ 
+											left: point.x + '%', 
+											bottom: point.y + '%',
+											backgroundColor: getScoreColor(point.score)
+										}"
+										@click="showPointDetail(point)"
+									>
+										<view class="point-tooltip" v-if="point.showTooltip">
+											<text class="tooltip-text">{{ point.score.toFixed(1) }}分</text>
+											<text class="tooltip-date">{{ point.date }}</text>
+										</view>
+									</view>
+								</view>
+							</view>
+						</view>
+						
+						<!-- X轴标签 -->
+						<view class="x-axis">
+							<text 
+								v-for="(point, index) in chartPoints" 
+								:key="index"
+								class="x-label"
+								:style="{ left: point.x + '%' }"
+							>
+								{{ formatDateShort(point.date) }}
+							</text>
+						</view>
+					</view>
+					
+					<!-- 图例 -->
+					<view class="chart-legend">
+						<view class="legend-item">
+							<view class="legend-color excellent"></view>
+							<text class="legend-text">优秀 (8.5-10)</text>
+						</view>
+						<view class="legend-item">
+							<view class="legend-color good"></view>
+							<text class="legend-text">良好 (7.5-8.5)</text>
+						</view>
+						<view class="legend-item">
+							<view class="legend-color normal"></view>
+							<text class="legend-text">一般 (6.5-7.5)</text>
+						</view>
+						<view class="legend-item">
+							<view class="legend-color poor"></view>
+							<text class="legend-text">较差 (6.5以下)</text>
+						</view>
+					</view>
+				</view>
+				
+				<!-- 空状态 -->
+				<view v-else class="chart-empty">
+					<text class="empty-icon">📊</text>
+					<text class="empty-text">暂无趋势数据</text>
+					<text class="empty-desc">添加健康档案后即可查看趋势</text>
 				</view>
 			</view>
 		</view>
@@ -100,16 +210,16 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
 import { api } from '@/utils/api.js'
 
 // 响应式数据
 const selectedCategory = ref(0)
 const stats = reactive({
-	totalRecords: 156,
-	thisMonth: 12,
-	avgScore: 8.5,
-	continuousDays: 28
+	totalRecords: 0,
+	thisMonth: 0,
+	avgScore: 0,
+	continuousDays: 0
 })
 
 const categories = ref([
@@ -124,6 +234,16 @@ const categories = ref([
 const healthRecords = ref([])
 const isLoading = ref(false)
 
+// 健康趋势相关数据
+const chartData = ref([])
+const isLoadingChart = ref(false)
+const selectedPeriod = ref(30)
+const chartPeriods = ref([
+	{ label: '7天', value: 7 },
+	{ label: '30天', value: 30 },
+	{ label: '90天', value: 90 }
+])
+
 // 计算属性
 const filteredRecords = computed(() => {
 	if (selectedCategory.value === 0) {
@@ -132,23 +252,44 @@ const filteredRecords = computed(() => {
 	return healthRecords.value.filter(record => record.category === selectedCategory.value)
 })
 
+// 图表数据点计算
+const chartPoints = computed(() => {
+	if (chartData.value.length === 0) return []
+	
+	const maxScore = 10
+	const minScore = 0
+	const scoreRange = maxScore - minScore
+	
+	return chartData.value.map((item, index) => {
+		const x = (index / (chartData.value.length - 1)) * 100
+		const y = ((item.avgScore - minScore) / scoreRange) * 100
+		
+		return {
+			x: chartData.value.length === 1 ? 50 : x,
+			y: Math.max(0, Math.min(100, y)),
+			score: item.avgScore,
+			date: item.date,
+			recordCount: item.recordCount,
+			showTooltip: false
+		}
+	})
+})
+
 // 方法
 const selectCategory = (categoryId) => {
 	selectedCategory.value = categoryId
 }
 
 const addRecord = () => {
-	uni.showToast({
-		title: '功能开发中',
-		icon: 'none'
-	})
+	navigation.navigate('/pages/add-health-record/add-health-record')
+}
+
+const viewRecordDetail = (recordId) => {
+	navigation.navigate(`/pages/health-record-detail/health-record-detail?id=${recordId}`)
 }
 
 const editRecord = (recordId) => {
-	uni.showToast({
-		title: '功能开发中',
-		icon: 'none'
-	})
+	navigation.navigate(`/pages/edit-health-record/edit-health-record?id=${recordId}`)
 }
 
 const deleteRecord = async (recordId) => {
@@ -191,15 +332,92 @@ const quickAdd = () => {
 	uni.showActionSheet({
 		itemList: ['视力检查', '眼压测量', '症状记录', '用药记录', '生活习惯'],
 		success: (res) => {
-			const categoryNames = ['视力检查', '眼压测量', '症状记录', '用药记录', '生活习惯']
-			const categoryId = res.tapIndex + 1
-			
-			uni.showToast({
-				title: `添加${categoryNames[res.tapIndex]}记录`,
-				icon: 'none'
-			})
+			// 直接跳转到添加页面
+			navigation.navigate('/pages/add-health-record/add-health-record')
 		}
 	})
+}
+
+const refreshData = async () => {
+	console.log('手动刷新健康档案数据')
+	await Promise.all([
+		loadHealthRecords(),
+		loadStats(),
+		loadChartData()
+	])
+	uni.showToast({
+		title: '刷新成功',
+		icon: 'success'
+	})
+}
+
+// 健康趋势相关方法
+const selectPeriod = (period) => {
+	selectedPeriod.value = period
+	loadChartData()
+}
+
+const loadChartData = async () => {
+	try {
+		isLoadingChart.value = true
+		console.log('开始加载健康趋势数据...')
+		
+		const response = await api.health.getHealthTrends(selectedPeriod.value)
+		console.log('健康趋势API响应:', response)
+		
+		if (response.data && response.data.length > 0) {
+			chartData.value = response.data.map(item => ({
+				date: item.date,
+				recordCount: item.recordCount || 0,
+				avgScore: parseFloat(item.avgScore) || 8.0,
+				avgLeftVision: parseFloat(item.avgLeftVision) || null,
+				avgRightVision: parseFloat(item.avgRightVision) || null,
+				avgEyePressure: parseFloat(item.avgEyePressure) || null
+			}))
+		} else {
+			chartData.value = []
+		}
+		
+		console.log('健康趋势数据加载完成:', chartData.value)
+		
+	} catch (error) {
+		console.error('加载健康趋势数据失败:', error)
+		chartData.value = []
+		
+		uni.showToast({
+			title: '趋势数据加载失败',
+			icon: 'none'
+		})
+	} finally {
+		isLoadingChart.value = false
+	}
+}
+
+const getScoreColor = (score) => {
+	if (score >= 8.5) return '#27ae60' // 优秀 - 绿色
+	if (score >= 7.5) return '#3498db' // 良好 - 蓝色
+	if (score >= 6.5) return '#f39c12' // 一般 - 橙色
+	return '#e74c3c' // 较差 - 红色
+}
+
+const showPointDetail = (point) => {
+	// 隐藏其他提示框
+	chartPoints.value.forEach(p => p.showTooltip = false)
+	
+	// 显示当前提示框
+	point.showTooltip = true
+	
+	// 3秒后自动隐藏
+	setTimeout(() => {
+		point.showTooltip = false
+	}, 3000)
+}
+
+const formatDateShort = (dateString) => {
+	const date = new Date(dateString)
+	const month = date.getMonth() + 1
+	const day = date.getDate()
+	return `${month}/${day}`
 }
 
 const formatDate = (dateString) => {
@@ -215,6 +433,19 @@ onMounted(() => {
 	loadHealthRecords()
 	// 加载统计数据
 	loadStats()
+	// 加载图表数据
+	loadChartData()
+	
+	// 监听页面刷新事件
+	uni.$on('healthRecordUpdated', () => {
+		console.log('收到健康档案更新事件，刷新数据')
+		refreshData()
+	})
+})
+
+// 页面卸载时移除事件监听
+onUnmounted(() => {
+	uni.$off('healthRecordUpdated')
 })
 
 const loadHealthRecords = async () => {
@@ -236,36 +467,8 @@ const loadHealthRecords = async () => {
 				tags: generateTags(profile)
 			}))
 		} else {
-			// 如果没有数据，使用默认数据
-			healthRecords.value = [
-				{
-					id: 1,
-					title: '视力检查记录',
-					date: '2024-01-20',
-					score: 8.5,
-					content: '左眼视力5.0，右眼视力4.8，整体视力状况良好，建议继续保持良好的用眼习惯。',
-					category: 1,
-					tags: ['视力', '检查', '正常']
-				},
-				{
-					id: 2,
-					title: '眼压测量',
-					date: '2024-01-18',
-					score: 9.0,
-					content: '眼压测量结果正常，左眼15mmHg，右眼16mmHg，在正常范围内。',
-					category: 2,
-					tags: ['眼压', '正常', '测量']
-				},
-				{
-					id: 3,
-					title: '眼部疲劳症状',
-					date: '2024-01-15',
-					score: 6.5,
-					content: '长时间使用电脑后出现眼部干涩、疲劳症状，建议适当休息，使用护眼产品。',
-					category: 3,
-					tags: ['疲劳', '干涩', '症状']
-				}
-			]
+			// 如果没有数据，显示空状态
+			healthRecords.value = []
 		}
 		
 		console.log('健康档案数据加载完成:', healthRecords.value)
@@ -273,27 +476,13 @@ const loadHealthRecords = async () => {
 	} catch (error) {
 		console.error('加载健康档案数据失败:', error)
 		
-		// 出错时使用默认数据
-		healthRecords.value = [
-			{
-				id: 1,
-				title: '视力检查记录',
-				date: '2024-01-20',
-				score: 8.5,
-				content: '左眼视力5.0，右眼视力4.8，整体视力状况良好，建议继续保持良好的用眼习惯。',
-				category: 1,
-				tags: ['视力', '检查', '正常']
-			},
-			{
-				id: 2,
-				title: '眼压测量',
-				date: '2024-01-18',
-				score: 9.0,
-				content: '眼压测量结果正常，左眼15mmHg，右眼16mmHg，在正常范围内。',
-				category: 2,
-				tags: ['眼压', '正常', '测量']
-			}
-		]
+		// 出错时显示空状态
+		healthRecords.value = []
+		
+		uni.showToast({
+			title: '加载失败，请重试',
+			icon: 'none'
+		})
 	} finally {
 		isLoading.value = false
 	}
@@ -307,17 +496,16 @@ const loadStats = async () => {
 		console.log('健康档案统计API响应:', response)
 		
 		if (response.data) {
-			stats.totalRecords = response.data.totalRecords || healthRecords.value.length
+			stats.totalRecords = response.data.totalRecords || 0
 			stats.thisMonth = response.data.thisMonth || 0
-			stats.avgScore = response.data.avgScore || 8.0
+			stats.avgScore = response.data.avgScore || 0
 			stats.continuousDays = response.data.continuousDays || 0
 		} else {
-			// 使用默认统计数据
-			stats.totalRecords = healthRecords.value.length
-			stats.thisMonth = Math.floor(healthRecords.value.length * 0.1)
-			stats.avgScore = healthRecords.value.length > 0 ? 
-				(healthRecords.value.reduce((sum, record) => sum + record.score, 0) / healthRecords.value.length).toFixed(1) : 8.0
-			stats.continuousDays = Math.min(healthRecords.value.length, 30)
+			// 如果没有统计数据，使用默认值
+			stats.totalRecords = 0
+			stats.thisMonth = 0
+			stats.avgScore = 0
+			stats.continuousDays = 0
 		}
 		
 		console.log('健康档案统计加载完成:', stats)
@@ -325,12 +513,16 @@ const loadStats = async () => {
 	} catch (error) {
 		console.error('加载健康档案统计失败:', error)
 		
-		// 使用默认统计数据
-		stats.totalRecords = healthRecords.value.length
-		stats.thisMonth = Math.floor(healthRecords.value.length * 0.1)
-		stats.avgScore = healthRecords.value.length > 0 ? 
-			(healthRecords.value.reduce((sum, record) => sum + record.score, 0) / healthRecords.value.length).toFixed(1) : 8.0
-		stats.continuousDays = Math.min(healthRecords.value.length, 30)
+		// 出错时使用默认统计数据
+		stats.totalRecords = 0
+		stats.thisMonth = 0
+		stats.avgScore = 0
+		stats.continuousDays = 0
+		
+		uni.showToast({
+			title: '统计数据加载失败',
+			icon: 'none'
+		})
 	}
 }
 
@@ -503,6 +695,21 @@ const generateTags = (profile) => {
 	color: #333;
 }
 
+.header-actions {
+	display: flex;
+	gap: 20rpx;
+	align-items: center;
+}
+
+.refresh-btn {
+	background-color: #f8f9fa;
+	color: #27ae60;
+	padding: 12rpx 24rpx;
+	border-radius: 50rpx;
+	font-size: 24rpx;
+	border: 2rpx solid #27ae60;
+}
+
 .add-btn {
 	background-color: #27ae60;
 	color: white;
@@ -617,6 +824,19 @@ const generateTags = (profile) => {
 	border: 2rpx solid #e74c3c;
 }
 
+/* 加载状态 */
+.loading-state {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	padding: 80rpx 40rpx;
+}
+
+.loading-text {
+	font-size: 28rpx;
+	color: #666;
+}
+
 /* 空状态 */
 .empty-state {
 	display: flex;
@@ -652,27 +872,256 @@ const generateTags = (profile) => {
 	margin-bottom: 20rpx;
 }
 
+.chart-controls {
+	display: flex;
+	gap: 20rpx;
+}
+
+.period-btn {
+	padding: 12rpx 24rpx;
+	border-radius: 50rpx;
+	background-color: #f8f9fa;
+	border: 2rpx solid #e9ecef;
+}
+
+.period-btn.active {
+	background-color: #27ae60;
+	border-color: #27ae60;
+}
+
+.period-text {
+	font-size: 24rpx;
+	color: #666;
+}
+
+.period-btn.active .period-text {
+	color: white;
+}
+
 .chart-container {
 	margin-top: 30rpx;
 }
 
-.chart-placeholder {
-	background-color: #f8f9fa;
-	border-radius: 20rpx;
+.chart-loading {
+	display: flex;
+	justify-content: center;
+	align-items: center;
 	padding: 80rpx 40rpx;
-	text-align: center;
 }
 
-.chart-text {
+.loading-text {
+	font-size: 28rpx;
+	color: #666;
+}
+
+.chart-content {
+	background-color: #f8f9fa;
+	border-radius: 20rpx;
+	padding: 30rpx;
+}
+
+.chart-title {
+	text-align: center;
+	margin-bottom: 30rpx;
+}
+
+.title-text {
 	font-size: 32rpx;
+	font-weight: bold;
 	color: #333;
-	margin-bottom: 20rpx;
+	margin-bottom: 10rpx;
 	display: block;
 }
 
-.chart-desc {
+.subtitle-text {
+	font-size: 24rpx;
+	color: #666;
+}
+
+.chart-area {
+	position: relative;
+	height: 400rpx;
+	margin-bottom: 30rpx;
+}
+
+.chart-grid {
+	display: flex;
+	height: 100%;
+}
+
+.y-axis {
+	width: 60rpx;
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	padding: 20rpx 0;
+}
+
+.y-label {
+	font-size: 20rpx;
+	color: #999;
+	text-align: center;
+}
+
+.chart-main {
+	flex: 1;
+	position: relative;
+	background-color: white;
+	border-radius: 10rpx;
+	margin-left: 20rpx;
+}
+
+.grid-lines {
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 0;
+	bottom: 0;
+}
+
+.grid-line {
+	position: absolute;
+	left: 0;
+	right: 0;
+	height: 1rpx;
+	background-color: #e9ecef;
+}
+
+.grid-line:nth-child(1) { top: 20%; }
+.grid-line:nth-child(2) { top: 40%; }
+.grid-line:nth-child(3) { top: 60%; }
+.grid-line:nth-child(4) { top: 80%; }
+
+.chart-line {
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 0;
+	bottom: 0;
+}
+
+.data-point {
+	position: absolute;
+	width: 20rpx;
+	height: 20rpx;
+	border-radius: 50%;
+	border: 3rpx solid white;
+	box-shadow: 0 2rpx 8rpx rgba(0,0,0,0.1);
+	transform: translate(-50%, 50%);
+	z-index: 10;
+}
+
+.data-point:active {
+	transform: translate(-50%, 50%) scale(1.2);
+}
+
+.point-tooltip {
+	position: absolute;
+	bottom: 30rpx;
+	left: 50%;
+	transform: translateX(-50%);
+	background-color: rgba(0,0,0,0.8);
+	color: white;
+	padding: 10rpx 20rpx;
+	border-radius: 10rpx;
+	font-size: 20rpx;
+	white-space: nowrap;
+	z-index: 20;
+}
+
+.tooltip-text {
+	font-weight: bold;
+	margin-bottom: 5rpx;
+	display: block;
+}
+
+.tooltip-date {
+	font-size: 18rpx;
+	opacity: 0.8;
+}
+
+.x-axis {
+	position: absolute;
+	bottom: -40rpx;
+	left: 80rpx;
+	right: 0;
+	height: 40rpx;
+}
+
+.x-label {
+	position: absolute;
+	font-size: 20rpx;
+	color: #999;
+	transform: translateX(-50%);
+	white-space: nowrap;
+}
+
+.chart-legend {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 20rpx;
+	justify-content: center;
+	margin-top: 30rpx;
+}
+
+.legend-item {
+	display: flex;
+	align-items: center;
+	gap: 10rpx;
+}
+
+.legend-color {
+	width: 20rpx;
+	height: 20rpx;
+	border-radius: 50%;
+}
+
+.legend-color.excellent {
+	background-color: #27ae60;
+}
+
+.legend-color.good {
+	background-color: #3498db;
+}
+
+.legend-color.normal {
+	background-color: #f39c12;
+}
+
+.legend-color.poor {
+	background-color: #e74c3c;
+}
+
+.legend-text {
+	font-size: 22rpx;
+	color: #666;
+}
+
+.chart-empty {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	padding: 100rpx 40rpx;
+}
+
+.empty-icon {
+	font-size: 80rpx;
+	margin-bottom: 30rpx;
+	opacity: 0.5;
+}
+
+.empty-text {
+	font-size: 28rpx;
+	color: #333;
+	margin-bottom: 15rpx;
+}
+
+.empty-desc {
 	font-size: 24rpx;
 	color: #999;
+	text-align: center;
+	line-height: 1.5;
 }
 
 /* 快速添加按钮 */

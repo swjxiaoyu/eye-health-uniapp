@@ -20,19 +20,19 @@
 		<!-- 统计数据 -->
 		<view class="stats-section">
 			<view class="stats-grid">
-				<view class="stat-item" @click="navigateTo('/pages/health-record/health-record')">
+				<view class="stat-item" @click="navigateToHealthRecord">
 					<text class="stat-number">{{ userStats.healthRecords }}</text>
 					<text class="stat-label">健康档案</text>
 				</view>
-				<view class="stat-item" @click="navigateTo('/pages/my-orders/my-orders')">
+				<view class="stat-item" @click="navigateToOrders">
 					<text class="stat-number">{{ userStats.orders }}</text>
 					<text class="stat-label">订单数量</text>
 				</view>
-				<view class="stat-item" @click="navigateTo('/pages/my-favorites/my-favorites')">
+				<view class="stat-item" @click="navigateToFavorites">
 					<text class="stat-number">{{ userStats.favorites }}</text>
 					<text class="stat-label">收藏商品</text>
 				</view>
-				<view class="stat-item" @click="navigateTo('/pages/coupons/coupons')">
+				<view class="stat-item" @click="navigateToCoupons">
 					<text class="stat-number">{{ userStats.coupons }}</text>
 					<text class="stat-label">优惠券</text>
 				</view>
@@ -130,7 +130,9 @@
 
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
+import { onShow } from '@dcloudio/uni-app'
 import { navigation } from '@/utils/navigation.js'
+import { api } from '@/utils/api.js'
 
 // 响应式数据
 const userInfo = reactive({
@@ -141,29 +143,56 @@ const userInfo = reactive({
 })
 
 const userStats = reactive({
-	healthRecords: 156,
-	orders: 23,
-	favorites: 12,
-	coupons: 5
+	healthRecords: 0,
+	orders: 0,
+	favorites: 0,
+	coupons: 0
 })
+
+// 添加加载状态控制
+const isLoadingStats = ref(false)
+const lastLoadTime = ref(0)
+const isLoadingUserInfo = ref(false)
+const lastLoadUserInfoTime = ref(0)
+const lastUserInfoUpdateTime = ref(0)
 
 // 方法
 const editProfile = () => {
-	uni.showToast({
-		title: '功能开发中',
-		icon: 'none'
-	})
+	console.log('跳转到编辑用户信息页面')
+	navigation.navigateTo('/pages/edit-profile/edit-profile')
 }
 
 const navigateTo = (url) => {
 	navigation.navigateTo(url)
 }
 
+// 按需加载的导航方法
+const navigateToHealthRecord = async () => {
+	console.log('点击健康档案，按需加载数据')
+	await loadHealthRecordCount()
+	navigation.navigateTo('/pages/health-record/health-record')
+}
+
+const navigateToOrders = async () => {
+	console.log('点击订单数量，按需加载数据')
+	await loadOrderCount()
+	navigation.navigateTo('/pages/my-orders/my-orders')
+}
+
+const navigateToFavorites = async () => {
+	console.log('点击收藏商品，按需加载数据')
+	await loadFavoriteCount()
+	navigation.navigateTo('/pages/my-favorites/my-favorites')
+}
+
+const navigateToCoupons = async () => {
+	console.log('点击优惠券，按需加载数据')
+	await loadCouponCount()
+	navigation.navigateTo('/pages/coupons/coupons')
+}
+
 const showSettings = () => {
-	uni.showToast({
-		title: '功能开发中',
-		icon: 'none'
-	})
+	navigation.navigateTo('/pages/account-settings/account-settings')
 }
 
 const showAbout = () => {
@@ -202,14 +231,56 @@ const logout = () => {
 
 // 生命周期
 onMounted(() => {
-	// 加载用户信息
-	loadUserInfo()
-	// 加载用户统计数据
-	loadUserStats()
+	// 首次加载用户信息和统计数据（强制刷新）
+	loadUserInfo(true)
+	loadUserStats(true)
 })
 
-const loadUserInfo = async () => {
+// 页面显示时刷新用户信息和统计数据（智能刷新）
+onShow(() => {
+	console.log('个人中心页面显示，智能刷新用户信息和统计数据')
+	
+	// 检查本地存储的用户信息更新时间
+	const storedUserInfo = uni.getStorageSync('userInfo')
+	const currentTime = Date.now()
+	
+	// 如果本地存储的用户信息更新时间比上次加载时间新，说明用户信息已更新，需要刷新
+	if (storedUserInfo && storedUserInfo.updateTime && storedUserInfo.updateTime > lastLoadUserInfoTime.value) {
+		console.log('检测到用户信息已更新，强制刷新')
+		loadUserInfo(true)
+		loadUserStats(true)  // 同时刷新统计数据
+	} else if (lastLoadUserInfoTime.value === 0) {
+		// 如果是首次加载，强制刷新
+		console.log('首次加载，强制刷新')
+		loadUserInfo(true)
+		loadUserStats(true)
+	} else {
+		// 其他情况，智能刷新（检查时间间隔）
+		console.log('智能刷新用户信息和统计数据')
+		loadUserInfo(false)
+		loadUserStats(false)
+	}
+})
+
+const loadUserInfo = async (forceRefresh = false) => {
+	// 防止重复请求
+	if (isLoadingUserInfo.value) {
+		console.log('用户信息正在加载中，跳过重复请求')
+		return
+	}
+	
+	// 如果不是强制刷新，检查是否需要重新加载（3分钟内不重复加载）
+	const now = Date.now()
+	if (!forceRefresh && now - lastLoadUserInfoTime.value < 3 * 60 * 1000) {
+		console.log('用户信息加载时间间隔太短，跳过重复请求')
+		return
+	}
+	
 	try {
+		isLoadingUserInfo.value = true
+		lastLoadUserInfoTime.value = now
+		console.log('开始加载用户信息...')
+		
 		// 先从本地存储获取用户信息
 		const storedUserInfo = uni.getStorageSync('userInfo')
 		if (storedUserInfo) {
@@ -229,6 +300,8 @@ const loadUserInfo = async () => {
 		// 保存到本地存储
 		uni.setStorageSync('userInfo', userInfo)
 		
+		console.log('用户信息加载完成:', userInfo)
+		
 	} catch (error) {
 		console.error('获取用户信息失败:', error)
 		// 如果获取失败，使用本地存储的信息
@@ -236,20 +309,66 @@ const loadUserInfo = async () => {
 		if (storedUserInfo) {
 			Object.assign(userInfo, storedUserInfo)
 		}
+	} finally {
+		isLoadingUserInfo.value = false
 	}
 }
 
-const loadUserStats = async () => {
-	try {
-		// 这里可以调用其他API获取统计数据
-		// 暂时使用模拟数据
-		userStats.healthRecords = 156
-		userStats.orders = 23
-		userStats.favorites = 12
-		userStats.coupons = 5
-	} catch (error) {
-		console.error('获取统计数据失败:', error)
+// 统一的用户统计数据加载方法
+const loadUserStats = async (forceRefresh = false) => {
+	// 防止重复请求
+	if (isLoadingStats.value) {
+		console.log('统计数据正在加载中，跳过重复请求')
+		return
 	}
+	
+	// 如果不是强制刷新，检查是否需要重新加载（5分钟内不重复加载）
+	const now = Date.now()
+	if (!forceRefresh && now - lastLoadTime.value < 5 * 60 * 1000) {
+		console.log('统计数据加载时间间隔太短，跳过重复请求')
+		return
+	}
+	
+	try {
+		isLoadingStats.value = true
+		lastLoadTime.value = now
+		console.log('开始加载用户统计数据...')
+		
+		const response = await api.user.getUserStats()
+		console.log('用户统计数据API响应:', response)
+		
+		if (response.data) {
+			userStats.healthRecords = response.data.healthRecords || 0
+			userStats.orders = response.data.orders || 0
+			userStats.favorites = response.data.favorites || 0
+			userStats.coupons = response.data.coupons || 0
+			
+			console.log('用户统计数据加载完成:', userStats)
+		}
+		
+	} catch (error) {
+		console.error('加载用户统计数据失败:', error)
+		// 如果获取失败，保持默认值
+	} finally {
+		isLoadingStats.value = false
+	}
+}
+
+// 按需加载各项统计数据（保留原有方法，但调用统一接口）
+const loadHealthRecordCount = async () => {
+	await loadUserStats(true)
+}
+
+const loadOrderCount = async () => {
+	await loadUserStats(true)
+}
+
+const loadFavoriteCount = async () => {
+	await loadUserStats(true)
+}
+
+const loadCouponCount = async () => {
+	await loadUserStats(true)
 }
 </script>
 

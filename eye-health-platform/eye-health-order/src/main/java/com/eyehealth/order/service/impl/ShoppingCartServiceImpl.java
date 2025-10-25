@@ -36,7 +36,6 @@ public class ShoppingCartServiceImpl implements ShoppingCartService {
             cart.setQuantity(quantity);
             cart.setCreatedTime(LocalDateTime.now());
             cart.setUpdatedTime(LocalDateTime.now());
-            cart.setDeleted(0);
             shoppingCartMapper.insert(cart);
         }
     }
@@ -55,9 +54,7 @@ public class ShoppingCartServiceImpl implements ShoppingCartService {
     public void removeFromCart(Long userId, Long goodsId) {
         ShoppingCart cart = shoppingCartMapper.selectByUserIdAndGoodsId(userId, goodsId);
         if (cart != null) {
-            cart.setDeleted(1);
-            cart.setUpdatedTime(LocalDateTime.now());
-            shoppingCartMapper.updateById(cart);
+            shoppingCartMapper.deleteById(cart.getId());
         }
     }
     
@@ -70,11 +67,7 @@ public class ShoppingCartServiceImpl implements ShoppingCartService {
     public void clearCart(Long userId) {
         List<ShoppingCart> carts = shoppingCartMapper.selectByUserId(userId);
         for (ShoppingCart cart : carts) {
-            cart.setDeleted(1);
-            cart.setUpdatedTime(LocalDateTime.now());
-        }
-        if (!carts.isEmpty()) {
-            shoppingCartMapper.updateBatchByIds(carts);
+            shoppingCartMapper.deleteById(cart.getId());
         }
     }
 }

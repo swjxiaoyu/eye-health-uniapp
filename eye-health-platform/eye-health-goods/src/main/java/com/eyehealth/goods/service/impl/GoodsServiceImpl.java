@@ -5,12 +5,15 @@ import cn.hutool.core.util.StrUtil;
 import com.eyehealth.common.constant.CommonConstant;
 import com.eyehealth.goods.dto.GoodsQueryDTO;
 import com.eyehealth.goods.entity.Goods;
+import com.eyehealth.goods.entity.UserFavorite;
 import com.eyehealth.goods.mapper.GoodsMapper;
+import com.eyehealth.goods.mapper.UserFavoriteMapper;
 import com.eyehealth.goods.service.GoodsService;
 import com.eyehealth.goods.vo.GoodsVO;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -23,6 +26,9 @@ public class GoodsServiceImpl implements GoodsService {
     
     @Autowired
     private GoodsMapper goodsMapper;
+    
+    @Autowired
+    private UserFavoriteMapper userFavoriteMapper;
     
     @Override
     public List<GoodsVO> getGoodsList(GoodsQueryDTO queryDTO, Integer current, Integer size) {
@@ -97,6 +103,21 @@ public class GoodsServiceImpl implements GoodsService {
         return goodsList.stream().map(this::convertToVO).collect(Collectors.toList());
     }
     
+    @Override
+    public void updateSales(Long goodsId, Integer quantity) {
+        if (goodsId == null || quantity == null || quantity <= 0) {
+            return;
+        }
+        
+        try {
+            // 更新商品销量
+            goodsMapper.updateSales(goodsId, quantity);
+            System.out.println("商品销量更新成功 - 商品ID: " + goodsId + ", 销量: " + quantity);
+        } catch (Exception e) {
+            System.err.println("更新商品销量失败 - 商品ID: " + goodsId + ", 错误: " + e.getMessage());
+        }
+    }
+    
     /**
      * 转换为VO
      */
@@ -160,6 +181,77 @@ public class GoodsServiceImpl implements GoodsService {
         // goodsVO.setCategoryName(categoryService.getCategoryName(goods.getCategoryId()));
         
         return goodsVO;
+    }
+    
+    @Override
+    public void addToFavorites(Long userId, Long goodsId) {
+        if (userId == null || goodsId == null) {
+            throw new RuntimeException("用户ID和商品ID不能为空");
+        }
+        
+        // 检查商品是否存在
+        Goods goods = goodsMapper.selectById(goodsId);
+        if (goods == null) {
+            throw new RuntimeException("商品不存在");
+        }
+        
+        // 检查是否已收藏
+        UserFavorite existingFavorite = userFavoriteMapper.selectByUserIdAndGoodsId(userId, goodsId);
+        if (existingFavorite != null) {
+            throw new RuntimeException("商品已在收藏列表中");
+        }
+        
+        // 添加收藏
+        UserFavorite userFavorite = new UserFavorite();
+        userFavorite.setUserId(userId);
+        userFavorite.setGoodsId(goodsId);
+        userFavorite.setType(1); // 1-商品
+        userFavorite.setCreatedTime(LocalDateTime.now());
+        userFavorite.setUpdatedTime(LocalDateTime.now());
+        
+        userFavoriteMapper.insert(userFavorite);
+    }
+    
+    @Override
+    public void removeFromFavorites(Long userId, Long goodsId) {
+        if (userId == null || goodsId == null) {
+            throw new RuntimeException("用户ID和商品ID不能为空");
+        }
+        
+        int result = userFavoriteMapper.deleteByUserIdAndGoodsId(userId, goodsId);
+        if (result == 0) {
+            throw new RuntimeException("收藏记录不存在");
+        }
+    }
+    
+    @Override
+    public List<GoodsVO> getUserFavorites(Long userId) {
+        if (userId == null) {
+            throw new RuntimeException("用户ID不能为空");
+        }
+        
+        List<UserFavorite> favorites = userFavoriteMapper.selectByUserId(userId, 1); // 1-商品
+        List<Long> goodsIds = favorites.stream()
+                .map(UserFavorite::getGoodsId)
+                .collect(Collectors.toList());
+        
+        if (goodsIds.isEmpty()) {
+            return new ArrayList<>();
+        }
+        
+        // 根据商品ID列表查询商品信息
+        List<Goods> goodsList = goodsMapper.selectByIds(goodsIds);
+        return goodsList.stream().map(this::convertToVO).collect(Collectors.toList());
+    }
+    
+    @Override
+    public boolean isFavorite(Long userId, Long goodsId) {
+        if (userId == null || goodsId == null) {
+            return false;
+        }
+        
+        UserFavorite favorite = userFavoriteMapper.selectByUserIdAndGoodsId(userId, goodsId);
+        return favorite != null;
     }
 }
 

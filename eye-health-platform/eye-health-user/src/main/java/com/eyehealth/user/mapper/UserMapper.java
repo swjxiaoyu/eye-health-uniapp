@@ -39,5 +39,25 @@ public interface UserMapper {
      * 根据手机号查询用户
      */
     User findByPhone(@Param("phone") String phone);
+    
+    /**
+     * 获取用户健康档案数量
+     */
+    int getHealthRecordCount(@Param("userId") Long userId);
+    
+    /**
+     * 获取用户订单数量
+     */
+    int getOrderCount(@Param("userId") Long userId);
+    
+    /**
+     * 获取用户收藏商品数量
+     */
+    int getFavoriteCount(@Param("userId") Long userId);
+    
+    /**
+     * 获取用户优惠券数量
+     */
+    int getCouponCount(@Param("userId") Long userId);
 }
 

@@ -94,4 +94,24 @@
         LIMIT #{offset}, #{size}
     </select>
 
+    <!-- 更新商品销量 -->
+    <update id="updateSales">
+        UPDATE goods_info 
+        SET sales = sales + #{quantity},
+            updated_time = NOW()
+        WHERE id = #{goodsId} 
+        AND deleted = 0
+    </update>
+
+    <!-- 根据ID列表查询商品 -->
+    <select id="selectByIds" resultMap="BaseResultMap">
+        SELECT * FROM goods_info 
+        WHERE deleted = 0
+        AND id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+        ORDER BY created_time DESC
+    </select>
+
 </mapper>

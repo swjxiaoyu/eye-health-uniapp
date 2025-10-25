@@ -8,10 +8,7 @@
 					<text class="subtitle">守护您的眼部健康</text>
 				</view>
 				<view class="user-section" @click="handleUserClick">
-					<image v-if="userInfo.avatar" :src="userInfo.avatar" class="user-avatar"></image>
-					<view v-else class="user-avatar-placeholder">
-						<text class="avatar-text">{{ userInfo.nickname ? userInfo.nickname[0] : '用' }}</text>
-					</view>
+					<text class="user-name">{{ userInfo.nickname || '用户' }}</text>
 				</view>
 			</view>
 		</view>
@@ -121,14 +118,13 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, onUnmounted } from 'vue'
 import { navigation } from '@/utils/navigation.js'
 import { api } from '@/utils/api.js'
 
 // 响应式数据
 const userInfo = reactive({
 	nickname: '用户',
-	avatar: '',
 	isLogin: false
 })
 
@@ -167,10 +163,7 @@ const navigateToProductDetail = (productId) => {
 }
 
 const addHealthRecord = () => {
-	uni.showToast({
-		title: '功能开发中',
-		icon: 'none'
-	})
+	navigation.navigate('/pages/add-health-record/add-health-record')
 }
 
 // 生命周期
@@ -183,14 +176,47 @@ onMounted(() => {
 	loadCartCount()
 	// 加载健康档案统计
 	loadHealthStats()
+	
+	// 监听购物车数量变化事件
+	uni.$on('cartCountChanged', () => {
+		console.log('首页收到购物车数量变化事件，重新加载购物车数量')
+		loadCartCount()
+	})
 })
 
-const checkLoginStatus = () => {
-	// 模拟检查登录状态
+onUnmounted(() => {
+	// 移除事件监听
+	uni.$off('cartCountChanged')
+})
+
+const checkLoginStatus = async () => {
+	// 检查登录状态
 	const token = uni.getStorageSync('token')
 	if (token) {
 		userInfo.isLogin = true
-		userInfo.nickname = uni.getStorageSync('nickname') || '用户'
+		// 从后端API获取用户信息
+		try {
+			const response = await api.user.getUserInfo()
+			console.log('首页获取用户信息:', response)
+			
+			if (response && response.data) {
+				userInfo.nickname = response.data.nickname || '用户'
+				
+				// 更新本地存储
+				uni.setStorageSync('userInfo', {
+					nickname: response.data.nickname,
+					phone: response.data.phone,
+					email: response.data.email
+				})
+			}
+		} catch (error) {
+			console.error('首页获取用户信息失败:', error)
+			// 失败时使用本地存储的数据
+			const storedUserInfo = uni.getStorageSync('userInfo')
+			if (storedUserInfo) {
+				userInfo.nickname = storedUserInfo.nickname || '用户'
+			}
+		}
 	}
 }
 
@@ -366,29 +392,19 @@ const loadHealthStats = async () => {
 }
 
 .user-section {
-	width: 80rpx;
-	height: 80rpx;
-}
-
-.user-avatar {
-	width: 100%;
-	height: 100%;
-	border-radius: 50%;
-}
-
-.user-avatar-placeholder {
-	width: 100%;
-	height: 100%;
-	border-radius: 50%;
-	background-color: rgba(255, 255, 255, 0.2);
 	display: flex;
 	align-items: center;
 	justify-content: center;
+	padding: 10rpx 20rpx;
+	background-color: rgba(255, 255, 255, 0.2);
+	border-radius: 30rpx;
+	min-width: 80rpx;
 }
 
-.avatar-text {
-	font-size: 32rpx;
+.user-name {
+	font-size: 28rpx;
 	color: white;
+	font-weight: bold;
 }
 
 /* 搜索栏 */

@@ -65,6 +65,7 @@
 
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
+import { onLoad } from '@dcloudio/uni-app'
 import { navigation } from '@/utils/navigation.js'
 import { api } from '@/utils/api.js'
 
@@ -225,18 +226,27 @@ const handleWalletPayment = async (paymentData) => {
 	})
 }
 
-// 生命周期
-onMounted(() => {
-	// 获取页面参数
-	const pages = getCurrentPages()
-	const currentPage = pages[pages.length - 1]
-	const options = currentPage.options
+// uniApp页面生命周期 - 获取页面参数
+onLoad((options) => {
+	console.log('支付页面onLoad参数:', options)
 	
 	if (options.orderId) {
 		orderInfo.value.orderId = options.orderId
 		loadOrderInfo(options.orderId)
+		console.log('成功获取订单ID:', options.orderId)
+	} else {
+		console.error('未获取到订单ID')
+		uni.showToast({
+			title: '订单ID缺失',
+			icon: 'none'
+		})
 	}
+})
 
+// 生命周期
+onMounted(() => {
+	console.log('支付页面已挂载')
+	
 	// 设置默认支付方式
 	selectedMethod.value = 'wechat'
 })

@@ -1,5 +1,6 @@
 package com.eyehealth.order.service;
 
+import com.eyehealth.order.dto.OrderCreateRequest;
 import com.eyehealth.order.vo.OrderVO;
 
 import java.util.List;
@@ -12,7 +13,7 @@ public interface OrderService {
     /**
      * 创建订单
      */
-    OrderVO createOrder(Long userId, List<Long> cartIds);
+    OrderVO createOrder(Long userId, OrderCreateRequest request);
     
     /**
      * 获取用户订单列表

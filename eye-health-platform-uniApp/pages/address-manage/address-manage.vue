@@ -47,7 +47,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import { navigation } from '@/utils/navigation.js'
 import { api } from '@/utils/api.js'
 
@@ -66,33 +66,6 @@ const loadAddressList = async () => {
 		
 		addressList.value = response.data || []
 		console.log('地址列表数据:', addressList.value)
-		
-		// 如果没有数据，添加一些测试数据
-		if (addressList.value.length === 0) {
-			console.log('没有地址数据，添加测试数据')
-			addressList.value = [
-				{
-					id: 1,
-					name: '张三',
-					phone: '13800138000',
-					province: '北京市',
-					city: '北京市',
-					district: '朝阳区',
-					address: '建国路88号',
-					isDefault: 1
-				},
-				{
-					id: 2,
-					name: '李四',
-					phone: '13900139000',
-					province: '上海市',
-					city: '上海市',
-					district: '浦东新区',
-					address: '陆家嘴环路1000号',
-					isDefault: 0
-				}
-			]
-		}
 		
 	} catch (error) {
 		console.error('加载地址列表失败:', error)
@@ -152,6 +125,9 @@ const deleteAddress = (addressId) => {
 						title: '删除成功',
 						icon: 'success'
 					})
+					
+					// 触发地址更新事件，通知其他页面刷新
+					uni.$emit('addressUpdated')
 				} catch (error) {
 					console.error('删除地址失败:', error)
 					uni.showToast({
@@ -188,7 +164,19 @@ const setDefault = async (addressId) => {
 
 // 生命周期
 onMounted(() => {
+	console.log('地址管理页面已挂载')
 	loadAddressList()
+	
+	// 监听地址更新事件
+	uni.$on('addressUpdated', () => {
+		console.log('收到地址更新事件，重新加载地址列表')
+		loadAddressList()
+	})
+})
+
+onUnmounted(() => {
+	// 移除事件监听
+	uni.$off('addressUpdated')
 })
 </script>
 

@@ -1,5 +1,6 @@
 package com.eyehealth.goods.controller;
 
+import com.eyehealth.common.context.UserContext;
 import com.eyehealth.common.vo.ResultVO;
 import com.eyehealth.goods.dto.GoodsQueryDTO;
 import com.eyehealth.goods.service.GoodsService;
@@ -68,6 +69,70 @@ public class GoodsController {
                                                      @RequestParam(defaultValue = "10") Integer size) {
         List<GoodsVO> goodsList = goodsService.getGoodsByCategory(categoryId, current, size);
         return ResultVO.success(goodsList);
+    }
+    
+    /**
+     * 获取用户收藏的商品列表
+     */
+    @GetMapping("/favorites")
+    public ResultVO<List<GoodsVO>> getUserFavorites() {
+        Long userId = UserContext.getUserId();
+        if (userId == null) {
+            return ResultVO.error("未登录或登录已过期");
+        }
+        
+        List<GoodsVO> favorites = goodsService.getUserFavorites(userId);
+        return ResultVO.success(favorites);
+    }
+    
+    /**
+     * 添加商品到收藏
+     */
+    @PostMapping("/favorites/{goodsId}")
+    public ResultVO<String> addToFavorites(@PathVariable Long goodsId) {
+        Long userId = UserContext.getUserId();
+        if (userId == null) {
+            return ResultVO.error("未登录或登录已过期");
+        }
+        
+        try {
+            goodsService.addToFavorites(userId, goodsId);
+            return ResultVO.success("添加收藏成功");
+        } catch (Exception e) {
+            return ResultVO.error(e.getMessage());
+        }
+    }
+    
+    /**
+     * 从收藏中移除商品
+     */
+    @DeleteMapping("/favorites/{goodsId}")
+    public ResultVO<String> removeFromFavorites(@PathVariable Long goodsId) {
+        Long userId = UserContext.getUserId();
+        if (userId == null) {
+            return ResultVO.error("未登录或登录已过期");
+        }
+        
+        try {
+            goodsService.removeFromFavorites(userId, goodsId);
+            return ResultVO.success("取消收藏成功");
+        } catch (Exception e) {
+            return ResultVO.error(e.getMessage());
+        }
+    }
+    
+    /**
+     * 检查商品是否已收藏
+     */
+    @GetMapping("/favorites/{goodsId}/status")
+    public ResultVO<Boolean> isFavorite(@PathVariable Long goodsId) {
+        Long userId = UserContext.getUserId();
+        if (userId == null) {
+            return ResultVO.error("未登录或登录已过期");
+        }
+        
+        boolean isFavorite = goodsService.isFavorite(userId, goodsId);
+        return ResultVO.success(isFavorite);
     }
 }
 

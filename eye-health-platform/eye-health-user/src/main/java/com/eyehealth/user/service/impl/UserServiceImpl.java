@@ -6,6 +6,7 @@ import cn.hutool.core.util.StrUtil;
 import cn.hutool.crypto.digest.BCrypt;
 import com.eyehealth.common.constant.CommonConstant;
 import com.eyehealth.common.exception.BusinessException;
+import com.eyehealth.common.util.JwtUtil;
 import com.eyehealth.user.dto.UserLoginDTO;
 import com.eyehealth.user.dto.UserRegisterDTO;
 import com.eyehealth.user.entity.User;
@@ -17,6 +18,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * 用户服务实现类
@@ -26,6 +29,9 @@ public class UserServiceImpl implements UserService {
     
     @Autowired
     private UserMapper userMapper;
+    
+    @Autowired
+    private JwtUtil jwtUtil;
     
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -95,8 +101,9 @@ public class UserServiceImpl implements UserService {
             throw new BusinessException("密码错误");
         }
         
-        // TODO: 生成JWT Token
-        return "jwt_token_placeholder";
+        // 生成JWT Token
+        String token = jwtUtil.generateToken(user.getId(), user.getUsername());
+        return token;
     }
     
     @Override
@@ -159,10 +166,90 @@ public class UserServiceImpl implements UserService {
         }
         
         // 更新密码
-        user.setPassword(BCrypt.hashpw(newPassword));
+        user.setPassword(BCrypt.hashpw(newPassword, BCrypt.gensalt()));
         user.setUpdatedTime(LocalDateTime.now());
         
         userMapper.updateById(user);
+    }
+    
+    @Override
+    public Map<String, Object> getUserStats(Long userId) {
+        Map<String, Object> stats = new HashMap<>();
+        
+        try {
+            // 获取健康档案数量
+            int healthRecords = getHealthRecordCount(userId);
+            stats.put("healthRecords", healthRecords);
+            
+            // 获取订单数量
+            int orders = getOrderCount(userId);
+            stats.put("orders", orders);
+            
+            // 获取收藏商品数量
+            int favorites = getFavoriteCount(userId);
+            stats.put("favorites", favorites);
+            
+            // 获取优惠券数量
+            int coupons = getCouponCount(userId);
+            stats.put("coupons", coupons);
+            
+        } catch (Exception e) {
+            // 如果获取失败，返回默认值
+            stats.put("healthRecords", 0);
+            stats.put("orders", 0);
+            stats.put("favorites", 0);
+            stats.put("coupons", 0);
+        }
+        
+        return stats;
+    }
+    
+    /**
+     * 获取健康档案数量
+     */
+    private int getHealthRecordCount(Long userId) {
+        try {
+            return userMapper.getHealthRecordCount(userId);
+        } catch (Exception e) {
+            System.err.println("获取健康档案数量失败: " + e.getMessage());
+            return 0;
+        }
+    }
+    
+    /**
+     * 获取订单数量
+     */
+    private int getOrderCount(Long userId) {
+        try {
+            return userMapper.getOrderCount(userId);
+        } catch (Exception e) {
+            System.err.println("获取订单数量失败: " + e.getMessage());
+            return 0;
+        }
+    }
+    
+    /**
+     * 获取收藏商品数量
+     */
+    private int getFavoriteCount(Long userId) {
+        try {
+            return userMapper.getFavoriteCount(userId);
+        } catch (Exception e) {
+            System.err.println("获取收藏商品数量失败: " + e.getMessage());
+            return 0;
+        }
+    }
+    
+    /**
+     * 获取优惠券数量
+     */
+    private int getCouponCount(Long userId) {
+        try {
+            return userMapper.getCouponCount(userId);
+        } catch (Exception e) {
+            System.err.println("获取优惠券数量失败: " + e.getMessage());
+            return 0;
+        }
     }
     
     /**

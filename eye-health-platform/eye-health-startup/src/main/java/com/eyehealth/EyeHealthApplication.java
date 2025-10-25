@@ -13,7 +13,6 @@ import org.springframework.context.annotation.ComponentScan;
  * @version 1.0.0
  */
 @SpringBootApplication(exclude = {SecurityAutoConfiguration.class})
-@ComponentScan(basePackages = {"com.eyehealth"})
 public class EyeHealthApplication {
     
     public static void main(String[] args) {

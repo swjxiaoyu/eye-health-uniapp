@@ -35,6 +35,7 @@
         <module>eye-health-auth</module>
         <module>eye-health-goods</module>
         <module>eye-health-order</module>
+        <module>eye-health-coupon</module>
         <module>eye-health-pay</module>
         <module>eye-health-health</module>
         <module>eye-health-ai</module>

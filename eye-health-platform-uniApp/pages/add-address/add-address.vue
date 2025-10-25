@@ -291,6 +291,9 @@ const saveAddress = async () => {
 			icon: 'success'
 		})
 		
+		// 触发地址更新事件，通知其他页面刷新
+		uni.$emit('addressUpdated')
+		
 		// 延迟跳转，让用户看到成功提示
 		setTimeout(() => {
 			navigation.goBack()

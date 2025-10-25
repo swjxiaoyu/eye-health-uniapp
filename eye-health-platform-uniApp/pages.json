@@ -50,6 +50,24 @@
 			}
 		},
 		{
+			"path": "pages/add-health-record/add-health-record",
+			"style": {
+				"navigationBarTitleText": "添加健康档案"
+			}
+		},
+		{
+			"path": "pages/health-record-detail/health-record-detail",
+			"style": {
+				"navigationBarTitleText": "档案详情"
+			}
+		},
+		{
+			"path": "pages/edit-health-record/edit-health-record",
+			"style": {
+				"navigationBarTitleText": "编辑档案"
+			}
+		},
+		{
 			"path": "pages/ai-recommend/ai-recommend",
 			"style": {
 				"navigationBarTitleText": "AI智能推荐"
@@ -71,6 +89,12 @@
 			"path": "pages/profile/profile",
 			"style": {
 				"navigationBarTitleText": "个人中心"
+			}
+		},
+		{
+			"path": "pages/edit-profile/edit-profile",
+			"style": {
+				"navigationBarTitleText": "编辑资料"
 			}
 		},
 		{

@@ -98,4 +98,32 @@
         WHERE user_id = #{userId} AND deleted = 0
     </select>
 
+    <!-- 获取健康趋势数据 -->
+    <select id="getHealthTrends" resultType="java.util.Map">
+        SELECT 
+            DATE(created_time) as date,
+            COUNT(*) as recordCount,
+            AVG(
+                CASE 
+                    WHEN left_eye_vision IS NOT NULL AND right_eye_vision IS NOT NULL THEN
+                        CASE 
+                            WHEN (left_eye_vision + right_eye_vision) / 2 >= 5.0 THEN 9.0
+                            WHEN (left_eye_vision + right_eye_vision) / 2 >= 4.5 THEN 8.5
+                            WHEN (left_eye_vision + right_eye_vision) / 2 >= 4.0 THEN 8.0
+                            ELSE 7.0
+                        END
+                    ELSE 8.0
+                END
+            ) as avgScore,
+            AVG(left_eye_vision) as avgLeftVision,
+            AVG(right_eye_vision) as avgRightVision,
+            AVG(eye_pressure) as avgEyePressure
+        FROM health_profile 
+        WHERE user_id = #{userId} 
+        AND deleted = 0
+        AND created_time >= DATE_SUB(CURDATE(), INTERVAL #{days} DAY)
+        GROUP BY DATE(created_time)
+        ORDER BY date ASC
+    </select>
+
 </mapper>

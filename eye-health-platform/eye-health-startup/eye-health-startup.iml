@@ -95,6 +95,7 @@
     <orderEntry type="module" module-name="eye-health-user" />
     <orderEntry type="module" module-name="eye-health-goods" />
     <orderEntry type="module" module-name="eye-health-order" />
+    <orderEntry type="module" module-name="eye-health-coupon" />
     <orderEntry type="module" module-name="eye-health-pay" />
     <orderEntry type="module" module-name="eye-health-health" />
     <orderEntry type="module" module-name="eye-health-ai" />

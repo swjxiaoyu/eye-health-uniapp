@@ -14,6 +14,7 @@
         <module name="eye-health-auth" />
         <module name="eye-health-pay" />
         <module name="eye-health-health" />
+        <module name="eye-health-coupon" />
         <module name="eye-health-order" />
         <module name="eye-health-ai" />
         <module name="eye-health-admin" />
@@ -26,6 +27,7 @@
       <module name="eye-health-ai" target="17" />
       <module name="eye-health-auth" target="17" />
       <module name="eye-health-common" target="17" />
+      <module name="eye-health-coupon" target="17" />
       <module name="eye-health-goods" target="17" />
       <module name="eye-health-health" target="17" />
       <module name="eye-health-notification" target="17" />
@@ -44,6 +46,7 @@
       <module name="eye-health-ai" options="-parameters" />
       <module name="eye-health-auth" options="-parameters" />
       <module name="eye-health-common" options="-parameters" />
+      <module name="eye-health-coupon" options="-parameters" />
       <module name="eye-health-goods" options="-parameters" />
       <module name="eye-health-health" options="-parameters" />
       <module name="eye-health-notification" options="-parameters" />

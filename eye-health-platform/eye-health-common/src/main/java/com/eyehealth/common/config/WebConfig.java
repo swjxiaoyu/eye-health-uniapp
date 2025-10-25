@@ -1,7 +1,10 @@
 package com.eyehealth.common.config;
 
+import com.eyehealth.common.interceptor.JwtInterceptor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
+import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 /**
@@ -9,6 +12,9 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
  */
 @Configuration
 public class WebConfig implements WebMvcConfigurer {
+    
+    @Autowired
+    private JwtInterceptor jwtInterceptor;
     
     /**
      * 跨域配置
@@ -34,7 +40,22 @@ public class WebConfig implements WebMvcConfigurer {
                 // 预检请求的缓存时间
                 .maxAge(3600)
                 // 暴露的响应头
-                .exposedHeaders("Authorization", "Content-Type", "X-Requested-With", "accept", "Origin", "Access-Control-Request-Method", "Access-Control-Request-Headers");
+                .exposedHeaders("Authorization", "Content-Type", "X-Requested-With", "accept", "Origin", "Access-Control-Request-Method", "Access-Control-Request-Headers", "X-User-Id");
+    }
+    
+    /**
+     * 注册拦截器
+     */
+    @Override
+    public void addInterceptors(InterceptorRegistry registry) {
+        registry.addInterceptor(jwtInterceptor)
+                .addPathPatterns("/**") // 拦截所有请求
+                .excludePathPatterns(
+                    "/user/login",      // 排除登录接口
+                    "/user/register",   // 排除注册接口
+                    "/error",           // 排除错误页面
+                    "/favicon.ico"      // 排除favicon
+                );
     }
 }
 

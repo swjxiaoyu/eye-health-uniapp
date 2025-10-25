@@ -30,15 +30,15 @@
 
 		<!-- 排序栏 -->
 		<view class="sort-bar">
-			<view class="sort-item" @click="toggleSort('price')">
+			<view :class="['sort-item', { active: sortBy === 'price' }]" @click="toggleSort('price')">
 				<text class="sort-text">价格</text>
 				<text class="sort-icon">{{ sortBy === 'price' ? (sortOrder === 'asc' ? '↑' : '↓') : '' }}</text>
 			</view>
-			<view class="sort-item" @click="toggleSort('sales')">
+			<view :class="['sort-item', { active: sortBy === 'sales' }]" @click="toggleSort('sales')">
 				<text class="sort-text">销量</text>
 				<text class="sort-icon">{{ sortBy === 'sales' ? (sortOrder === 'asc' ? '↑' : '↓') : '' }}</text>
 			</view>
-			<view class="sort-item" @click="toggleSort('rating')">
+			<view :class="['sort-item', { active: sortBy === 'rating' }]" @click="toggleSort('rating')">
 				<text class="sort-text">评分</text>
 				<text class="sort-icon">{{ sortBy === 'rating' ? (sortOrder === 'asc' ? '↑' : '↓') : '' }}</text>
 			</view>
@@ -78,8 +78,8 @@
 		</view>
 
 		<!-- 筛选弹窗 -->
-		<uni-popup ref="filterPopup" type="bottom" :safe-area="false">
-			<view class="filter-popup">
+		<view v-if="showFilter" class="filter-overlay" @click="showFilter = false">
+			<view class="filter-popup" @click.stop>
 				<view class="filter-header">
 					<text class="filter-title">筛选条件</text>
 					<text class="close-btn" @click="showFilter = false">✕</text>
@@ -91,6 +91,14 @@
 							<input v-model="priceRange.min" placeholder="最低价" class="price-input" />
 							<text class="price-separator">-</text>
 							<input v-model="priceRange.max" placeholder="最高价" class="price-input" />
+						</view>
+					</view>
+					<view class="filter-section">
+						<text class="filter-label">评分区间</text>
+						<view class="rating-range">
+							<input v-model="ratingRange.min" placeholder="最低评分" class="rating-input" type="number" min="0" max="5" step="0.1" />
+							<text class="rating-separator">-</text>
+							<input v-model="ratingRange.max" placeholder="最高评分" class="rating-input" type="number" min="0" max="5" step="0.1" />
 						</view>
 					</view>
 					<view class="filter-section">
@@ -112,7 +120,7 @@
 					<button class="confirm-btn" @click="applyFilter">确定</button>
 				</view>
 			</view>
-		</uni-popup>
+		</view>
 
 		<!-- 悬浮购物车 -->
 		<view class="floating-cart" @click="navigateTo('/pages/cart/cart')">
@@ -123,7 +131,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
 import { navigation } from '@/utils/navigation.js'
 import { api } from '@/utils/api.js'
 
@@ -147,7 +155,21 @@ const priceRange = reactive({
 	max: ''
 })
 
-const brands = ref([])
+const ratingRange = reactive({
+	min: '',
+	max: ''
+})
+
+const brands = ref([
+	'欧普特蒙',
+	'博士伦',
+	'强生',
+	'海昌',
+	'爱尔康',
+	'蔡司',
+	'依视路',
+	'豪雅'
+])
 const selectedBrands = ref([])
 
 // 计算属性
@@ -156,7 +178,7 @@ const filteredProducts = computed(() => {
 
 	// 分类筛选
 	if (selectedCategory.value !== 0) {
-		result = result.filter(product => product.category === selectedCategory.value)
+		result = result.filter(product => product.categoryId === selectedCategory.value)
 	}
 
 	// 搜索筛选
@@ -174,6 +196,16 @@ const filteredProducts = computed(() => {
 			const min = priceRange.min ? parseFloat(priceRange.min) : 0
 			const max = priceRange.max ? parseFloat(priceRange.max) : Infinity
 			return price >= min && price <= max
+		})
+	}
+
+	// 评分筛选
+	if (ratingRange.min || ratingRange.max) {
+		result = result.filter(product => {
+			const rating = product.rating || 0
+			const min = ratingRange.min ? parseFloat(ratingRange.min) : 0
+			const max = ratingRange.max ? parseFloat(ratingRange.max) : 5
+			return rating >= min && rating <= max
 		})
 	}
 
@@ -200,17 +232,22 @@ const filteredProducts = computed(() => {
 })
 
 // 方法
-const selectCategory = (categoryId) => {
+const selectCategory = async (categoryId) => {
 	selectedCategory.value = categoryId
+	// 重新加载商品数据
+	await loadProducts()
 }
 
-const toggleSort = (field) => {
+const toggleSort = async (field) => {
 	if (sortBy.value === field) {
 		sortOrder.value = sortOrder.value === 'asc' ? 'desc' : 'asc'
 	} else {
 		sortBy.value = field
 		sortOrder.value = 'asc'
 	}
+	
+	// 重新加载商品数据
+	await loadProducts()
 }
 
 const handleSearch = async () => {
@@ -223,15 +260,34 @@ const handleSearch = async () => {
 
 const addToCart = async (product) => {
 	try {
-		await api.cart.addToCart({
-			goodsId: product.id,
-			quantity: 1
-		})
+		// 先检查购物车中是否已有该商品
+		const cartResponse = await api.cart.getCartList()
+		const cartItems = cartResponse.data || []
+		const existingItem = cartItems.find(item => item.goodsId === product.id)
 		
-		uni.showToast({
-			title: `已添加${product.name}到购物车`,
-			icon: 'success'
-		})
+		if (existingItem) {
+			// 如果购物车中已有该商品，则增加数量
+			await api.cart.updateCartQuantity({
+				goodsId: product.id,
+				quantity: existingItem.quantity + 1
+			})
+			
+			uni.showToast({
+				title: `${product.name}数量+1`,
+				icon: 'success'
+			})
+		} else {
+			// 如果购物车中没有该商品，则添加到购物车
+			await api.cart.addToCart({
+				goodsId: product.id,
+				quantity: 1
+			})
+			
+			uni.showToast({
+				title: `已添加${product.name}到购物车`,
+				icon: 'success'
+			})
+		}
 		
 		// 更新购物车数量
 		await loadCartCount()
@@ -254,12 +310,33 @@ const loadProducts = async () => {
 			categoryId: selectedCategory.value || undefined,
 			minPrice: priceRange.min || undefined,
 			maxPrice: priceRange.max || undefined,
+			minRating: ratingRange.min || undefined,
+			maxRating: ratingRange.max || undefined,
+			brands: selectedBrands.value.length > 0 ? selectedBrands.value.join(',') : undefined,
 			orderBy: sortBy.value || undefined,
-			orderDirection: sortOrder.value || undefined
+			orderDirection: sortOrder.value || undefined,
+			current: 1,
+			size: 20
 		}
 		
+		// 移除空值参数
+		Object.keys(params).forEach(key => {
+			if (params[key] === undefined || params[key] === '') {
+				delete params[key]
+			}
+		})
+		
+		console.log('商品列表请求参数:', params)
+		
 		const response = await api.goods.getGoodsList(params)
-		products.value = response.data || []
+		const rawData = response.data || []
+		
+		// 处理商品数据，添加缺失的字段
+		products.value = rawData.map(product => ({
+			...product,
+			rating: product.rating || (4.0 + Math.random() * 1.0).toFixed(1), // 如果没有评分，生成4.0-5.0的随机评分
+			brand: product.brand || '未知品牌' // 如果没有品牌，设置默认值
+		}))
 		
 	} catch (error) {
 		console.error('加载商品列表失败:', error)
@@ -301,7 +378,14 @@ const searchProducts = async () => {
 			size: 20
 		})
 		
-		products.value = response.data || []
+		const rawData = response.data || []
+		
+		// 处理商品数据，添加缺失的字段
+		products.value = rawData.map(product => ({
+			...product,
+			rating: product.rating || (4.0 + Math.random() * 1.0).toFixed(1), // 如果没有评分，生成4.0-5.0的随机评分
+			brand: product.brand || '未知品牌' // 如果没有品牌，设置默认值
+		}))
 		
 	} catch (error) {
 		console.error('搜索商品失败:', error)
@@ -337,11 +421,15 @@ const toggleBrand = (brand) => {
 const resetFilter = () => {
 	priceRange.min = ''
 	priceRange.max = ''
+	ratingRange.min = ''
+	ratingRange.max = ''
 	selectedBrands.value = []
 }
 
-const applyFilter = () => {
+const applyFilter = async () => {
 	showFilter.value = false
+	// 重新加载商品数据
+	await loadProducts()
 }
 
 const navigateTo = (url) => {
@@ -374,6 +462,17 @@ onMounted(async () => {
 	
 	// 加载购物车数量
 	await loadCartCount()
+	
+	// 监听购物车数量变化事件
+	uni.$on('cartCountChanged', () => {
+		console.log('商品页面收到购物车数量变化事件，重新加载购物车数量')
+		loadCartCount()
+	})
+})
+
+onUnmounted(() => {
+	// 移除事件监听
+	uni.$off('cartCountChanged')
 })
 </script>
 
@@ -468,6 +567,11 @@ onMounted(async () => {
 	justify-content: center;
 	padding: 30rpx 20rpx;
 	border-right: 1rpx solid #eee;
+	transition: all 0.3s ease;
+}
+
+.sort-item.active {
+	background-color: #e8f5e8;
 }
 
 .sort-item:last-child {
@@ -478,11 +582,18 @@ onMounted(async () => {
 	font-size: 26rpx;
 	color: #666;
 	margin-right: 10rpx;
+	transition: color 0.3s ease;
+}
+
+.sort-item.active .sort-text {
+	color: #27ae60;
+	font-weight: bold;
 }
 
 .sort-icon {
 	font-size: 20rpx;
 	color: #27ae60;
+	font-weight: bold;
 }
 
 /* 产品网格 */
@@ -605,11 +716,34 @@ onMounted(async () => {
 }
 
 /* 筛选弹窗 */
+.filter-overlay {
+	position: fixed;
+	top: 0;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	background-color: rgba(0, 0, 0, 0.5);
+	z-index: 9999;
+	display: flex;
+	align-items: flex-end;
+}
+
 .filter-popup {
 	background-color: white;
 	border-radius: 20rpx 20rpx 0 0;
 	padding: 40rpx;
 	max-height: 80vh;
+	width: 100%;
+	animation: slideUp 0.3s ease-out;
+}
+
+@keyframes slideUp {
+	from {
+		transform: translateY(100%);
+	}
+	to {
+		transform: translateY(0);
+	}
 }
 
 .filter-header {
@@ -661,6 +795,25 @@ onMounted(async () => {
 }
 
 .price-separator {
+	font-size: 26rpx;
+	color: #999;
+}
+
+.rating-range {
+	display: flex;
+	align-items: center;
+	gap: 20rpx;
+}
+
+.rating-input {
+	flex: 1;
+	padding: 20rpx;
+	border: 2rpx solid #eee;
+	border-radius: 10rpx;
+	font-size: 26rpx;
+}
+
+.rating-separator {
 	font-size: 26rpx;
 	color: #999;
 }

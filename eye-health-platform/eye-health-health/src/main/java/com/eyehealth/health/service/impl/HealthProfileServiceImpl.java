@@ -86,6 +86,11 @@ public class HealthProfileServiceImpl implements HealthProfileService {
         return stats;
     }
     
+    @Override
+    public List<Map<String, Object>> getHealthTrends(Long userId, Integer days) {
+        return healthProfileMapper.getHealthTrends(userId, days);
+    }
+    
     /**
      * 转换为VO
      */

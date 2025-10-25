@@ -10,12 +10,11 @@
         <result column="quantity" property="quantity" jdbcType="INTEGER"/>
         <result column="created_time" property="createdTime" jdbcType="TIMESTAMP"/>
         <result column="updated_time" property="updatedTime" jdbcType="TIMESTAMP"/>
-        <result column="deleted" property="deleted" jdbcType="TINYINT"/>
     </resultMap>
 
     <!-- 基础字段 -->
     <sql id="Base_Column_List">
-        id, user_id, goods_id, quantity, created_time, updated_time, deleted
+        id, user_id, goods_id, quantity, created_time, updated_time
     </sql>
 
     <!-- 根据用户ID查询购物车列表 -->
@@ -24,7 +23,6 @@
         <include refid="Base_Column_List"/>
         FROM shopping_cart
         WHERE user_id = #{userId}
-        AND deleted = 0
         ORDER BY created_time DESC
     </select>
 
@@ -35,7 +33,16 @@
         FROM shopping_cart
         WHERE user_id = #{userId}
         AND goods_id = #{goodsId}
-        AND deleted = 0
+        LIMIT 1
+    </select>
+
+    <!-- 根据用户ID和商品ID查询购物车项（包括已删除的记录） -->
+    <select id="selectByUserIdAndGoodsIdIncludeDeleted" resultMap="BaseResultMap">
+        SELECT 
+        <include refid="Base_Column_List"/>
+        FROM shopping_cart
+        WHERE user_id = #{userId}
+        AND goods_id = #{goodsId}
         LIMIT 1
     </select>
 
@@ -46,15 +53,13 @@
             goods_id,
             quantity,
             created_time,
-            updated_time,
-            deleted
+            updated_time
         ) VALUES (
             #{userId},
             #{goodsId},
             #{quantity},
             #{createdTime},
-            #{updatedTime},
-            0
+            #{updatedTime}
         )
     </insert>
 
@@ -63,8 +68,7 @@
         UPDATE shopping_cart
         SET 
             quantity = #{quantity},
-            updated_time = #{updatedTime},
-            deleted = #{deleted}
+            updated_time = #{updatedTime}
         WHERE id = #{id}
     </update>
 
@@ -74,10 +78,14 @@
             UPDATE shopping_cart
             SET 
                 quantity = #{item.quantity},
-                updated_time = #{item.updatedTime},
-                deleted = #{item.deleted}
+                updated_time = #{item.updatedTime}
             WHERE id = #{item.id}
         </foreach>
     </update>
+
+    <!-- 根据ID删除购物车项 -->
+    <delete id="deleteById">
+        DELETE FROM shopping_cart WHERE id = #{id}
+    </delete>
 
 </mapper>

@@ -89,6 +89,7 @@
 
 <script setup>
 import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
+import { onLoad } from '@dcloudio/uni-app'
 import { navigation } from '@/utils/navigation.js'
 import { api } from '@/utils/api.js'
 
@@ -99,49 +100,11 @@ const selectedCoupon = ref(null)
 const orderRemark = ref('')
 const shippingFee = ref(0)
 
-// 模拟地址数据
-const addressList = ref([
-	{
-		id: 1,
-		name: '张三',
-		phone: '13800138000',
-		province: '北京市',
-		city: '北京市',
-		district: '朝阳区',
-		detail: '三里屯街道工体北路8号',
-		isDefault: true
-	},
-	{
-		id: 2,
-		name: '李四',
-		phone: '13900139000',
-		province: '上海市',
-		city: '上海市',
-		district: '浦东新区',
-		detail: '陆家嘴金融贸易区世纪大道100号',
-		isDefault: false
-	}
-])
+// 地址列表
+const addressList = ref([])
 
-// 模拟优惠券数据
-const couponList = ref([
-	{
-		id: 1,
-		name: '新用户专享',
-		discount: 10,
-		condition: '满100可用',
-		expireTime: '2024-12-31',
-		canUse: true
-	},
-	{
-		id: 2,
-		name: '满减优惠',
-		discount: 20,
-		condition: '满200可用',
-		expireTime: '2024-12-31',
-		canUse: true
-	}
-])
+// 优惠券列表
+const couponList = ref([])
 
 // 计算属性
 const goodsTotal = computed(() => {
@@ -159,20 +122,98 @@ const finalAmount = computed(() => {
 })
 
 // 方法
+// 加载地址列表
+const loadAddressList = async () => {
+	try {
+		console.log('开始加载地址列表...')
+		
+		const response = await api.address.getAddressList()
+		console.log('地址列表API响应:', response)
+		
+		addressList.value = response.data || []
+		console.log('地址列表数据:', addressList.value)
+		
+		// 设置默认地址
+		if (addressList.value.length > 0) {
+			selectedAddress.value = addressList.value.find(addr => addr.isDefault === 1) || addressList.value[0]
+			console.log('设置默认地址:', selectedAddress.value)
+		}
+		
+	} catch (error) {
+		console.error('加载地址列表失败:', error)
+		uni.showToast({
+			title: '加载地址失败',
+			icon: 'none'
+		})
+	}
+}
+
+// 加载优惠券列表
+const loadCouponList = async () => {
+	try {
+		console.log('开始加载优惠券列表...')
+		
+		// 获取用户优惠券
+		const response = await api.coupon.getUserCoupons()
+		console.log('用户优惠券API响应:', response)
+		
+		couponList.value = response.data || []
+		console.log('优惠券列表数据:', couponList.value)
+		
+		// 过滤可用优惠券（根据订单金额）
+		const availableCoupons = couponList.value.filter(coupon => {
+			// 检查优惠券是否可用（这里可以根据实际业务逻辑调整）
+			return coupon.status === 1 && coupon.expireTime > new Date().getTime()
+		})
+		
+		console.log('可用优惠券:', availableCoupons)
+		
+	} catch (error) {
+		console.error('加载优惠券列表失败:', error)
+		uni.showToast({
+			title: '加载优惠券失败',
+			icon: 'none'
+		})
+	}
+}
+
 const selectAddress = () => {
 	navigation.navigate('/pages/address-manage/address-manage?select=true')
 }
 
 const selectCoupon = () => {
+	// 过滤可用优惠券
+	const availableCoupons = couponList.value.filter(coupon => {
+		// 检查优惠券是否可用
+		const isExpired = coupon.expireTime && new Date(coupon.expireTime).getTime() < new Date().getTime()
+		const isActive = coupon.status === 1
+		const meetsCondition = !coupon.minAmount || goodsTotal.value >= coupon.minAmount
+		
+		return isActive && !isExpired && meetsCondition
+	})
+	
+	if (availableCoupons.length === 0) {
+		uni.showToast({
+			title: '暂无可用优惠券',
+			icon: 'none'
+		})
+		return
+	}
+	
 	// 显示优惠券选择弹窗
+	const itemList = ['不使用优惠券', ...availableCoupons.map(coupon => 
+		`${coupon.name} -¥${coupon.discount}${coupon.minAmount ? ` (满${coupon.minAmount}可用)` : ''}`
+	)]
+	
 	uni.showActionSheet({
-		itemList: ['不使用优惠券', ...couponList.value.map(coupon => `${coupon.name} -${coupon.discount}元`).filter((_, index) => couponList.value[index].canUse)],
+		itemList: itemList,
 		success: (res) => {
 			if (res.tapIndex === 0) {
 				selectedCoupon.value = null
 			} else {
 				const couponIndex = res.tapIndex - 1
-				selectedCoupon.value = couponList.value[couponIndex]
+				selectedCoupon.value = availableCoupons[couponIndex]
+				console.log('选择优惠券:', selectedCoupon.value)
 			}
 		}
 	})
@@ -207,6 +248,19 @@ const submitOrder = async () => {
 		// 调用创建订单API
 		const response = await api.order.createOrder(orderData)
 		
+		console.log('订单创建API响应:', response)
+		console.log('订单创建API响应数据:', response.data)
+		console.log('订单ID:', response.data?.id)
+		
+		// 订单创建成功后清空购物车
+		try {
+			await api.cart.clearCart()
+			console.log('购物车已清空')
+		} catch (cartError) {
+			console.error('清空购物车失败:', cartError)
+			// 购物车清空失败不影响订单创建成功
+		}
+		
 		uni.showToast({
 			title: '订单创建成功',
 			icon: 'success'
@@ -214,7 +268,18 @@ const submitOrder = async () => {
 
 		// 跳转到支付页面
 		setTimeout(() => {
-			navigation.navigate(`/pages/payment/payment?orderId=${response.data.orderId}`)
+			const orderId = response.data?.id
+			console.log('准备跳转到支付页面，订单ID:', orderId)
+			
+			if (orderId) {
+				navigation.navigate(`/pages/payment/payment?orderId=${orderId}`)
+			} else {
+				console.error('订单ID为空，无法跳转到支付页面')
+				uni.showToast({
+					title: '订单创建失败，请重试',
+					icon: 'none'
+				})
+			}
 		}, 1500)
 
 	} catch (error) {
@@ -227,18 +292,20 @@ const submitOrder = async () => {
 }
 
 // 生命周期
-onMounted(() => {
-	// 获取页面参数
-	const pages = getCurrentPages()
-	const currentPage = pages[pages.length - 1]
-	const options = currentPage.options || {}
-	
-	console.log('订单确认页面参数:', options)
+onLoad((options) => {
+	console.log('订单确认页面加载，参数:', options)
 	
 	if (options.items) {
 		try {
 			orderItems.value = JSON.parse(decodeURIComponent(options.items))
 			console.log('解析订单商品成功:', orderItems.value)
+			
+			// 计算商品总金额
+			const total = orderItems.value.reduce((sum, item) => {
+				return sum + (parseFloat(item.price) * parseInt(item.quantity))
+			}, 0)
+			console.log('订单商品总金额:', total)
+			
 		} catch (error) {
 			console.error('解析订单商品失败:', error)
 			uni.showToast({
@@ -247,27 +314,40 @@ onMounted(() => {
 			})
 		}
 	} else {
-		console.log('未获取到订单商品参数')
-		// 如果没有传递商品参数，可以显示空状态或跳转回购物车
+		console.log('没有传递订单商品数据')
 		uni.showToast({
 			title: '订单数据缺失',
 			icon: 'none'
 		})
 	}
+})
 
-	// 设置默认地址
-	selectedAddress.value = addressList.value.find(addr => addr.isDefault) || addressList.value[0]
+onMounted(() => {
+	console.log('订单确认页面已挂载')
+	
+	// 加载地址列表
+	loadAddressList()
+	
+	// 加载优惠券列表
+	loadCouponList()
 	
 	// 监听地址选择事件
 	uni.$on('addressSelected', (address) => {
 		console.log('收到选中的地址:', address)
 		selectedAddress.value = address
 	})
+	
+	// 监听地址更新事件
+	uni.$on('addressUpdated', () => {
+		console.log('收到地址更新事件，重新加载地址列表')
+		loadAddressList()
+	})
 })
 
 // 页面卸载时移除事件监听
 onUnmounted(() => {
 	uni.$off('addressSelected')
+	uni.$off('addressUpdated')
 })
 </script>
 

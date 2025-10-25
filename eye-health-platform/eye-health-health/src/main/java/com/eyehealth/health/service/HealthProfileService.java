@@ -39,5 +39,10 @@ public interface HealthProfileService {
      * 获取健康档案统计
      */
     Map<String, Object> getHealthStats(Long userId);
+    
+    /**
+     * 获取健康趋势数据
+     */
+    List<Map<String, Object>> getHealthTrends(Long userId, Integer days);
 }
 

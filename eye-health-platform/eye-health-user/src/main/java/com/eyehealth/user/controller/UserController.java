@@ -1,5 +1,6 @@
 package com.eyehealth.user.controller;
 
+import com.eyehealth.common.context.UserContext;
 import com.eyehealth.common.vo.ResultVO;
 import com.eyehealth.user.dto.UserLoginDTO;
 import com.eyehealth.user.dto.UserRegisterDTO;
@@ -10,6 +11,8 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import jakarta.validation.Valid;
+
+import java.util.Map;
 
 /**
  * 用户控制器
@@ -44,10 +47,11 @@ public class UserController {
      * 获取用户信息
      */
     @GetMapping("/info")
-    public ResultVO<UserVO> getUserInfo(@RequestHeader(value = "userId", required = false) Long userId) {
-        // 暂时使用测试用户ID，后续可以添加token解析逻辑
+    public ResultVO<UserVO> getUserInfo() {
+        // 从ThreadLocal中获取用户ID
+        Long userId = UserContext.getUserId();
         if (userId == null) {
-            userId = 1L; // 使用测试用户ID
+            return ResultVO.error("未登录或登录已过期");
         }
         UserVO userVO = userService.getUserInfo(userId);
         return ResultVO.success(userVO);
@@ -57,8 +61,12 @@ public class UserController {
      * 更新用户信息
      */
     @PutMapping("/info")
-    public ResultVO<UserVO> updateUserInfo(@RequestHeader("userId") Long userId,
-                                          @Valid @RequestBody UserVO userVO) {
+    public ResultVO<UserVO> updateUserInfo(@Valid @RequestBody UserVO userVO) {
+        // 从ThreadLocal中获取用户ID
+        Long userId = UserContext.getUserId();
+        if (userId == null) {
+            return ResultVO.error("未登录或登录已过期");
+        }
         UserVO result = userService.updateUserInfo(userId, userVO);
         return ResultVO.success("更新成功", result);
     }
@@ -67,10 +75,35 @@ public class UserController {
      * 修改密码
      */
     @PutMapping("/password")
-    public ResultVO<Void> changePassword(@RequestHeader("userId") Long userId,
-                                       @RequestParam String oldPassword,
-                                       @RequestParam String newPassword) {
+    public ResultVO<Void> changePassword(@RequestBody Map<String, String> passwordData) {
+        // 从ThreadLocal中获取用户ID
+        Long userId = UserContext.getUserId();
+        if (userId == null) {
+            return ResultVO.error("未登录或登录已过期");
+        }
+        
+        String oldPassword = passwordData.get("oldPassword");
+        String newPassword = passwordData.get("newPassword");
+        
+        if (oldPassword == null || newPassword == null) {
+            return ResultVO.error("原密码和新密码不能为空");
+        }
+        
         userService.changePassword(userId, oldPassword, newPassword);
         return ResultVO.success("密码修改成功");
+    }
+    
+    /**
+     * 获取用户统计数据
+     */
+    @GetMapping("/stats")
+    public ResultVO<Map<String, Object>> getUserStats() {
+        // 从ThreadLocal中获取用户ID
+        Long userId = UserContext.getUserId();
+        if (userId == null) {
+            return ResultVO.error("未登录或登录已过期");
+        }
+        Map<String, Object> stats = userService.getUserStats(userId);
+        return ResultVO.success(stats);
     }
 }

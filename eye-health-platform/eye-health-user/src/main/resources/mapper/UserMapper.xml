@@ -72,4 +72,28 @@
         AND deleted = 0
     </select>
 
+    <!-- 获取用户健康档案数量 -->
+    <select id="getHealthRecordCount" resultType="int">
+        SELECT COUNT(*) FROM health_profile 
+        WHERE user_id = #{userId} AND deleted = 0
+    </select>
+
+    <!-- 获取用户订单数量 -->
+    <select id="getOrderCount" resultType="int">
+        SELECT COUNT(*) FROM order_info 
+        WHERE user_id = #{userId} AND deleted = 0
+    </select>
+
+    <!-- 获取用户收藏商品数量 -->
+    <select id="getFavoriteCount" resultType="int">
+        SELECT COUNT(*) FROM user_favorites 
+        WHERE user_id = #{userId} AND deleted = 0
+    </select>
+
+    <!-- 获取用户优惠券数量 -->
+    <select id="getCouponCount" resultType="int">
+        SELECT COUNT(*) FROM user_coupons 
+        WHERE user_id = #{userId} AND deleted = 0
+    </select>
+
 </mapper>
