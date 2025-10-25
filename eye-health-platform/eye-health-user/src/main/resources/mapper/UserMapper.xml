@@ -92,7 +92,7 @@
 
     <!-- 获取用户优惠券数量 -->
     <select id="getCouponCount" resultType="int">
-        SELECT COUNT(*) FROM user_coupons 
+        SELECT COUNT(*) FROM user_coupon 
         WHERE user_id = #{userId} AND deleted = 0
     </select>
 

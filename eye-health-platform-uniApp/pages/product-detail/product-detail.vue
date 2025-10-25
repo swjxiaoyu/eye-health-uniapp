@@ -35,7 +35,7 @@
 		</view>
 
 		<!-- 规格选择 -->
-		<view class="spec-section">
+		<!-- <view class="spec-section">
 			<view class="section-title">选择规格</view>
 			<view class="spec-list">
 				<view 
@@ -56,7 +56,7 @@
 					</view>
 				</view>
 			</view>
-		</view>
+		</view> -->
 
 		<!-- 数量选择 -->
 		<view class="quantity-section">

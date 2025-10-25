@@ -106,6 +106,9 @@
 				<button class="action-btn secondary" @click="addHealthRecord">
 					添加记录
 				</button>
+				<button class="action-btn tertiary" @click="navigateToVisionTest">
+					视力检测
+				</button>
 			</view>
 		</view>
 
@@ -164,6 +167,13 @@ const navigateToProductDetail = (productId) => {
 
 const addHealthRecord = () => {
 	navigation.navigate('/pages/add-health-record/add-health-record')
+}
+
+const navigateToVisionTest = () => {
+	console.log('点击视力检测')
+	uni.navigateTo({
+		url: '/pages/vision-test/vision-test'
+	})
 }
 
 // 生命周期
@@ -639,6 +649,12 @@ const loadHealthStats = async () => {
 	background-color: #f8f9fa;
 	color: #27ae60;
 	border: 2rpx solid #27ae60;
+}
+
+.action-btn.tertiary {
+	background-color: #fff8e1;
+	color: #f57c00;
+	border: 2rpx solid #f57c00;
 }
 
 /* 悬浮购物车 */

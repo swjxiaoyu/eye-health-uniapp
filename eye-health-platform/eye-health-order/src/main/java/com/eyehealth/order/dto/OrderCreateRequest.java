@@ -1,5 +1,6 @@
 package com.eyehealth.order.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -68,6 +69,7 @@ public class OrderCreateRequest {
      * 订单地址
      */
     @Data
+    @JsonIgnoreProperties(ignoreUnknown = true)
     public static class OrderAddress {
         private Long id;
         private String name;
@@ -77,6 +79,8 @@ public class OrderCreateRequest {
         private String district;
         private String address;
         private Integer isDefault;
+        // 添加 createdTime 字段以兼容前端数据
+        private String createdTime;
     }
     
     /**

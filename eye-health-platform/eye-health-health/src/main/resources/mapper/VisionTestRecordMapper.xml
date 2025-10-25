@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.eyehealth.health.mapper.VisionTestRecordMapper">
+
+    <!-- 结果映射 -->
+    <resultMap id="BaseResultMap" type="com.eyehealth.health.entity.VisionTestRecord">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="user_id" property="userId" jdbcType="BIGINT"/>
+        <result column="profile_id" property="profileId" jdbcType="BIGINT"/>
+        <result column="test_type" property="testType" jdbcType="VARCHAR"/>
+        <result column="left_eye_result" property="leftEyeResult" jdbcType="VARCHAR"/>
+        <result column="right_eye_result" property="rightEyeResult" jdbcType="VARCHAR"/>
+        <result column="test_result" property="testResult" jdbcType="VARCHAR"/>
+        <result column="test_time" property="testTime" jdbcType="TIMESTAMP"/>
+        <result column="notes" property="notes" jdbcType="VARCHAR"/>
+        <result column="created_time" property="createdTime" jdbcType="TIMESTAMP"/>
+    </resultMap>
+
+    <!-- 基础字段 -->
+    <sql id="Base_Column_List">
+        id, user_id, profile_id, test_type, left_eye_result, right_eye_result, 
+        test_result, test_time, notes, created_time
+    </sql>
+
+    <!-- 根据用户ID查询视力检测记录 -->
+    <select id="selectByUserId" resultMap="BaseResultMap">
+        SELECT 
+        <include refid="Base_Column_List"/>
+        FROM vision_test_record
+        WHERE user_id = #{userId}
+        ORDER BY test_time DESC
+    </select>
+
+    <!-- 根据健康档案ID查询视力检测记录 -->
+    <select id="selectByProfileId" resultMap="BaseResultMap">
+        SELECT 
+        <include refid="Base_Column_List"/>
+        FROM vision_test_record
+        WHERE profile_id = #{profileId}
+        ORDER BY test_time DESC
+    </select>
+
+    <!-- 插入视力检测记录 -->
+    <insert id="insert" parameterType="com.eyehealth.health.entity.VisionTestRecord" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO vision_test_record (
+            user_id,
+            profile_id,
+            test_type,
+            left_eye_result,
+            right_eye_result,
+            test_result,
+            test_time,
+            notes,
+            created_time
+        ) VALUES (
+            #{userId},
+            #{profileId},
+            #{testType},
+            #{leftEyeResult},
+            #{rightEyeResult},
+            #{testResult},
+            #{testTime},
+            #{notes},
+            #{createdTime}
+        )
+    </insert>
+
+    <!-- 根据ID更新视力检测记录 -->
+    <update id="updateById" parameterType="com.eyehealth.health.entity.VisionTestRecord">
+        UPDATE vision_test_record
+        SET 
+            test_type = #{testType},
+            left_eye_result = #{leftEyeResult},
+            right_eye_result = #{rightEyeResult},
+            test_result = #{testResult},
+            test_time = #{testTime},
+            notes = #{notes}
+        WHERE id = #{id}
+    </update>
+
+    <!-- 根据ID删除视力检测记录 -->
+    <delete id="deleteById">
+        DELETE FROM vision_test_record WHERE id = #{id}
+    </delete>
+
+    <!-- 根据用户ID统计视力检测记录数量 -->
+    <select id="countByUserId" resultType="int">
+        SELECT COUNT(*) FROM vision_test_record WHERE user_id = #{userId}
+    </select>
+
+</mapper>

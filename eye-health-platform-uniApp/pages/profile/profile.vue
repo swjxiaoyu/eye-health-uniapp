@@ -60,9 +60,14 @@
 			<view class="menu-group">
 				<text class="group-title">健康管理</text>
 				<view class="menu-list">
-					<view class="menu-item" @click="navigateTo('/pages/health-record/health-record')">
+					<view class="menu-item" @click="navigateTo('/pages/health-profile/health-profile')">
 						<view class="menu-icon health">📋</view>
 						<text class="menu-text">健康档案</text>
+						<text class="menu-arrow">></text>
+					</view>
+					<view class="menu-item" @click="navigateToVisionTest">
+						<view class="menu-icon vision">👁️</view>
+						<text class="menu-text">视力检测记录</text>
 						<text class="menu-arrow">></text>
 					</view>
 					<view class="menu-item" @click="navigateTo('/pages/ai-recommend/ai-recommend')">
@@ -189,6 +194,13 @@ const navigateToCoupons = async () => {
 	console.log('点击优惠券，按需加载数据')
 	await loadCouponCount()
 	navigation.navigateTo('/pages/coupons/coupons')
+}
+
+const navigateToVisionTest = () => {
+	console.log('点击视力检测记录')
+	uni.navigateTo({
+		url: '/pages/vision-test/vision-test'
+	})
 }
 
 const showSettings = () => {
@@ -532,6 +544,10 @@ const loadCouponCount = async () => {
 
 .menu-icon.health {
 	background-color: #e8f5e8;
+}
+
+.menu-icon.vision {
+	background-color: #fff8e1;
 }
 
 .menu-icon.ai {
