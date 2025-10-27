@@ -19,6 +19,7 @@ import org.springframework.context.annotation.ComponentScan;
     "com.eyehealth.order",
     "com.eyehealth.health",
     "com.eyehealth.coupon",
+    "com.eyehealth.ai",
     "com.eyehealth.common"
 })
 public class EyeHealthApplication {

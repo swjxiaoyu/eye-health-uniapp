@@ -37,23 +37,33 @@
 			
 			<view class="recommendation-list">
 				<view v-for="recommendation in recommendations" :key="recommendation.id" class="recommendation-item">
-					<image :src="recommendation.image" class="recommendation-image" mode="aspectFill"></image>
+					<image :src="recommendation.goodsImage || recommendation.image" class="recommendation-image" mode="aspectFill"></image>
 					<view class="recommendation-info">
-						<text class="recommendation-name">{{ recommendation.name }}</text>
+						<text class="recommendation-name">{{ recommendation.goodsName || recommendation.name }}</text>
 						<text class="recommendation-reason">{{ recommendation.reason }}</text>
 						<view class="recommendation-meta">
-							<text class="recommendation-price">¥{{ recommendation.price }}</text>
-							<text class="recommendation-rating">⭐ {{ recommendation.rating }}</text>
+							<text class="recommendation-price">¥{{ recommendation.goodsPrice || recommendation.price }}</text>
+							<text class="recommendation-rating">⭐ {{ recommendation.score || recommendation.rating }}</text>
 						</view>
 					</view>
 					<view class="recommendation-actions">
 						<button class="action-btn secondary" @click="addToCart(recommendation)">
 							<text class="btn-icon">🛒</text>
 						</button>
-						<button class="action-btn primary" @click="viewDetail(recommendation.id)">
+						<button class="action-btn primary" @click="viewDetail(recommendation)">
 							查看
 						</button>
 					</view>
+				</view>
+				
+				<!-- 空状态 -->
+				<view v-if="recommendations.length === 0 && !isLoading" class="empty-recommendations">
+					<text class="empty-text">暂无推荐商品</text>
+				</view>
+				
+				<!-- 加载状态 -->
+				<view v-if="isLoading" class="loading-recommendations">
+					<text class="loading-text">正在加载推荐...</text>
 				</view>
 			</view>
 		</view>
@@ -87,11 +97,14 @@
 			
 			<view v-if="recommendationHistory.length > 0" class="history-list">
 				<view v-for="history in recommendationHistory" :key="history.id" class="history-item">
-					<text class="history-date">{{ formatDate(history.date) }}</text>
+					<text class="history-date">{{ formatDate(history.createdTime) }}</text>
 					<text class="history-content">{{ history.content }}</text>
 					<view class="history-products">
-						<text v-for="product in history.products" :key="product" class="history-product">
-							{{ product }}
+						<text v-if="history.goodsName" class="history-product">
+							{{ history.goodsName }}
+						</text>
+						<text v-if="history.reason" class="history-reason">
+							推荐理由：{{ history.reason }}
 						</text>
 					</view>
 				</view>
@@ -143,32 +156,9 @@ const analysisResult = reactive({
 	symptoms: ['眼部疲劳', '轻微干涩', '视力正常']
 })
 
-const recommendations = ref([
-	{
-		id: 1,
-		name: '护眼叶黄素软胶囊',
-		reason: '根据您的疲劳症状，推荐补充叶黄素',
-		price: 89.00,
-		rating: 4.8,
-		image: '/static/images/product1.jpg'
-	},
-	{
-		id: 2,
-		name: '蓝光护目镜',
-		reason: '减少蓝光伤害，缓解眼部疲劳',
-		price: 199.00,
-		rating: 4.6,
-		image: '/static/images/product2.jpg'
-	},
-	{
-		id: 3,
-		name: '眼部按摩仪',
-		reason: '智能按摩，有效缓解眼部疲劳',
-		price: 299.00,
-		rating: 4.9,
-		image: '/static/images/product3.jpg'
-	}
-])
+const recommendations = ref([])
+const isLoading = ref(false)
+const userId = ref(1) // 从用户登录状态获取
 
 const symptomInput = ref('')
 const frequencyIndex = ref(0)
@@ -182,50 +172,75 @@ const recommendationTypes = ref([
 	{ id: 4, name: '眼镜配件' }
 ])
 
-const recommendationHistory = ref([
-	{
-		id: 1,
-		date: '2024-01-20',
-		content: '基于眼部疲劳症状推荐',
-		products: ['护眼叶黄素', '蓝光护目镜']
-	},
-	{
-		id: 2,
-		date: '2024-01-18',
-		content: '基于视力检查结果推荐',
-		products: ['眼部按摩仪', '护眼贴']
-	}
-])
+const recommendationHistory = ref([])
 
 // 方法
-const refreshRecommendations = () => {
+const refreshRecommendations = async () => {
+	isLoading.value = true
 	uni.showLoading({
 		title: '刷新中...'
 	})
 	
-	setTimeout(() => {
-		uni.hideLoading()
-		uni.showToast({
-			title: '推荐已刷新',
-			icon: 'success'
+	try {
+		// 调用后端API获取推荐
+		const response = await uni.request({
+			url: `http://localhost:8080/api/ai/recommend-products?userId=${userId.value}`,
+			method: 'GET'
 		})
-	}, 1500)
+		
+		if (response.data.success) {
+			recommendations.value = response.data.recommendations || []
+			uni.showToast({
+				title: '推荐已刷新',
+				icon: 'success'
+			})
+		} else {
+			uni.showToast({
+				title: response.data.message || '刷新失败',
+				icon: 'none'
+			})
+		}
+	} catch (error) {
+		console.error('刷新推荐失败:', error)
+		uni.showToast({
+			title: '网络错误',
+			icon: 'none'
+		})
+	} finally {
+		isLoading.value = false
+		uni.hideLoading()
+	}
 }
 
 const addToCart = (recommendation) => {
-	uni.showToast({
-		title: `已添加${recommendation.name}到购物车`,
-		icon: 'success'
-	})
+	// 如果有商品ID，跳转到商品详情页
+	if (recommendation.goodsId) {
+		uni.navigateTo({
+			url: `/pages/product-detail/product-detail?id=${recommendation.goodsId}`
+		})
+	} else {
+		uni.showToast({
+			title: `已添加${recommendation.goodsName || recommendation.name}到购物车`,
+			icon: 'success'
+		})
+	}
 }
 
-const viewDetail = (productId) => {
-	uni.navigateTo({
-		url: `/pages/product-detail/product-detail?id=${productId}`
-	})
+const viewDetail = (recommendation) => {
+	// 如果有商品ID，跳转到商品详情页
+	if (recommendation.goodsId) {
+		uni.navigateTo({
+			url: `/pages/product-detail/product-detail?id=${recommendation.goodsId}`
+		})
+	} else {
+		uni.showToast({
+			title: '暂无商品详情',
+			icon: 'none'
+		})
+	}
 }
 
-const analyzeSymptoms = () => {
+const analyzeSymptoms = async () => {
 	if (!symptomInput.value.trim()) {
 		uni.showToast({
 			title: '请输入症状描述',
@@ -238,23 +253,46 @@ const analyzeSymptoms = () => {
 		title: '分析中...'
 	})
 	
-	setTimeout(() => {
-		uni.hideLoading()
-		
-		// 模拟分析结果
-		const newAnalysis = {
-			score: Math.random() * 3 + 6, // 6-9分
-			description: '基于您的症状描述，AI分析显示存在眼部疲劳和干涩症状，建议使用相应的护眼产品。',
-			symptoms: ['眼部疲劳', '干涩', '轻微不适']
-		}
-		
-		Object.assign(analysisResult, newAnalysis)
-		
-		uni.showToast({
-			title: '分析完成',
-			icon: 'success'
+	try {
+		// 调用智能推荐API
+		const response = await uni.request({
+			url: 'http://localhost:8080/api/ai/smart-recommend',
+			method: 'POST',
+			data: {
+				userId: userId.value,
+				symptoms: symptomInput.value.trim(),
+				fatigueLevel: 6 // 可以根据症状自动评估
+			}
 		})
-	}, 2000)
+		
+		if (response.data.success) {
+			// 更新推荐列表
+			recommendations.value = response.data.recommendations || []
+			
+			// 更新分析结果
+			analysisResult.score = 7.2
+			analysisResult.description = '基于您的症状描述，AI分析显示存在眼部疲劳和干涩症状，建议使用相应的护眼产品。'
+			analysisResult.symptoms = ['眼部疲劳', '干涩', '轻微不适']
+			
+			uni.showToast({
+				title: '分析完成',
+				icon: 'success'
+			})
+		} else {
+			uni.showToast({
+				title: response.data.message || '分析失败',
+				icon: 'none'
+			})
+		}
+	} catch (error) {
+		console.error('症状分析失败:', error)
+		uni.showToast({
+			title: '网络错误',
+			icon: 'none'
+		})
+	} finally {
+		uni.hideLoading()
+	}
 }
 
 const onFrequencyChange = (e) => {
@@ -294,28 +332,106 @@ const formatDate = (dateString) => {
 }
 
 // 生命周期
-onMounted(() => {
+onMounted(async () => {
 	// 加载AI分析结果
-	loadAnalysisResult()
+	await loadAnalysisResult()
 	// 加载个性化推荐
-	loadRecommendations()
+	await loadRecommendations()
 	// 加载推荐历史
-	loadRecommendationHistory()
+	await loadRecommendationHistory()
 })
 
-const loadAnalysisResult = () => {
-	// 模拟加载AI分析结果
-	console.log('加载AI分析结果')
+const loadAnalysisResult = async () => {
+	try {
+		// 调用后端API获取眼健康分析结果
+		const response = await uni.request({
+			url: `http://localhost:8080/api/ai/eye-health-analysis?userId=${userId.value}&analysisType=daily`,
+			method: 'POST',
+			header: {
+				'Content-Type': 'application/json'
+			}
+		})
+		
+		if (response.data.success) {
+			const analysisData = response.data.data
+			// 更新分析结果
+			analysisResult.score = analysisData.healthScore / 10 // 转换为10分制
+			analysisResult.description = analysisData.improvementSuggestions || '您的眼部状况整体良好，建议继续保持良好的用眼习惯。'
+			
+			// 根据分析结果生成症状标签
+			analysisResult.symptoms = generateSymptomsFromAnalysis(analysisData)
+		} else {
+			console.warn('获取分析结果失败，使用默认数据')
+		}
+	} catch (error) {
+		console.error('加载分析结果失败:', error)
+		// 使用默认数据
+	}
 }
 
-const loadRecommendations = () => {
-	// 模拟加载个性化推荐
-	console.log('加载个性化推荐')
+// 根据分析结果生成症状标签
+const generateSymptomsFromAnalysis = (analysisData) => {
+	const symptoms = []
+	
+	// 根据健康评分生成症状
+	if (analysisData.healthScore < 60) {
+		symptoms.push('眼部疲劳', '视力下降')
+	} else if (analysisData.healthScore < 80) {
+		symptoms.push('轻微疲劳', '干涩')
+	} else {
+		symptoms.push('视力正常', '状态良好')
+	}
+	
+	// 根据疲劳指数生成症状
+	if (analysisData.fatigueIndex > 7) {
+		symptoms.push('高度疲劳')
+	} else if (analysisData.fatigueIndex > 4) {
+		symptoms.push('中度疲劳')
+	}
+	
+	// 根据风险等级生成症状
+	if (analysisData.riskLevel === 'high') {
+		symptoms.push('需要关注')
+	} else if (analysisData.riskLevel === 'medium') {
+		symptoms.push('注意休息')
+	}
+	
+	return [...new Set(symptoms)] // 去重
 }
 
-const loadRecommendationHistory = () => {
-	// 模拟加载推荐历史
-	console.log('加载推荐历史')
+const loadRecommendations = async () => {
+	try {
+		// 调用后端API获取推荐
+		const response = await uni.request({
+			url: `http://localhost:8080/api/ai/recommend-products?userId=${userId.value}`,
+			method: 'GET'
+		})
+		
+		if (response.data.success) {
+			recommendations.value = response.data.recommendations || []
+		}
+	} catch (error) {
+		console.error('加载推荐失败:', error)
+	}
+}
+
+const loadRecommendationHistory = async () => {
+	try {
+		// 调用后端API获取推荐历史
+		const response = await uni.request({
+			url: 'http://localhost:8080/api/ai/recommendation-history',
+			method: 'GET',
+			data: {
+				userId: userId.value
+			}
+		})
+		
+		if (response.data.success) {
+			recommendationHistory.value = response.data.recommendations || []
+		}
+	} catch (error) {
+		console.error('加载推荐历史失败:', error)
+	}
 }
 </script>
 
@@ -717,5 +833,28 @@ const loadRecommendationHistory = () => {
 
 .type-option.active .type-text {
 	color: #27ae60;
+}
+
+/* 空状态和加载状态 */
+.empty-recommendations,
+.loading-recommendations {
+	text-align: center;
+	padding: 80rpx 40rpx;
+}
+
+.empty-text,
+.loading-text {
+	font-size: 26rpx;
+	color: #999;
+}
+
+.history-reason {
+	background-color: #f0f8ff;
+	color: #0066cc;
+	padding: 8rpx 16rpx;
+	border-radius: 20rpx;
+	font-size: 22rpx;
+	margin-top: 10rpx;
+	display: block;
 }
 </style>

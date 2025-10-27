@@ -708,6 +708,40 @@ export const api = {
 				method: 'GET'
 			})
 		}
+	},
+	
+	// AI相关
+	ai: {
+		// 创建SSE流式连接
+		createStreamConnection(userId, message) {
+			const token = uni.getStorageSync('token')
+			const url = `${BASE_URL}/ai/chat-stream?userId=${userId}&message=${encodeURIComponent(message)}`
+			
+			const eventSource = new EventSource(url, {
+				headers: token ? { 'Authorization': `Bearer ${token}` } : {}
+			})
+			
+			return eventSource
+		},
+		
+		// 多模态聊天
+		multimodalChat(data) {
+			return request({
+				url: '/ai/multimodal-chat',
+				method: 'POST',
+				data,
+				loadingText: 'AI处理中...'
+			})
+		},
+		
+		// 获取聊天历史
+		getChatHistory(params) {
+			return request({
+				url: '/ai/chat-history',
+				method: 'GET',
+				data: params
+			})
+		}
 	}
 }
 

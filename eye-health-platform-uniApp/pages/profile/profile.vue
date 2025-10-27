@@ -80,11 +80,6 @@
 						<text class="menu-text">AI智能推荐</text>
 						<text class="menu-arrow">></text>
 					</view>
-					<view class="menu-item" @click="navigateTo('/pages/product-trace/product-trace')">
-						<view class="menu-icon trace">🔍</view>
-						<text class="menu-text">产品溯源</text>
-						<text class="menu-arrow">></text>
-					</view>
 				</view>
 			</view>
 
@@ -314,16 +309,10 @@ const loadUserInfo = async (forceRefresh = false) => {
 		const response = await api.user.getUserInfo()
 		const userData = response.data
 		
-		// 更新用户信息
-		userInfo.id = userData.id
-		userInfo.nickname = userData.nickname || userData.username
-		userInfo.avatar = userData.avatar || '/static/images/default-avatar.png'
-		userInfo.level = 'VIP会员' // 可以根据用户等级设置
+		// 保存服务器返回的完整用户信息
+		uni.setStorageSync('userInfo', userData)
 		
-		// 保存到本地存储
-		uni.setStorageSync('userInfo', userInfo)
-		
-		console.log('用户信息加载完成:', userInfo)
+		console.log('用户信息加载完成:', userData)
 		
 	} catch (error) {
 		console.error('获取用户信息失败:', error)

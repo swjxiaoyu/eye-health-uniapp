@@ -307,17 +307,19 @@ const saveProfile = async () => {
 			}
 		}
 		
-		// 保存到本地存储
-		const userInfo = {
-			nickname: form.nickname,
-			phone: form.phone,
-			email: form.email,
-			gender: form.gender,
-			birthday: form.birthday,
-			avatar: form.avatar,
-			updateTime: Date.now()  // 添加更新时间戳
-		}
-		uni.setStorageSync('userInfo', userInfo)
+	// 保存到本地存储 - 保留原有的id等重要字段
+	const currentUserInfo = uni.getStorageSync('userInfo') || {}
+	const userInfo = {
+		...currentUserInfo,  // 保留原有信息，包括id
+		nickname: form.nickname,
+		phone: form.phone,
+		email: form.email,
+		gender: form.gender,
+		birthday: form.birthday,
+		avatar: form.avatar,
+		updateTime: Date.now()
+	}
+	uni.setStorageSync('userInfo', userInfo)
 		
 		uni.showToast({
 			title: '保存成功',

@@ -1,6 +1,8 @@
 package com.eyehealth.common.exception;
 
 import com.eyehealth.common.vo.ResultVO;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.validation.BindException;
 import org.springframework.validation.FieldError;
@@ -65,7 +67,13 @@ public class GlobalExceptionHandler {
      * 其他异常
      */
     @ExceptionHandler(Exception.class)
-    public ResultVO<Void> handleException(Exception e) {
+    public ResultVO<Void> handleException(Exception e, HttpServletRequest request, HttpServletResponse response) {
+        String contentType = response.getContentType();
+        if ("text/event-stream".equalsIgnoreCase(contentType)) {
+            // SSE连接异常，直接关闭或忽略
+            log.warn("SSE连接中断: {}", e.getMessage());
+            return null;
+        }
         log.error("系统异常", e);
         return ResultVO.error("系统异常，请联系管理员");
     }

@@ -254,6 +254,26 @@ const submitRecord = async () => {
   try {
     uni.showLoading({ title: '提交中...' })
     
+    // 打印提交的数据
+    console.log('准备提交的数据:', {
+      eyeExamData: newRecord.eyeExamData,
+      dailyHabits: newRecord.dailyHabits,
+      medicationRecord: newRecord.medicationRecord,
+      eyeExamDataLength: newRecord.eyeExamData.length,
+      dailyHabitsLength: newRecord.dailyHabits.length,
+      medicationRecordLength: newRecord.medicationRecord.length
+    })
+    
+    // 验证 eyeExamData 不能为空（合约要求）
+    if (!newRecord.eyeExamData.trim()) {
+      uni.hideLoading()
+      uni.showToast({
+        title: '验光单数据不能为空',
+        icon: 'none'
+      })
+      return
+    }
+    
     // 获取合约实例
     const contract = await getContract('EyeHealthData', true)
     console.log('合约实例获取成功')
@@ -262,9 +282,9 @@ const submitRecord = async () => {
     const tx = await sendTransaction(
       contract,
       'storeHealthData',
-      newRecord.eyeExamData,
-      newRecord.dailyHabits,
-      newRecord.medicationRecord
+      newRecord.eyeExamData.trim(),
+      newRecord.dailyHabits.trim() || '',
+      newRecord.medicationRecord.trim() || ''
     )
     
     // 等待交易确认
@@ -312,9 +332,32 @@ const submitRecord = async () => {
     await loadRecords()
   } catch (error) {
     console.error('提交记录失败:', error)
+    console.error('错误详情:', {
+      message: error.message,
+      code: error.code,
+      name: error.name,
+      receipt: error.receipt,
+      error
+    })
     uni.hideLoading()
+    
+    let errorMsg = '提交失败'
+    if (error.message) {
+      if (error.message.includes('user rejected') || error.message.includes('denied')) {
+        errorMsg = '您取消了交易'
+      } else if (error.message.includes('insufficient funds')) {
+        errorMsg = '账户余额不足，无法支付Gas费'
+      } else if (error.message.includes('revert') || error.message.includes('execution reverted')) {
+        errorMsg = '合约执行失败，可能是数据格式错误'
+      } else if (error.code === 'CALL_EXCEPTION' && error.receipt && error.receipt.status === 0) {
+        errorMsg = '交易被回滚，请检查数据是否为空或格式是否正确'
+      } else {
+        errorMsg = error.message
+      }
+    }
+    
     uni.showToast({
-      title: error.message || '提交失败',
+      title: errorMsg,
       icon: 'none',
       duration: 3000
     })

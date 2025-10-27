@@ -1,9 +1,10 @@
 <template>
 	<view class="container">
 		<!-- 对话区域 -->
-		<scroll-view class="chat-container" scroll-y="true" :scroll-top="scrollTop" scroll-with-animation="true">
+		<scroll-view class="chat-container" scroll-y="true" :scroll-top="scrollTop" scroll-with-animation="true" show-scrollbar="true">
 			<view class="chat-messages">
 				<view v-for="message in messages" :key="message.id" :class="['message', message.type]">
+					<!-- 用户消息 -->
 					<view v-if="message.type === 'user'" class="message-content user">
 						<view class="message-bubble">
 							<text class="message-text">{{ message.content }}</text>
@@ -11,18 +12,23 @@
 						</view>
 						<image :src="message.avatar" class="message-avatar"></image>
 					</view>
-					
+					<!-- AI 消息 -->
 					<view v-else class="message-content bot">
 						<image :src="message.avatar" class="message-avatar"></image>
 						<view class="message-bubble">
-							<text class="message-text">{{ message.content }}</text>
+							<view class="message-text" v-html="message.content"></view>
+							<view v-if="message.isStreaming" class="streaming-indicator">
+								<view class="streaming-dot"></view>
+								<view class="streaming-dot"></view>
+								<view class="streaming-dot"></view>
+							</view>
 							<text class="message-time">{{ formatTime(message.timestamp) }}</text>
 						</view>
 					</view>
 				</view>
 				
 				<!-- 输入状态指示器 -->
-				<view v-if="isTyping" class="typing-indicator">
+				<!-- <view v-if="isTyping" class="typing-indicator">
 					<image src="/static/images/bot-avatar.jpg" class="message-avatar"></image>
 					<view class="typing-bubble">
 						<view class="typing-dots">
@@ -31,7 +37,7 @@
 							<view class="dot"></view>
 						</view>
 					</view>
-				</view>
+				</view> -->
 			</view>
 		</scroll-view>
 
@@ -51,79 +57,109 @@
 			</scroll-view>
 		</view>
 
+		<!-- 功能按钮区域 -->
+		<!-- <view class="feature-buttons">
+			<view class="feature-btn" @click="handleDeepThinking">
+				<view class="feature-icon deep-thinking">
+					<text class="icon-text">∞</text>
+				</view>
+				<text class="feature-text">深度思考</text>
+			</view>
+			<view class="feature-btn" @click="handleAIEdit">
+				<view class="feature-icon ai-edit">
+					<text class="icon-text">✨</text>
+				</view>
+				<text class="feature-text">AI 修图</text>
+			</view>
+			<view class="feature-btn" @click="handleTranslate">
+				<view class="feature-icon translate">
+					<text class="icon-text">🔄</text>
+				</view>
+				<text class="feature-text">翻译</text>
+			</view>
+			<view class="feature-btn" @click="handleAnalyze">
+				<view class="feature-icon analyze">
+					<text class="icon-text">🔗</text>
+				</view>
+				<text class="feature-text">分析研</text>
+			</view>
+		</view> -->
+
 		<!-- 输入区域 -->
 		<view class="input-area">
-			<view class="input-tools">
-				<view class="tool-btn" @click="toggleVoiceInput">
-					<text class="tool-icon">🎤</text>
+			<view class="input-container" :class="{ 'recording': isRecording }">
+				<!-- 键盘/录音切换图标 -->
+				<view class="input-icon" @click="toggleInputMode">
+					<text class="icon-text">{{ inputMode === 'keyboard' ? '🎤' : '⌨️' }}</text>
 				</view>
-				<view class="tool-btn" @click="toggleImageInput">
-					<text class="tool-icon">📷</text>
+				
+				<!-- 键盘模式：显示输入框 -->
+				<view v-if="inputMode === 'keyboard'" class="keyboard-input" @click="focusInput">
+					<input 
+						v-model="inputText" 
+						placeholder="发消息" 
+						class="text-input"
+						@confirm="sendMessage"
+						:disabled="isTyping"
+						:focus="inputFocus"
+						@focus="onInputFocus"
+						@blur="onInputBlur"
+						confirm-type="send"
+						:auto-focus="true"
+					/>
 				</view>
-			</view>
-			
-			<view class="input-container">
-				<input 
-					v-model="inputText" 
-					placeholder="输入您的问题..." 
-					class="text-input"
-					@confirm="sendMessage"
-					:disabled="isTyping"
-				/>
-				<button class="send-btn" @click="sendMessage" :disabled="!inputText.trim() || isTyping">
-					<text class="send-icon">📤</text>
-				</button>
+				
+				<!-- 录音模式：显示按住说话 -->
+				<view v-else class="voice-input" @touchstart="startVoiceInput" @touchend="endVoiceInput">
+					<view v-if="isRecording" class="recording-indicator">
+						<view class="recording-dot"></view>
+						<text class="recording-text">正在录音...</text>
+					</view>
+					<text v-else class="voice-text">按住 说话</text>
+				</view>
+				
+				<view class="input-icon" @click="toggleImageInput">
+					<text class="icon-text">📷</text>
+				</view>
+				<view class="input-icon" @click="showMoreOptions">
+					<text class="icon-text">+</text>
+				</view>
 			</view>
 		</view>
-
-		<!-- 语音录制弹窗 -->
-		<uni-popup ref="voicePopup" type="center" :mask-click="false">
-			<view class="voice-popup">
-				<view class="voice-content">
-					<view class="voice-animation" :class="{ recording: isRecording }">
-						<text class="voice-icon">🎤</text>
-					</view>
-					<text class="voice-text">{{ isRecording ? '正在录音...' : '点击开始录音' }}</text>
-					<text class="voice-tip">松开结束录音</text>
+		
+		<!-- 拍照确认弹窗 -->
+		<uni-popup v-if="showImagePopup" ref="imagePopup" type="bottom" :mask-click="false" :safe-area="false" :animation="true">
+			<view class="camera-popup">
+				<view class="camera-content">
+					<text class="camera-title">拍照上传</text>
+					<text class="camera-desc">点击确认开始拍照</text>
 				</view>
-				<view class="voice-actions">
-					<button class="voice-btn cancel" @click="cancelVoice">取消</button>
-					<button class="voice-btn confirm" @click="confirmVoice" v-if="isRecording">完成</button>
+				<view class="camera-actions">
+					<button class="camera-btn cancel" @click="closeImagePopup">取消</button>
+					<button class="camera-btn confirm" @click="takePhoto">拍照</button>
 				</view>
 			</view>
 		</uni-popup>
-
-		<!-- 图片选择弹窗 -->
-		<uni-popup ref="imagePopup" type="bottom">
-			<view class="image-popup">
-				<view class="image-options">
-					<button class="image-btn" @click="chooseFromAlbum">从相册选择</button>
-					<button class="image-btn" @click="takePhoto">拍照</button>
-				</view>
-				<button class="cancel-btn" @click="closeImagePopup">取消</button>
-			</view>
-		</uni-popup>
+		
 	</view>
 </template>
 
 <script setup>
 import { ref, reactive, onMounted, nextTick } from 'vue'
+import { api } from '@/utils/api.js'
+import MarkdownIt from 'markdown-it'
+const md = new MarkdownIt()
 
 // 响应式数据
-const messages = ref([
-	{
-		id: 1,
-		type: 'bot',
-		content: '您好！我是您的眼健康AI助手，有什么可以帮助您的吗？',
-		timestamp: new Date(),
-		avatar: '/static/images/bot-avatar.jpg'
-	}
-])
+const messages = ref([])
 
 const inputText = ref('')
 const isTyping = ref(false)
 const isRecording = ref(false)
 const scrollTop = ref(0)
+const inputMode = ref('voice') // 'voice' 或 'keyboard'
+const showImagePopup = ref(false) // 控制拍照弹窗显示
+const inputFocus = ref(false) // 控制输入框聚焦状态
 
 const quickReplies = ref([
 	'眼部疲劳怎么办？',
@@ -151,139 +187,331 @@ const sendMessage = async () => {
 	inputText.value = ''
 	
 	// 滚动到底部
-	await nextTick()
-	scrollToBottom()
+	nextTick(() => {
+		scrollToBottom()
+	})
 	
 	// 显示输入状态
 	isTyping.value = true
 	
-	// 模拟AI回复
-	setTimeout(() => {
-		const botMessage = {
-			id: Date.now() + 1,
-			type: 'bot',
-			content: generateAIResponse(messageText),
-			timestamp: new Date(),
-			avatar: '/static/images/bot-avatar.jpg'
-		}
+	try {
+		 // 获取用户信息
+		 const userInfo = uni.getStorageSync('userInfo')
+		 console.log('=== 调试：userInfo 内容 ===', userInfo)
+		 
+		 // 尝试从不同可能的键名获取用户ID
+		 const userId = userInfo?.id || userInfo?.userId || userInfo?.user_id
+		 console.log('=== 调试：userId ===', userId)
+		 
+		 if (!userInfo || !userId) {
+		 	console.log('=== 调试：用户未登录或ID无效 ===')
+		 	// 用户未登录，引导到登录页面
+		 	uni.showModal({
+		 		title: '提示',
+		 		content: '请先登录后再使用AI聊天功能',
+		 		showCancel: true,
+		 		confirmText: '去登录',
+		 		cancelText: '取消',
+		 		success: (res) => {
+		 			if (res.confirm) {
+		 				uni.navigateTo({
+		 					url: '/pages/login/login'
+		 				})
+		 			}
+		 		}
+		 	})
+		 	// 移除刚添加的用户消息
+		 	messages.value.pop()
+		 	return
+		 }
 		
-		messages.value.push(botMessage)
+		// 调用后端AI流式聊天接口
+		await callStreamChat(userId, messageText)
+	} catch (error) {
+		console.error('AI聊天失败:', error)
+		
+		// 如果后端调用失败，显示错误消息
+		if (error.message !== '用户未登录') {
+			const errorMessage = {
+				id: Date.now() + 1,
+				type: 'bot',
+				content: error.message || '抱歉，AI服务暂时不可用，请稍后重试。',
+				timestamp: new Date(),
+				avatar: '/static/images/bot-avatar.jpg'
+			}
+			
+			messages.value.push(errorMessage)
+		}
+	} finally {
 		isTyping.value = false
 		
 		// 滚动到底部
 		nextTick(() => {
 			scrollToBottom()
 		})
-	}, 1500)
+		
+		// AI回复完成后，如果当前是键盘模式，自动弹出键盘
+		if (inputMode.value === 'keyboard') {
+			setTimeout(() => {
+				inputFocus.value = true
+			}, 500) // 延迟500ms确保UI更新完成
+		}
+	}
 }
+
+// 调用流式聊天接口
+const callStreamChat = async (userId, message) => {
+  return new Promise((resolve, reject) => {
+    const botMessageId = Date.now() + 1
+    const botMessage = {
+      id: botMessageId,
+      type: 'bot',
+      content: '',
+      timestamp: new Date(),
+      avatar: '/static/images/bot-avatar.jpg',
+      isStreaming: true
+    }
+
+    messages.value.push(botMessage)
+
+    const eventSource = api.ai.createStreamConnection(userId, message)
+    let closed = false
+    let buffer = ''
+    let flushTimer = null
+
+     // 接收AI消息
+     eventSource.addEventListener("message", (event) => {
+       const data = event.data
+       buffer += data
+
+       if (!flushTimer) {
+         flushTimer = setTimeout(() => {
+           const messageIndex = messages.value.findIndex(msg => msg.id === botMessageId)
+           if (messageIndex !== -1) {
+             // 将 Markdown 渲染为 HTML
+             messages.value[messageIndex].content = md.render(buffer)
+             nextTick(scrollToBottom)
+           }
+           //buffer = ''
+           flushTimer = null
+         }, 80) // 每 80ms 刷新一次
+       }
+     })
+
+     // 监听流式完成事件
+     eventSource.addEventListener("complete", () => {
+       console.log('流式响应完成')
+       if (!closed) {
+         closed = true
+         eventSource.close()
+         
+         // 处理最后的buffer内容
+         if (buffer.trim()) {
+           const messageIndex = messages.value.findIndex(msg => msg.id === botMessageId)
+           if (messageIndex !== -1) {
+             messages.value[messageIndex].content = md.render(buffer)
+           }
+         }
+         
+         // 标记流式完成
+         const messageIndex = messages.value.findIndex(msg => msg.id === botMessageId)
+         if (messageIndex !== -1) {
+           messages.value[messageIndex].isStreaming = false
+         }
+         
+         resolve()
+       }
+     })
+
+     // 错误事件
+     eventSource.addEventListener("error", (event) => {
+       if (!closed) {
+         closed = true
+         eventSource.close()
+         
+         // 标记流式完成并显示错误
+         const messageIndex = messages.value.findIndex(msg => msg.id === botMessageId)
+         if (messageIndex !== -1) {
+           messages.value[messageIndex].isStreaming = false
+           messages.value[messageIndex].content = '抱歉，AI回复失败，请稍后重试。'
+         }
+       }
+       console.error("SSE error:", event)
+       reject(new Error(event.data || 'AI流式错误'))
+     })
+
+     // SSE 关闭检测（onerror 或后端断流）
+     eventSource.onopen = () => console.log('SSE 连接已建立')
+     eventSource.onerror = () => {
+       if (!closed) {
+         closed = true
+         eventSource.close()
+         
+         // 标记流式完成
+         const messageIndex = messages.value.findIndex(msg => msg.id === botMessageId)
+         if (messageIndex !== -1) {
+           messages.value[messageIndex].isStreaming = false
+         }
+       }
+       resolve()
+     }
+
+     // 超时保护
+     setTimeout(() => {
+       if (!closed) {
+         closed = true
+         eventSource.close()
+         
+         // 标记流式完成
+         const messageIndex = messages.value.findIndex(msg => msg.id === botMessageId)
+         if (messageIndex !== -1) {
+           messages.value[messageIndex].isStreaming = false
+           messages.value[messageIndex].content = '请求超时，请稍后重试。'
+         }
+         
+         reject(new Error('请求超时'))
+       }
+     }, 100000)
+  })
+}
+
 
 const sendQuickReply = (reply) => {
 	inputText.value = reply
 	sendMessage()
 }
 
-const generateAIResponse = (userInput) => {
-	// 简单的关键词匹配回复
-	const responses = {
-		'疲劳': '眼部疲劳是很常见的问题，建议您：\n1. 每20分钟休息一次，看远处20秒\n2. 使用护眼产品如叶黄素\n3. 保持充足的睡眠\n4. 减少长时间用眼',
-		'推荐': '根据您的需求，我推荐以下护眼产品：\n1. 护眼叶黄素软胶囊 - 保护视网膜\n2. 蓝光护目镜 - 减少蓝光伤害\n3. 眼部按摩仪 - 缓解疲劳',
-		'近视': '预防近视的方法：\n1. 保持正确的用眼姿势\n2. 控制用眼时间\n3. 多进行户外活动\n4. 定期检查视力',
-		'眼压': '正常眼压范围是10-21mmHg，如果眼压异常请及时就医检查。',
-		'叶黄素': '叶黄素是重要的护眼营养素，主要作用：\n1. 保护视网膜\n2. 过滤蓝光\n3. 抗氧化\n4. 预防黄斑变性',
-		'蓝光': '蓝光对眼睛的危害：\n1. 导致眼部疲劳\n2. 影响睡眠质量\n3. 可能损伤视网膜\n4. 建议使用防蓝光产品'
-	}
-	
-	// 查找匹配的关键词
-	for (const [keyword, response] of Object.entries(responses)) {
-		if (userInput.includes(keyword)) {
-			return response
-		}
-	}
-	
-	// 默认回复
-	return '感谢您的提问！我是专业的眼健康AI助手，可以为您提供护眼建议、产品推荐等服务。如果您有具体的眼部问题，请详细描述，我会尽力帮助您。'
-}
-
-const toggleVoiceInput = () => {
-	uni.$refs.voicePopup.open()
-}
 
 const toggleImageInput = () => {
-	uni.$refs.imagePopup.open()
-}
-
-const cancelVoice = () => {
-	isRecording.value = false
-	uni.$refs.voicePopup.close()
-}
-
-const confirmVoice = () => {
-	isRecording.value = false
-	uni.$refs.voicePopup.close()
-	
-	// 模拟语音识别结果
-	const voiceText = '我想了解护眼产品'
-	inputText.value = voiceText
-	sendMessage()
-}
-
-const chooseFromAlbum = () => {
-	uni.chooseImage({
-		count: 1,
-		sourceType: ['album'],
-		success: (res) => {
-			// 处理选择的图片
-			handleImageUpload(res.tempFilePaths[0])
-			uni.$refs.imagePopup.close()
+	showImagePopup.value = true
+	nextTick(() => {
+		if (uni.$refs.imagePopup) {
+			uni.$refs.imagePopup.open()
 		}
 	})
 }
 
+
 const takePhoto = () => {
+	// 先关闭弹窗
+	showImagePopup.value = false
+	if (uni.$refs.imagePopup) {
+		uni.$refs.imagePopup.close()
+	}
+	
+	// 然后打开相机
 	uni.chooseImage({
 		count: 1,
 		sourceType: ['camera'],
 		success: (res) => {
 			// 处理拍摄的图片
 			handleImageUpload(res.tempFilePaths[0])
-			uni.$refs.imagePopup.close()
+		},
+		fail: (err) => {
+			console.log('拍照失败:', err)
+			uni.showToast({
+				title: '拍照失败',
+				icon: 'none'
+			})
 		}
 	})
 }
 
 const closeImagePopup = () => {
-	uni.$refs.imagePopup.close()
+	showImagePopup.value = false
+	if (uni.$refs.imagePopup) {
+		uni.$refs.imagePopup.close()
+	}
 }
 
-const handleImageUpload = (imagePath) => {
-	// 模拟图片分析
-	const imageMessage = {
-		id: Date.now(),
-		type: 'user',
-		content: '[图片]',
-		timestamp: new Date(),
-		avatar: '/static/images/user-avatar.jpg',
-		image: imagePath
-	}
-	
-	messages.value.push(imageMessage)
-	
-	// AI分析图片
-	setTimeout(() => {
-		const analysisMessage = {
+const handleImageUpload = async (imagePath) => {
+	try {
+		// 显示用户上传的图片消息
+		const imageMessage = {
+			id: Date.now(),
+			type: 'user',
+			content: '[图片]',
+			timestamp: new Date(),
+			avatar: '/static/images/user-avatar.jpg',
+			image: imagePath
+		}
+		
+		messages.value.push(imageMessage)
+		
+		// 滚动到底部
+		await nextTick()
+		scrollToBottom()
+		
+		// 显示AI分析状态
+		isTyping.value = true
+		
+		// 获取用户信息
+		const userInfo = uni.getStorageSync('userInfo')
+		if (!userInfo || !userInfo.id) {
+			throw new Error('用户未登录')
+		}
+		
+		// 上传图片到后端进行AI分析
+		const uploadResult = await api.upload.uploadImage(imagePath)
+		
+		// 调用多模态AI分析接口
+		const response = await api.ai.multimodalChat({
+			userId: userInfo.id,
+			message: '请分析这张图片',
+			imageUrl: uploadResult.url,
+			timestamp: new Date().toISOString()
+		})
+		
+		if (response && response.data) {
+			const analysisMessage = {
+				id: Date.now() + 1,
+				type: 'bot',
+				content: md.render(response.data.reply || response.data.content || response.data),
+				timestamp: new Date(),
+				avatar: '/static/images/bot-avatar.jpg'
+			}
+			
+			messages.value.push(analysisMessage)
+		} else {
+			// 如果后端调用失败，显示错误消息
+			const errorMessage = {
+				id: Date.now() + 1,
+				type: 'bot',
+				content: '抱歉，图片分析服务暂时不可用，请稍后重试。',
+				timestamp: new Date(),
+				avatar: '/static/images/bot-avatar.jpg'
+			}
+			
+			messages.value.push(errorMessage)
+		}
+		
+	} catch (error) {
+		console.error('图片分析失败:', error)
+		
+		// 如果分析失败，显示错误消息
+		const errorMessage = {
 			id: Date.now() + 1,
 			type: 'bot',
-			content: '我已经分析了您上传的图片，看起来是眼部相关的检查报告。建议您咨询专业医生进行详细解读。',
+			content: '抱歉，图片分析失败，请稍后重试。',
 			timestamp: new Date(),
 			avatar: '/static/images/bot-avatar.jpg'
 		}
 		
-		messages.value.push(analysisMessage)
-	}, 2000)
+		messages.value.push(errorMessage)
+	} finally {
+		isTyping.value = false
+		
+		// 滚动到底部
+		nextTick(() => {
+			scrollToBottom()
+		})
+	}
 }
 
+
 const scrollToBottom = () => {
-	scrollTop.value = 99999
+	// 使用更大的值确保滚动到底部
+	scrollTop.value = 999999
 }
 
 const formatTime = (timestamp) => {
@@ -297,26 +525,226 @@ const formatTime = (timestamp) => {
 onMounted(() => {
 	// 初始化对话
 	initializeChat()
+	
+	// 如果默认是键盘模式，延迟弹出键盘
+	if (inputMode.value === 'keyboard') {
+		setTimeout(() => {
+			inputFocus.value = true
+		}, 1000) // 延迟1秒确保页面完全加载
+	}
+	
+	// 页面完全加载后再次确保滚动到底部
+	// setTimeout(() => {
+	// 	scrollToBottom()
+	// }, 1500)
 })
 
-const initializeChat = () => {
-	// 模拟加载历史消息
-	console.log('初始化对话')
+const initializeChat = async () => {
+	try {
+		console.log('开始初始化对话...')
+		
+		// 获取用户信息
+		const userInfo = uni.getStorageSync('userInfo')
+		if (!userInfo || !userInfo.id) {
+			console.log('用户未登录，显示空消息列表')
+			// 如果用户未登录，显示空消息列表
+			messages.value = []
+			return
+		}
+		
+		// 从后端获取聊天记录
+		const response = await api.ai.getChatHistory({
+			userId: userInfo.id,
+			limit: 20
+		})
+		
+		if (response && response.data && response.data.length > 0) {
+			// 转换后端数据格式为前端格式，并反转顺序（后端返回降序，前端需要升序显示）
+			messages.value = response.data.reverse().map((item, index) => {
+				const messageType = item.messageType === 'user' ? 'user' : 'bot'
+				let content = item.content || item.message
+				
+				// 如果是AI消息，需要解析Markdown格式
+				if (messageType === 'bot' && content) {
+					content = md.render(content)
+				}
+				
+				return {
+					id: item.id || Date.now() + index,
+					type: messageType,
+					content: content,
+					timestamp: new Date(item.createdTime || item.createdAt || item.timestamp || Date.now()),
+					avatar: messageType === 'user' ? '/static/images/user-avatar.jpg' : '/static/images/bot-avatar.jpg'
+				}
+			})
+			
+			console.log('成功加载聊天记录:', messages.value.length, '条')
+		} else {
+			// 如果没有历史记录，显示空消息列表
+			messages.value = []
+			console.log('没有历史聊天记录，显示空消息列表')
+		}
+		
+		// 滚动到底部
+		nextTick(() => {
+			scrollToBottom()
+		})
+		
+	} catch (error) {
+		console.error('加载聊天记录失败:', error)
+		
+		// 如果加载失败，显示空消息列表
+		messages.value = []
+	}
+}
+
+// 新增功能按钮处理方法
+const handleDeepThinking = () => {
+	uni.showToast({
+		title: '深度思考功能开发中',
+		icon: 'none'
+	})
+}
+
+const handleAIEdit = () => {
+	uni.showToast({
+		title: 'AI修图功能开发中',
+		icon: 'none'
+	})
+}
+
+const handleTranslate = () => {
+	uni.showToast({
+		title: '翻译功能开发中',
+		icon: 'none'
+	})
+}
+
+const handleAnalyze = () => {
+	uni.showToast({
+		title: '分析研究功能开发中',
+		icon: 'none'
+	})
+}
+
+const toggleInputMode = () => {
+	// 切换输入模式
+	inputMode.value = inputMode.value === 'keyboard' ? 'voice' : 'keyboard'
+	
+	// 如果切换到键盘模式，清空输入文本并自动聚焦
+	if (inputMode.value === 'keyboard') {
+		inputText.value = ''
+		// 延迟聚焦，确保DOM更新完成
+		nextTick(() => {
+			inputFocus.value = true
+		})
+	} else {
+		// 切换到录音模式时，取消聚焦
+		inputFocus.value = false
+	}
+}
+
+// 输入框聚焦事件
+const onInputFocus = () => {
+	inputFocus.value = true
+	console.log('输入框已聚焦，键盘弹出')
+}
+
+// 输入框失焦事件
+const onInputBlur = () => {
+	inputFocus.value = false
+	console.log('输入框失焦，键盘收起')
+}
+
+// 手动聚焦输入框
+const focusInput = () => {
+	if (inputMode.value === 'keyboard') {
+		inputFocus.value = true
+		console.log('手动触发键盘弹出')
+	}
+}
+
+const startVoiceInput = () => {
+	isRecording.value = true
+	// 开始录音逻辑
+	console.log('开始录音')
+}
+
+const endVoiceInput = async () => {
+	if (isRecording.value) {
+		isRecording.value = false
+		// 结束录音并处理结果
+		console.log('结束录音')
+		
+		try {
+			// 这里应该调用语音识别接口
+			// 暂时使用模拟结果
+			const voiceText = await performVoiceRecognition()
+			inputText.value = voiceText
+			sendMessage()
+		} catch (error) {
+			console.error('语音识别失败:', error)
+			uni.showToast({
+				title: '语音识别失败，请重试',
+				icon: 'none'
+			})
+		}
+	}
+}
+
+// 语音识别功能
+const performVoiceRecognition = async () => {
+	// 这里应该调用后端语音识别接口
+	// 暂时返回模拟结果
+	return new Promise((resolve) => {
+		setTimeout(() => {
+			resolve('我想了解护眼产品')
+		}, 1000)
+	})
+}
+
+const showMoreOptions = () => {
+	uni.showActionSheet({
+		itemList: ['发送位置', '发送文件', '更多功能'],
+		success: (res) => {
+			uni.showToast({
+				title: `选择了：${res.tapIndex + 1}`,
+				icon: 'none'
+			})
+		}
+	})
 }
 </script>
 
 <style scoped>
+/* 全局滚动禁用 */
+page {
+	overflow: hidden;
+	height: 100vh;
+}
+
 .container {
 	height: 100vh;
 	display: flex;
 	flex-direction: column;
 	background-color: #f5f5f5;
+	position: relative;
+	overflow: hidden; /* 防止整体页面滚动 */
+	position: fixed; /* 固定定位，防止页面滚动 */
+	top: 0;
+	left: 0;
+	right: 0;
+	bottom: 0;
 }
 
 /* 对话区域 */
 .chat-container {
 	flex: 1;
 	padding: 20rpx;
+	min-height: 0; /* 确保flex容器能正确计算高度 */
+	overflow: hidden; /* 防止内容溢出 */
+	position: relative;
+	z-index: 1;
 }
 
 .chat-messages {
@@ -329,7 +757,7 @@ const initializeChat = () => {
 
 .message-content {
 	display: flex;
-	align-items: flex-end;
+	align-items: flex-start;
 }
 
 .message-content.user {
@@ -338,6 +766,7 @@ const initializeChat = () => {
 
 .message-content.bot {
 	justify-content: flex-start;
+	align-items: flex-start;
 }
 
 .message-avatar {
@@ -345,14 +774,18 @@ const initializeChat = () => {
 	height: 60rpx;
 	border-radius: 50%;
 	background-color: #e9ecef;
+	flex-shrink: 0;
 }
 
 .message-content.user .message-avatar {
 	margin-left: 20rpx;
+	order: 2;
 }
 
 .message-content.bot .message-avatar {
 	margin-right: 20rpx;
+	order: 1;
+	align-self: flex-start;
 }
 
 .message-bubble {
@@ -360,12 +793,14 @@ const initializeChat = () => {
 	padding: 20rpx 30rpx;
 	border-radius: 30rpx;
 	position: relative;
+	flex: 1;
 }
 
 .message-content.user .message-bubble {
 	background-color: #27ae60;
 	color: white;
 	border-bottom-right-radius: 10rpx;
+	order: 1;
 }
 
 .message-content.bot .message-bubble {
@@ -373,6 +808,8 @@ const initializeChat = () => {
 	color: #333;
 	border-bottom-left-radius: 10rpx;
 	box-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.1);
+	order: 2;
+	align-self: flex-start;
 }
 
 .message-text {
@@ -439,10 +876,19 @@ const initializeChat = () => {
 	padding: 20rpx;
 	background-color: white;
 	border-top: 1rpx solid #eee;
+	flex-shrink: 0;
+	overflow: hidden;
+	min-height: 100rpx; /* 设置最小高度 */
+	max-height: 120rpx; /* 设置最大高度 */
+	position: relative; /* 确保位置固定 */
+	z-index: 10;
 }
 
 .quick-scroll {
 	white-space: nowrap;
+	overflow-x: auto; /* 只允许水平滚动 */
+	overflow-y: hidden; /* 禁止垂直滚动 */
+	-webkit-overflow-scrolling: touch; /* iOS平滑滚动 */
 }
 
 .quick-list {
@@ -455,6 +901,9 @@ const initializeChat = () => {
 	background-color: #f8f9fa;
 	border-radius: 25rpx;
 	flex-shrink: 0;
+	min-height: 60rpx; /* 设置最小高度 */
+	display: flex;
+	align-items: center;
 }
 
 .quick-text {
@@ -462,178 +911,255 @@ const initializeChat = () => {
 	color: #666;
 }
 
+/* 功能按钮区域 */
+.feature-buttons {
+	display: flex;
+	justify-content: space-around;
+	padding: 30rpx 20rpx;
+	background-color: white;
+	border-top: 1rpx solid #eee;
+}
+
+.feature-btn {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 10rpx;
+}
+
+.feature-icon {
+	width: 80rpx;
+	height: 80rpx;
+	border-radius: 20rpx;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	margin-bottom: 10rpx;
+	box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.1);
+}
+
+.feature-icon.deep-thinking {
+	background: linear-gradient(135deg, #20c997, #17a2b8);
+}
+
+.feature-icon.ai-edit {
+	background: linear-gradient(135deg, #6f42c1, #e83e8c);
+}
+
+.feature-icon.translate {
+	background: linear-gradient(135deg, #20c997, #17a2b8);
+}
+
+.feature-icon.analyze {
+	background: linear-gradient(135deg, #007bff, #17a2b8);
+}
+
+.icon-text {
+	font-size: 32rpx;
+	color: white;
+	font-weight: bold;
+}
+
+.feature-text {
+	font-size: 24rpx;
+	color: #333;
+	text-align: center;
+}
+
 /* 输入区域 */
 .input-area {
 	background-color: white;
 	padding: 20rpx;
 	border-top: 1rpx solid #eee;
-}
-
-.input-tools {
-	display: flex;
-	gap: 20rpx;
-	margin-bottom: 20rpx;
-}
-
-.tool-btn {
-	width: 60rpx;
-	height: 60rpx;
-	background-color: #f8f9fa;
-	border-radius: 50%;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-}
-
-.tool-icon {
-	font-size: 28rpx;
+	flex-shrink: 0;
+	overflow: hidden;
+	min-height: 120rpx; /* 设置最小高度 */
+	max-height: 140rpx; /* 设置最大高度 */
+	position: relative; /* 确保位置固定 */
+	z-index: 10;
 }
 
 .input-container {
 	display: flex;
 	align-items: center;
-	gap: 20rpx;
+	justify-content: space-between;
+	padding: 20rpx 30rpx;
+	background-color: #f8f9fa;
+	border-radius: 50rpx;
+	box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.05);
+	min-height: 80rpx; /* 设置最小高度 */
+	overflow: hidden; /* 防止内容溢出 */
 }
 
-.text-input {
+.input-icon {
+	width: 60rpx;
+	height: 60rpx;
+	background-color: #007bff;
+	border-radius: 50%;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	box-shadow: 0 2rpx 6rpx rgba(0, 123, 255, 0.3);
+}
+
+.input-icon .icon-text {
+	font-size: 24rpx;
+	color: white;
+	font-weight: bold;
+}
+
+.keyboard-input {
 	flex: 1;
+	padding: 0 20rpx;
+}
+
+.keyboard-input .text-input {
+	width: 100%;
 	padding: 20rpx 30rpx;
 	background-color: #f8f9fa;
 	border-radius: 50rpx;
 	font-size: 28rpx;
 	border: none;
+	outline: none;
 }
 
-.send-btn {
-	width: 60rpx;
-	height: 60rpx;
-	background-color: #27ae60;
-	border-radius: 50%;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	border: none;
-}
-
-.send-btn:disabled {
-	background-color: #ccc;
-}
-
-.send-icon {
-	font-size: 28rpx;
-	color: white;
-}
-
-/* 语音录制弹窗 */
-.voice-popup {
-	background-color: white;
-	border-radius: 20rpx;
-	padding: 60rpx 40rpx;
-	width: 500rpx;
+.voice-input {
+	flex: 1;
 	text-align: center;
-}
-
-.voice-content {
-	margin-bottom: 40rpx;
-}
-
-.voice-animation {
-	width: 120rpx;
-	height: 120rpx;
-	background-color: #f8f9fa;
-	border-radius: 50%;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	margin: 0 auto 30rpx;
-}
-
-.voice-animation.recording {
-	background-color: #e8f5e8;
-	animation: pulse 1s infinite;
-}
-
-@keyframes pulse {
-	0% {
-		transform: scale(1);
-	}
-	50% {
-		transform: scale(1.1);
-	}
-	100% {
-		transform: scale(1);
-	}
-}
-
-.voice-icon {
-	font-size: 48rpx;
+	padding: 20rpx;
+	background-color: transparent;
 }
 
 .voice-text {
 	font-size: 28rpx;
-	color: #333;
-	margin-bottom: 10rpx;
-	display: block;
+	color: #007bff;
+	font-weight: 500;
 }
 
-.voice-tip {
-	font-size: 22rpx;
-	color: #999;
+/* 录音状态样式 */
+.input-container.recording {
+	background-color: #e3f2fd;
+	border: 2rpx solid #2196f3;
 }
 
-.voice-actions {
+.recording-indicator {
 	display: flex;
-	gap: 20rpx;
+	align-items: center;
+	justify-content: center;
+	gap: 10rpx;
 }
 
-.voice-btn {
-	flex: 1;
-	padding: 20rpx;
-	border-radius: 50rpx;
-	font-size: 26rpx;
-	border: none;
+.recording-dot {
+	width: 12rpx;
+	height: 12rpx;
+	background-color: #f44336;
+	border-radius: 50%;
+	animation: pulse 1s infinite;
 }
 
-.voice-btn.cancel {
-	background-color: #f8f9fa;
-	color: #666;
+.recording-text {
+	font-size: 28rpx;
+	color: #f44336;
+	font-weight: 500;
 }
 
-.voice-btn.confirm {
-	background-color: #27ae60;
-	color: white;
+@keyframes pulse {
+	0% {
+		opacity: 1;
+		transform: scale(1);
+	}
+	50% {
+		opacity: 0.5;
+		transform: scale(1.2);
+	}
+	100% {
+		opacity: 1;
+		transform: scale(1);
+	}
 }
 
-/* 图片选择弹窗 */
-.image-popup {
+/* 流式指示器样式 */
+.streaming-indicator {
+	display: flex;
+	align-items: center;
+	gap: 4rpx;
+	margin-top: 10rpx;
+}
+
+.streaming-dot {
+	width: 8rpx;
+	height: 8rpx;
+	background-color: #999;
+	border-radius: 50%;
+	animation: streaming 1.4s infinite;
+}
+
+.streaming-dot:nth-child(2) {
+	animation-delay: 0.2s;
+}
+
+.streaming-dot:nth-child(3) {
+	animation-delay: 0.4s;
+}
+
+@keyframes streaming {
+	0%, 60%, 100% {
+		opacity: 0.3;
+		transform: scale(0.8);
+	}
+	30% {
+		opacity: 1;
+		transform: scale(1.2);
+	}
+}
+
+
+/* 拍照确认弹窗 */
+.camera-popup {
 	background-color: white;
 	border-radius: 20rpx 20rpx 0 0;
 	padding: 40rpx;
+	text-align: center;
 }
 
-.image-options {
+.camera-content {
+	margin-bottom: 40rpx;
+}
+
+.camera-title {
+	font-size: 32rpx;
+	color: #333;
+	font-weight: bold;
+	margin-bottom: 20rpx;
+	display: block;
+}
+
+.camera-desc {
+	font-size: 26rpx;
+	color: #666;
+	display: block;
+}
+
+.camera-actions {
 	display: flex;
 	gap: 20rpx;
-	margin-bottom: 30rpx;
 }
 
-.image-btn {
+.camera-btn {
 	flex: 1;
-	padding: 24rpx;
-	background-color: #27ae60;
-	color: white;
+	padding: 20rpx;
 	border-radius: 50rpx;
 	font-size: 28rpx;
 	border: none;
 }
 
-.cancel-btn {
-	width: 100%;
-	padding: 24rpx;
+.camera-btn.cancel {
 	background-color: #f8f9fa;
 	color: #666;
-	border-radius: 50rpx;
-	font-size: 28rpx;
-	border: none;
+}
+
+.camera-btn.confirm {
+	background-color: #007bff;
+	color: white;
 }
 </style>

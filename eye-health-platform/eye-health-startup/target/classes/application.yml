@@ -8,6 +8,12 @@ spring:
     active: dev
   application:
     name: eye-health-platform
+  ai:
+    dashscope:
+      api-key: sk-be2b51c0bafa458f8d20a19187be9201 # 阿里云通义千问API密钥
+      chat:
+        options:
+          model: deepseek-v3.2-exp
 mybatis-plus:
   configuration:
     map-underscore-to-camel-case: true

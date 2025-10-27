@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.eyehealth.ai.mapper.AiRecommendationMapper">
+
+    <!-- AI推荐结果映射 -->
+    <resultMap id="BaseResultMap" type="com.eyehealth.ai.entity.AiRecommendation">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="user_id" property="userId" jdbcType="BIGINT"/>
+        <result column="recommendation_type" property="recommendationType" jdbcType="VARCHAR"/>
+        <result column="content" property="content" jdbcType="VARCHAR"/>
+        <result column="goods_id" property="goodsId" jdbcType="BIGINT"/>
+        <result column="goods_name" property="goodsName" jdbcType="VARCHAR"/>
+        <result column="goods_price" property="goodsPrice" jdbcType="DECIMAL"/>
+        <result column="goods_image" property="goodsImage" jdbcType="VARCHAR"/>
+        <result column="reason" property="reason" jdbcType="VARCHAR"/>
+        <result column="score" property="score" jdbcType="INTEGER"/>
+        <result column="is_viewed" property="isViewed" jdbcType="TINYINT"/>
+        <result column="is_adopted" property="isAdopted" jdbcType="TINYINT"/>
+        <result column="created_time" property="createdTime" jdbcType="TIMESTAMP"/>
+        <result column="updated_time" property="updatedTime" jdbcType="TIMESTAMP"/>
+        <result column="deleted" property="deleted" jdbcType="TINYINT"/>
+    </resultMap>
+
+    <!-- 查询用户推荐历史 -->
+    <select id="selectUserRecommendations" resultMap="BaseResultMap">
+        SELECT * FROM ai_recommendation 
+        WHERE user_id = #{userId} 
+        AND deleted = 0
+        <if test="recommendationType != null and recommendationType != ''">
+            AND recommendation_type = #{recommendationType}
+        </if>
+        ORDER BY created_time DESC
+        LIMIT 20
+    </select>
+
+</mapper>

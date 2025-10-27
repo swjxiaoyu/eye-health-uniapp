@@ -291,30 +291,70 @@ export const sendTransaction = async (contract, methodName, ...args) => {
       throw new Error(`合约方法 ${methodName} 不存在`)
     }
     
+    // 验证参数（检查是否有null值）
+    console.log(`准备调用方法 ${methodName}，参数:`, args)
+    args.forEach((arg, index) => {
+      if (arg === null || arg === undefined) {
+        throw new Error(`参数 ${index} 为 ${arg}，不能为null或undefined`)
+      }
+      console.log(`参数 ${index}:`, arg)
+    })
+    
     // 先估算 Gas
     let gasEstimate = null
     try {
+      console.log(`开始估算 Gas for ${methodName}...`)
       gasEstimate = await contract.estimateGas[methodName](...args)
-      console.log(`Gas估算 for ${methodName}:`, gasEstimate.toString())
+      console.log(`Gas估算成功 for ${methodName}:`, gasEstimate.toString())
     } catch (estimateError) {
       console.warn('Gas估算失败，将使用默认 Gas:', estimateError)
     }
     
     // 发送交易
+    console.log(`准备发送交易 ${methodName}...`)
     let tx
+    
+    // 设置最小 Gas 限制（针对storeHealthData等需要存储大量字符串的方法）
+    const minGasLimit = 200000  // 最小200,000 Gas（用于存储字符串数组）
+    const maxGasLimit = 1000000  // 最大1,000,000 Gas上限
+    
     if (gasEstimate) {
-      // 如果估算成功，添加 Gas 限制
+      // 如果估算成功，添加 Gas 限制（至少增加50%的缓冲）
+      const gasWithBuffer = gasEstimate.mul(150).div(100)
+      let finalGas = gasWithBuffer > minGasLimit ? gasWithBuffer : minGasLimit
+      
+      // 如果估算的 Gas 超过上限，使用上限值
+      if (finalGas > maxGasLimit) {
+        finalGas = maxGasLimit
+      }
+      
+      console.log(`使用 Gas 限制: ${finalGas.toString()} (估算: ${gasEstimate.toString()})`)
+      
       tx = await method(...args, {
-        gasLimit: gasEstimate.mul(120).div(100) // 增加20%的缓冲
+        gasLimit: finalGas
       })
     } else {
-      // 如果估算失败，直接发送（使用默认 Gas）
-      tx = await method(...args)
+      // 如果估算失败，使用一个安全的默认 Gas 值
+      console.log(`Gas估算失败，使用默认 Gas 限制: ${minGasLimit}`)
+      
+      tx = await method(...args, {
+        gasLimit: minGasLimit
+      })
     }
     
+    console.log(`交易 ${methodName} 已发送:`, tx.hash)
     return tx
   } catch (error) {
     console.error('发送交易失败:', error)
+    console.error('错误类型:', error.name)
+    console.error('错误消息:', error.message)
+    console.error('错误代码:', error.code)
+    if (error.argument) {
+      console.error('错误参数:', error.argument)
+    }
+    if (error.value !== undefined) {
+      console.error('错误值:', error.value)
+    }
     throw error
   }
 }
@@ -405,15 +445,50 @@ export const grantHealthDataAccess = async (granteeAddress, durationSeconds) => 
 // 撤销数据访问
 export const revokeHealthDataAccess = async (granteeAddress) => {
   try {
+    // 1. 参数验证
+    if (!granteeAddress) {
+      throw new Error('授权地址不能为空')
+    }
+    
+    if (typeof granteeAddress !== 'string') {
+      granteeAddress = String(granteeAddress)
+    }
+    
+    if (!granteeAddress.startsWith('0x') || granteeAddress.length !== 42) {
+      throw new Error('无效的以太坊地址格式')
+    }
+    
+    console.log('撤销授权参数验证通过:', granteeAddress)
+    
+    // 2. 获取合约
+    console.log('正在获取合约实例...')
     const contract = await getContract('EyeHealthData', true)
     
+    if (!contract) {
+      throw new Error('合约实例获取失败')
+    }
+    
+    console.log('合约实例获取成功')
+    
+    // 3. 验证合约方法是否存在
+    if (!contract.revokeAccess) {
+      throw new Error('合约方法 revokeAccess 不存在')
+    }
+    
+    console.log('准备调用 revokeAccess 方法')
+    
+    // 4. 发送交易
     const tx = await sendTransaction(
       contract,
       'revokeAccess',
       granteeAddress
     )
     
+    console.log('交易已发送:', tx.hash)
+    
     const receipt = await waitForTransaction(tx)
+    
+    console.log('交易已确认:', receipt.blockNumber)
     
     return {
       success: true,
@@ -422,6 +497,12 @@ export const revokeHealthDataAccess = async (granteeAddress) => {
     }
   } catch (error) {
     console.error('撤销授权失败:', error)
+    console.error('错误详情:', {
+      message: error.message,
+      code: error.code,
+      argument: error.argument,
+      value: error.value
+    })
     throw error
   }
 }

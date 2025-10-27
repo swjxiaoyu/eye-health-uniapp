@@ -85,25 +85,19 @@
 				"navigationBarTitleText": "AI智能推荐"
 			}
 		},
-		{
-			"path": "pages/product-trace/product-trace",
-			"style": {
-				"navigationBarTitleText": "产品溯源"
-			}
-		},
-		{
-			"path": "pages/product-trace-blockchain/product-trace-blockchain",
-			"style": {
-				"navigationBarTitleText": "区块链溯源"
-			}
-		},
-		{
-			"path": "pages/data-authorization/data-authorization",
-			"style": {
-				"navigationBarTitleText": "数据授权管理"
-			}
-		},
-		{
+	{
+		"path": "pages/product-trace-blockchain/product-trace-blockchain",
+		"style": {
+			"navigationBarTitleText": "区块链溯源"
+		}
+	},
+	{
+		"path": "pages/data-authorization/data-authorization",
+		"style": {
+			"navigationBarTitleText": "数据授权管理"
+		}
+	},
+	{
 			"path": "pages/health-record-blockchain/health-record-blockchain",
 			"style": {
 				"navigationBarTitleText": "眼健康数据管理",

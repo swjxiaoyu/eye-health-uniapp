@@ -29,10 +29,6 @@
 					<view class="function-icon health">📋</view>
 					<text class="function-text">健康档案</text>
 				</view>
-			<view class="function-item" @click="navigateTo('/pages/product-trace/product-trace')">
-				<view class="function-icon trace">🔍</view>
-				<text class="function-text">产品溯源</text>
-			</view>
 			<view class="function-item" @click="navigateToBlockchain">
 				<view class="function-icon blockchain">⛓️</view>
 				<text class="function-text">区块链溯源</text>
@@ -40,10 +36,6 @@
 			<view class="function-item" @click="navigateTo('/pages/data-authorization/data-authorization')">
 				<view class="function-icon authorization">🔐</view>
 				<text class="function-text">数据授权</text>
-			</view>
-			<view class="function-item" @click="navigateTo('/pages/health-record-blockchain/health-record-blockchain')">
-				<view class="function-icon blockchain-data">💾</view>
-				<text class="function-text">区块链数据</text>
 			</view>
 			<view class="function-item" @click="navigateTo('/pages/ai-recommend/ai-recommend')">
 				<view class="function-icon ai">🤖</view>
@@ -172,25 +164,9 @@ const navigateTo = (url) => {
 }
 
 const navigateToBlockchain = () => {
-	uni.showModal({
-		title: '选择溯源方式',
-		content: '请选择溯源方式',
-		showCancel: true,
-		cancelText: '普通溯源',
-		confirmText: '区块链溯源',
-		success: (res) => {
-			if (res.confirm) {
-				// 跳转到区块链溯源页面
-				uni.navigateTo({
-					url: '/pages/product-trace-blockchain/product-trace-blockchain'
-				})
-			} else if (res.cancel) {
-				// 跳转到普通溯源页面
-				uni.navigateTo({
-					url: '/pages/product-trace/product-trace'
-				})
-			}
-		}
+	// 直接跳转到区块链溯源页面
+	uni.navigateTo({
+		url: '/pages/product-trace-blockchain/product-trace-blockchain'
 	})
 }
 
@@ -244,16 +220,14 @@ const checkLoginStatus = async () => {
 			const response = await api.user.getUserInfo()
 			console.log('首页获取用户信息:', response)
 			
-			if (response && response.data) {
-				userInfo.nickname = response.data.nickname || '用户'
-				
-				// 更新本地存储
-				uni.setStorageSync('userInfo', {
-					nickname: response.data.nickname,
-					phone: response.data.phone,
-					email: response.data.email
-				})
-			}
+		if (response && response.data) {
+			userInfo.nickname = response.data.nickname || '用户'
+			
+			// 更新本地存储 - 保存完整的用户信息，包括id
+			const fullUserInfo = response.data
+			uni.setStorageSync('userInfo', fullUserInfo)
+			console.log('首页已保存完整userInfo:', fullUserInfo)
+		}
 		} catch (error) {
 			console.error('首页获取用户信息失败:', error)
 			// 失败时使用本地存储的数据

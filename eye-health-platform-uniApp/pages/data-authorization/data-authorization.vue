@@ -80,7 +80,7 @@
             class="authorized-item"
           >
             <view class="item-header">
-              <text class="item-address">{{ formatAddress(item.address) }}</text>
+              <text class="item-address">{{ item.address ? formatAddress(item.address) : '无效地址' }}</text>
               <view class="item-badges">
                 <text v-if="item.isExpired" class="badge expired">已过期</text>
                 <text v-else class="badge active">有效</text>
@@ -89,11 +89,11 @@
             
             <view class="item-info">
               <text class="info-label">到期时间</text>
-              <text class="info-value">{{ formatTimestamp(item.expiry) }}</text>
+              <text class="info-value">{{ safeFormatTimestamp(item.expiry) }}</text>
             </view>
 
             <view class="item-actions">
-              <button class="revoke-btn" @click="handleRevoke(item.address)">
+              <button class="revoke-btn" @click="handleRevoke(item.address)" :disabled="!item.address">
                 ✗ 撤销授权
               </button>
             </view>
@@ -125,6 +125,7 @@ import {
   checkAccessPermission,
   isWeb3Supported
 } from '../../utils/blockchain'
+import { api } from '../../utils/api.js'
 
 // 状态
 const isConnected = ref(false)
@@ -153,6 +154,44 @@ const shortAddress = computed(() => {
   return formatAddress(currentAddress.value)
 })
 
+// 安全的格式化时间戳
+const safeFormatTimestamp = (timestamp) => {
+  if (!timestamp) {
+    return '未知'
+  }
+  
+  try {
+    // 如果是字符串日期格式（如 "2024-01-01T00:00:00Z"）
+    const date = new Date(timestamp)
+    
+    // 检查日期是否有效
+    if (isNaN(date.getTime())) {
+      return '未知'
+    }
+    
+    // 如果是有效日期，直接格式化
+    if (typeof timestamp === 'string' && timestamp.includes('-')) {
+      return date.toLocaleString('zh-CN', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit'
+      })
+    }
+    
+    // 如果是数字时间戳，先转换
+    const num = Number(timestamp)
+    if (isNaN(num) || num <= 0) {
+      return '未知'
+    }
+    return formatTimestamp(timestamp)
+  } catch (error) {
+    console.error('格式化时间戳失败:', error)
+    return '未知'
+  }
+}
+
 // 连接钱包
 const connectMetaMask = async () => {
   try {
@@ -176,6 +215,9 @@ const connectMetaMask = async () => {
       title: '连接成功',
       icon: 'success'
     })
+    
+    // 连接成功后加载授权列表
+    await loadAuthorizedList()
   } catch (error) {
     console.error('连接失败:', error)
     uni.showToast({
@@ -218,6 +260,37 @@ const handleGrant = async () => {
     return
   }
 
+  // 检查是否连接钱包
+  if (!isConnected.value) {
+    uni.showToast({
+      title: '请先连接钱包',
+      icon: 'none'
+    })
+    return
+  }
+  
+  // 检查是否授权给自己
+  if (authorizeAddress.value.toLowerCase() === currentAddress.value.toLowerCase()) {
+    uni.showToast({
+      title: '不能授权给自己',
+      icon: 'none'
+    })
+    return
+  }
+  
+  // 检查是否已经授权过这个地址
+  const alreadyAuthorized = authorizedList.value.find(item => 
+    item.address.toLowerCase() === authorizeAddress.value.toLowerCase()
+  )
+  
+  if (alreadyAuthorized && !alreadyAuthorized.isExpired) {
+    uni.showToast({
+      title: '该地址已经授权过',
+      icon: 'none'
+    })
+    return
+  }
+
   isLoading.value = true
 
   try {
@@ -227,6 +300,9 @@ const handleGrant = async () => {
       title: '处理中...',
       mask: true
     })
+
+    console.log('开始授权，地址:', authorizeAddress.value.trim())
+    console.log('时长:', durationSeconds)
 
     const result = await grantHealthDataAccess(
       authorizeAddress.value.trim(),
@@ -250,9 +326,46 @@ const handleGrant = async () => {
   } catch (error) {
     uni.hideLoading()
     console.error('授权失败:', error)
+    console.error('错误详情:', {
+      message: error.message,
+      code: error.code,
+      name: error.name,
+      receipt: error.receipt
+    })
+    
+    let errorMsg = '授权失败'
+    if (error.message) {
+      errorMsg = error.message
+      // 处理常见的ethers错误
+      if (error.message.includes('user rejected') || error.message.includes('denied transaction')) {
+        errorMsg = '用户拒绝了交易'
+      } else if (error.message.includes('insufficient funds')) {
+        errorMsg = '账户余额不足，请确保钱包有足够的测试币'
+      } else if (error.message.includes('revert') || error.message.includes('execution reverted')) {
+        errorMsg = '智能合约执行失败，可能是重复授权或参数错误'
+      } else if (error.message.includes('could not coalesce') || error.message.includes('Internal JSON-RPC error')) {
+        errorMsg = '网络错误，请检查 MetaMask 连接或切换网络'
+      } else if (error.message.includes('Invalid address')) {
+        errorMsg = '无效的地址格式'
+      } else if (error.message.includes('out of gas')) {
+        errorMsg = 'Gas 不足，请重试'
+      }
+    }
+    
+    // 如果是 Gas 相关错误，提供更详细的提示
+    if (error.code === 'UNPREDICTABLE_GAS_LIMIT' || error.code === -32000) {
+      errorMsg = 'Gas 估算失败，请确保账户有足够的测试币'
+    }
+    
+    // 如果是交易被回滚的错误
+    if (error.code === 'CALL_EXCEPTION' || error.name === 'ContractTransactionReceiptError') {
+      errorMsg = '交易被回滚，可能该地址已经授权过，请查看已授权列表并先撤销'
+    }
+    
     uni.showToast({
-      title: error.message || '授权失败',
-      icon: 'none'
+      title: errorMsg,
+      icon: 'none',
+      duration: 3000
     })
   } finally {
     isLoading.value = false
@@ -274,6 +387,15 @@ const handleRevoke = (address) => {
 
 // 执行撤销授权
 const revokeAuthorization = async (address) => {
+  // 检查是否连接钱包
+  if (!isConnected.value) {
+    uni.showToast({
+      title: '请先连接钱包',
+      icon: 'none'
+    })
+    return
+  }
+  
   isLoading.value = true
 
   try {
@@ -282,7 +404,33 @@ const revokeAuthorization = async (address) => {
       mask: true
     })
 
-    await revokeHealthDataAccess(address)
+    console.log('开始撤销授权，地址:', address)
+
+    // 1. 先在区块链上撤销授权
+    const result = await revokeHealthDataAccess(address)
+    
+    console.log('区块链撤销成功，交易哈希:', result.transactionHash)
+    
+    // 2. 更新后端数据库（标记为已撤销）
+    if (result && result.transactionHash) {
+      // 找到对应的授权记录
+      const authorization = authorizedList.value.find(item => item.address === address)
+      
+      if (authorization && authorization.transactionHash) {
+        console.log('更新数据库授权记录...')
+        
+        try {
+          await api.health.revokeBlockchainAuthorization({
+            authorizedAddress: address,
+            transactionHash: result.transactionHash
+          })
+          console.log('数据库更新成功')
+        } catch (dbError) {
+          console.error('数据库更新失败:', dbError)
+          // 数据库更新失败不影响成功消息
+        }
+      }
+    }
 
     uni.hideLoading()
 
@@ -297,9 +445,35 @@ const revokeAuthorization = async (address) => {
   } catch (error) {
     uni.hideLoading()
     console.error('撤销失败:', error)
+    
+    let errorMsg = '撤销失败'
+    if (error.message) {
+      errorMsg = error.message
+      // 处理常见的ethers错误
+      if (error.message.includes('user rejected') || error.message.includes('denied transaction')) {
+        errorMsg = '用户拒绝了交易'
+      } else if (error.message.includes('insufficient funds')) {
+        errorMsg = '账户余额不足，请确保钱包有足够的测试币'
+      } else if (error.message.includes('revert') || error.message.includes('execution reverted')) {
+        errorMsg = '智能合约执行失败，可能是重复授权或参数错误'
+      } else if (error.message.includes('could not coalesce') || error.message.includes('Internal JSON-RPC error')) {
+        errorMsg = '网络错误，请检查 MetaMask 连接或切换网络'
+      } else if (error.message.includes('Invalid address')) {
+        errorMsg = '无效的地址格式'
+      } else if (error.message.includes('out of gas')) {
+        errorMsg = 'Gas 不足，请重试'
+      }
+    }
+    
+    // 如果是 Gas 相关错误，提供更详细的提示
+    if (error.code === 'UNPREDICTABLE_GAS_LIMIT' || error.code === -32000) {
+      errorMsg = 'Gas 估算失败，请确保账户有足够的测试币'
+    }
+    
     uni.showToast({
-      title: error.message || '撤销失败',
-      icon: 'none'
+      title: errorMsg,
+      icon: 'none',
+      duration: 3000
     })
   } finally {
     isLoading.value = false
@@ -308,9 +482,66 @@ const revokeAuthorization = async (address) => {
 
 // 加载授权列表
 const loadAuthorizedList = async () => {
-  // TODO: 从区块链获取授权列表
-  // 这里暂时使用示例数据
-  authorizedList.value = []
+  try {
+    console.log('开始加载授权列表...')
+    
+    // 调用后端API获取授权列表
+    const response = await api.health.getBlockchainAuthorizations()
+    
+    console.log('获取授权列表响应:', response)
+    console.log('响应数据结构:', JSON.stringify(response, null, 2))
+    
+    if (response && response.data) {
+      const data = response.data
+      
+      // 处理不同的数据结构
+      const list = Array.isArray(data) ? data : []
+      
+      // 确保每个元素都有必要的字段
+      authorizedList.value = list.map(item => {
+        console.log('处理授权项:', item)
+        
+        // 处理字段名映射（后端返回 authorizedAddress 而不是 address）
+        const address = item.address || item.authorizedAddress || item.granteeAddress || ''
+        const expiryTime = item.expireTime || item.expiryTime || item.expiry || ''
+        
+        console.log('原始过期时间:', expiryTime)
+        
+        // 判断是否过期
+        let isExpired = false
+        if (expiryTime) {
+          try {
+            const expiryDate = new Date(expiryTime)
+            const now = new Date()
+            isExpired = expiryDate < now
+            console.log('过期时间解析:', expiryDate, '当前时间:', now, '是否过期:', isExpired)
+          } catch (e) {
+            console.error('解析过期时间失败:', e)
+          }
+        }
+        
+        return {
+          address: address,
+          expiry: expiryTime,  // 保留原始字符串
+          isExpired: isExpired,
+          grantor: item.grantor || item.ownerWalletAddress || '',
+          timestamp: item.timestamp || item.createdTime || Date.now(),
+          transactionHash: item.transactionHash || '',
+          status: item.status
+        }
+      })
+      
+      console.log('授权列表处理完成, 数量:', authorizedList.value.length)
+      console.log('授权列表内容:', authorizedList.value)
+    } else {
+      console.warn('获取授权列表失败，返回空数组')
+      authorizedList.value = []
+    }
+  } catch (error) {
+    console.error('加载授权列表失败:', error)
+    console.error('错误详情:', error.message)
+    authorizedList.value = []
+  }
 }
 
 // 返回
@@ -319,7 +550,7 @@ const goBack = () => {
 }
 
 // 页面加载
-onMounted(() => {
+onMounted(async () => {
   console.log('数据授权管理页面已加载')
   
   // 检查本地存储是否已经有钱包地址
@@ -339,6 +570,9 @@ onMounted(() => {
       icon: 'success',
       duration: 1500
     })
+    
+    // 加载授权列表
+    await loadAuthorizedList()
   } else {
     // 没有保存的钱包地址，需要连接钱包
     console.log('未检测到钱包地址，需要连接钱包')
@@ -349,7 +583,7 @@ onMounted(() => {
 <style scoped>
 .container {
   min-height: 100vh;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #27ae60 0%, #1e8449 100%);
 }
 
 .header {
@@ -496,7 +730,7 @@ onMounted(() => {
 
 .grant-btn {
   width: 100%;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #27ae60 0%, #1e8449 100%);
   color: white;
   border: none;
   padding: 25rpx;
