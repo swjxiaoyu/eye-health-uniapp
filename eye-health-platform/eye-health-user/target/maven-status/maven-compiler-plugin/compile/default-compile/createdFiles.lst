@@ -1,0 +1,13 @@
+com\eyehealth\user\mapper\UserAddressMapper.class
+com\eyehealth\user\entity\UserAddress.class
+com\eyehealth\user\vo\UserVO.class
+com\eyehealth\user\controller\UserAddressController.class
+com\eyehealth\user\entity\User.class
+com\eyehealth\user\dto\UserLoginDTO.class
+com\eyehealth\user\dto\UserRegisterDTO.class
+com\eyehealth\user\service\impl\UserServiceImpl.class
+com\eyehealth\user\controller\UserController.class
+com\eyehealth\user\service\impl\UserAddressServiceImpl.class
+com\eyehealth\user\service\UserService.class
+com\eyehealth\user\mapper\UserMapper.class
+com\eyehealth\user\service\UserAddressService.class

@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.eyehealth.goods.mapper.UserFavoriteMapper">
+
+    <!-- 用户收藏结果映射 -->
+    <resultMap id="BaseResultMap" type="com.eyehealth.goods.entity.UserFavorite">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="user_id" property="userId" jdbcType="BIGINT"/>
+        <result column="goods_id" property="goodsId" jdbcType="BIGINT"/>
+        <result column="type" property="type" jdbcType="INTEGER"/>
+        <result column="created_time" property="createdTime" jdbcType="TIMESTAMP"/>
+        <result column="updated_time" property="updatedTime" jdbcType="TIMESTAMP"/>
+        <result column="deleted" property="deleted" jdbcType="INTEGER"/>
+    </resultMap>
+
+    <!-- 插入收藏记录 -->
+    <insert id="insert" parameterType="com.eyehealth.goods.entity.UserFavorite" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO user_favorites (
+            user_id, goods_id, type, created_time, updated_time, deleted
+        ) VALUES (
+            #{userId}, #{goodsId}, #{type}, #{createdTime}, #{updatedTime}, 0
+        )
+    </insert>
+
+    <!-- 根据用户ID和商品ID查询收藏记录 -->
+    <select id="selectByUserIdAndGoodsId" resultMap="BaseResultMap">
+        SELECT * FROM user_favorites 
+        WHERE user_id = #{userId} AND goods_id = #{goodsId} AND deleted = 0
+    </select>
+
+    <!-- 根据用户ID查询收藏列表 -->
+    <select id="selectByUserId" resultMap="BaseResultMap">
+        SELECT * FROM user_favorites 
+        WHERE user_id = #{userId} AND deleted = 0
+        <if test="type != null">
+            AND type = #{type}
+        </if>
+        ORDER BY created_time DESC
+    </select>
+
+    <!-- 根据ID删除收藏记录 -->
+    <update id="deleteById">
+        UPDATE user_favorites SET deleted = 1, updated_time = NOW() WHERE id = #{id}
+    </update>
+
+    <!-- 根据用户ID和商品ID删除收藏记录 -->
+    <update id="deleteByUserIdAndGoodsId">
+        UPDATE user_favorites SET deleted = 1, updated_time = NOW() 
+        WHERE user_id = #{userId} AND goods_id = #{goodsId}
+    </update>
+
+    <!-- 统计用户收藏数量 -->
+    <select id="countByUserId" resultType="int">
+        SELECT COUNT(*) FROM user_favorites 
+        WHERE user_id = #{userId} AND deleted = 0
+        <if test="type != null">
+            AND type = #{type}
+        </if>
+    </select>
+
+</mapper>

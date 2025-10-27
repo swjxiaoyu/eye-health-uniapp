@@ -1,0 +1,15 @@
+com\eyehealth\goods\entity\UserFavorite.class
+com\eyehealth\goods\service\impl\GoodsServiceImpl.class
+com\eyehealth\goods\vo\GoodsVO.class
+com\eyehealth\goods\entity\GoodsCategory.class
+com\eyehealth\goods\mapper\GoodsCategoryMapper.class
+com\eyehealth\goods\controller\GoodsCategoryController.class
+com\eyehealth\goods\service\GoodsCategoryService.class
+com\eyehealth\goods\service\GoodsService.class
+com\eyehealth\goods\entity\Goods.class
+com\eyehealth\goods\vo\GoodsCategoryVO.class
+com\eyehealth\goods\service\impl\GoodsCategoryServiceImpl.class
+com\eyehealth\goods\mapper\GoodsMapper.class
+com\eyehealth\goods\mapper\UserFavoriteMapper.class
+com\eyehealth\goods\dto\GoodsQueryDTO.class
+com\eyehealth\goods\controller\GoodsController.class

@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.eyehealth.order.mapper.OrderMapper">
+
+    <!-- 订单结果映射 -->
+    <resultMap id="BaseResultMap" type="com.eyehealth.order.entity.Order">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="order_no" property="orderNo" jdbcType="VARCHAR"/>
+        <result column="user_id" property="userId" jdbcType="BIGINT"/>
+        <result column="total_amount" property="totalAmount" jdbcType="DECIMAL"/>
+        <result column="discount_amount" property="discountAmount" jdbcType="DECIMAL"/>
+        <result column="pay_amount" property="payAmount" jdbcType="DECIMAL"/>
+        <result column="status" property="status" jdbcType="INTEGER"/>
+        <result column="pay_time" property="payTime" jdbcType="TIMESTAMP"/>
+        <result column="ship_time" property="shipTime" jdbcType="TIMESTAMP"/>
+        <result column="complete_time" property="completeTime" jdbcType="TIMESTAMP"/>
+        <result column="cancel_time" property="cancelTime" jdbcType="TIMESTAMP"/>
+        <result column="cancel_reason" property="cancelReason" jdbcType="VARCHAR"/>
+        <result column="remark" property="remark" jdbcType="VARCHAR"/>
+        <result column="created_time" property="createdTime" jdbcType="TIMESTAMP"/>
+        <result column="updated_time" property="updatedTime" jdbcType="TIMESTAMP"/>
+        <result column="deleted" property="deleted" jdbcType="INTEGER"/>
+    </resultMap>
+
+    <!-- 插入订单 -->
+    <insert id="insert" parameterType="com.eyehealth.order.entity.Order" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO order_info (
+            order_no, user_id, total_amount, discount_amount, pay_amount, 
+            status, pay_time, ship_time, complete_time, cancel_time, 
+            cancel_reason, remark, created_time, updated_time, deleted
+        ) VALUES (
+            #{orderNo}, #{userId}, #{totalAmount}, #{discountAmount}, #{payAmount},
+            #{status}, #{payTime}, #{shipTime}, #{completeTime}, #{cancelTime},
+            #{cancelReason}, #{remark}, #{createdTime}, #{updatedTime}, 0
+        )
+    </insert>
+
+    <!-- 根据ID查询订单 -->
+    <select id="selectById" parameterType="java.lang.Long" resultMap="BaseResultMap">
+        SELECT * FROM order_info 
+        WHERE id = #{id} AND deleted = 0
+    </select>
+
+    <!-- 根据ID更新订单 -->
+    <update id="updateById" parameterType="com.eyehealth.order.entity.Order">
+        UPDATE order_info SET
+            status = #{status},
+            pay_time = #{payTime},
+            ship_time = #{shipTime},
+            complete_time = #{completeTime},
+            cancel_time = #{cancelTime},
+            cancel_reason = #{cancelReason},
+            updated_time = #{updatedTime}
+        WHERE id = #{id} AND deleted = 0
+    </update>
+
+    <!-- 根据用户ID查询订单列表 -->
+    <select id="selectByUserId" resultMap="BaseResultMap">
+        SELECT * FROM order_info 
+        WHERE user_id = #{userId} AND deleted = 0
+        <if test="status != null">
+            AND status = #{status}
+        </if>
+        ORDER BY created_time DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <!-- 根据订单号查询订单 -->
+    <select id="selectByOrderNo" resultMap="BaseResultMap">
+        SELECT * FROM order_info 
+        WHERE order_no = #{orderNo} AND deleted = 0
+    </select>
+
+</mapper>
