@@ -104,6 +104,13 @@
 			}
 		},
 		{
+			"path": "pages/health-record-blockchain/health-record-blockchain",
+			"style": {
+				"navigationBarTitleText": "眼健康数据管理",
+				"navigationStyle": "custom"
+			}
+		},
+		{
 			"path": "pages/multimodal-chat/multimodal-chat",
 			"style": {
 				"navigationBarTitleText": "AI对话"

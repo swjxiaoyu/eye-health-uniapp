@@ -203,6 +203,12 @@ const deleteAccount = () => {
 					uni.removeStorageSync('userInfo')
 					uni.removeStorageSync('token')
 					
+					// 清除钱包相关数据
+					uni.removeStorageSync('walletAddress')
+					uni.removeStorageSync('loginType')
+					
+					console.log('✅ 已清除所有账户数据和钱包数据')
+					
 					uni.showToast({
 						title: '账户注销成功',
 						icon: 'success'

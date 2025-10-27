@@ -41,6 +41,10 @@
 				<view class="function-icon authorization">🔐</view>
 				<text class="function-text">数据授权</text>
 			</view>
+			<view class="function-item" @click="navigateTo('/pages/health-record-blockchain/health-record-blockchain')">
+				<view class="function-icon blockchain-data">💾</view>
+				<text class="function-text">区块链数据</text>
+			</view>
 			<view class="function-item" @click="navigateTo('/pages/ai-recommend/ai-recommend')">
 				<view class="function-icon ai">🤖</view>
 				<text class="function-text">AI推荐</text>

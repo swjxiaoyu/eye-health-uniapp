@@ -65,6 +65,11 @@
 						<text class="menu-text">健康档案</text>
 						<text class="menu-arrow">></text>
 					</view>
+					<view class="menu-item" @click="navigateTo('/pages/health-record-blockchain/health-record-blockchain')">
+						<view class="menu-icon blockchain">⛓️</view>
+						<text class="menu-text">眼健康区块链数据</text>
+						<text class="menu-arrow">></text>
+					</view>
 					<view class="menu-item" @click="navigateToVisionTest">
 						<view class="menu-icon vision">👁️</view>
 						<text class="menu-text">视力检测记录</text>
@@ -224,6 +229,12 @@ const logout = () => {
 				// 清除登录信息
 				uni.removeStorageSync('token')
 				uni.removeStorageSync('userInfo')
+				
+				// 清除钱包相关数据
+				uni.removeStorageSync('walletAddress')
+				uni.removeStorageSync('loginType')
+				
+				console.log('✅ 已清除所有登录数据和钱包数据')
 				
 				uni.showToast({
 					title: '已退出登录',

@@ -320,9 +320,28 @@ const goBack = () => {
 
 // 页面加载
 onMounted(() => {
-  // 检查是否已连接钱包
-  if (isWeb3Supported()) {
-    // 可以在这里尝试自动连接
+  console.log('数据授权管理页面已加载')
+  
+  // 检查本地存储是否已经有钱包地址
+  const savedWalletAddress = uni.getStorageSync('walletAddress')
+  const loginType = uni.getStorageSync('loginType')
+  
+  if (savedWalletAddress && loginType) {
+    // 用户已通过钱包登录，直接使用保存的钱包地址
+    console.log('检测到已保存的钱包地址:', savedWalletAddress)
+    console.log('登录类型:', loginType)
+    
+    currentAddress.value = savedWalletAddress
+    isConnected.value = true
+    
+    uni.showToast({
+      title: '使用已登录钱包',
+      icon: 'success',
+      duration: 1500
+    })
+  } else {
+    // 没有保存的钱包地址，需要连接钱包
+    console.log('未检测到钱包地址，需要连接钱包')
   }
 })
 </script>

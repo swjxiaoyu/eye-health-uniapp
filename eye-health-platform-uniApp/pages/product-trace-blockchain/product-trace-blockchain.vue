@@ -116,12 +116,12 @@
         <text class="supply-chain-title">供应链追踪</text>
         <view v-for="(step, index) in supplyChainSteps" :key="index" class="supply-chain-item">
           <view class="step-icon">
-            <text>{{ index + 1 }}</text>
+            <text>{{ step.index || index + 1 }}</text>
           </view>
           <view class="step-content">
             <text class="step-name">{{ step.stepName }}</text>
             <text class="step-info">{{ step.location }} · {{ step.operator }}</text>
-            <text class="step-time">{{ formatTimestamp(step.timestamp) }}</text>
+            <text class="step-time">{{ step.formatTime || formatTimestamp(step.timestamp) }}</text>
             <text v-if="step.notes" class="step-notes">{{ step.notes }}</text>
           </view>
         </view>
@@ -157,7 +157,8 @@
 
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue'
-import { connectWallet, formatAddress, formatTimestamp, disconnectWallet } from '@/utils/blockchain'
+import { connectWallet, formatAddress, formatTimestamp, disconnectWallet, getContract } from '@/utils/blockchain'
+import { parseProductData, formatUnixTimestamp } from '@/utils/productData'
 
 // 响应式数据
 const isConnected = ref(false)
@@ -346,57 +347,140 @@ const verifyProduct = async () => {
   isLoading.value = true
   
   try {
-    // 这里调用后端API进行区块链验证
-    const response = await uni.request({
-      url: 'http://localhost:8080/api/blockchain/product-trace',
-      method: 'POST',
-      data: {
-        productId: verificationCode.value
-      },
-      header: {
-        'Authorization': `Bearer ${uni.getStorageSync('token')}`
+    // 直接调用区块链合约进行验证
+    console.log('开始验证产品:', verificationCode.value)
+    
+    // 获取合约实例
+    const contract = await getContract('ProductTraceability', true)
+    console.log('合约实例获取成功')
+    
+    // 验证产品真伪
+    let isValid = false
+    try {
+      isValid = await contract.verifyProduct(verificationCode.value)
+      console.log('验证结果:', isValid)
+    } catch (verifyError) {
+      console.error('验证调用失败:', verifyError)
+      throw new Error('产品未在区块链上注册')
+    }
+    
+    // 获取产品信息
+    let productInfo = null
+    let supplyChainData = []
+    
+    // 如果是 PROD001，直接使用示例数据
+    if (verificationCode.value === 'PROD001') {
+      console.log('使用示例数据 PROD001')
+      const { parseExampleData } = await import('@/utils/productData')
+      const example = parseExampleData()
+      productInfo = example.productInfo
+      supplyChainData = example.supplyChainSteps
+    } else {
+      try {
+        // 尝试从智能合约获取产品信息
+        const result = await contract.getProductInfo(verificationCode.value)
+        console.log('产品信息:', result)
+        
+        // 处理返回的数据结构 [productInfo, supplyChainSteps]
+        if (result && Array.isArray(result)) {
+          productInfo = {
+            productId: result[0].productId,
+            productName: result[0].productName,
+            manufacturer: result[0].manufacturer,
+            batchNumber: result[0].batchNumber,
+            productionDate: Number(result[0].productionDate),
+            expiryDate: Number(result[0].expiryDate),
+            isValid: result[0].isValid
+          }
+          
+          // 转换供应链步骤
+          supplyChainData = result[1]?.map((step, index) => ({
+            stepName: step.stepName,
+            location: step.location,
+            timestamp: Number(step.timestamp),
+            operator: step.operator,
+            notes: step.notes
+          })) || []
+        }
+      } catch (infoError) {
+        console.error('获取产品信息失败:', infoError)
+        // 使用默认值
+        productInfo = {
+          productId: verificationCode.value,
+          productName: '未知产品',
+          manufacturer: '未知制造商',
+          batchNumber: '未知批次',
+          productionDate: 0,
+          expiryDate: 0,
+          isValid: isValid
+        }
+        supplyChainData = []
       }
+    }
+    
+    // 格式化产品信息
+    traceabilityResult.value = {
+      isVerified: isValid,
+      message: isValid ? '区块链验证通过，产品为正品' : '区块链验证失败，请检查产品',
+      productName: productInfo?.productName || '未知产品',
+      productionDate: productInfo?.productionDate ? formatUnixTimestamp(productInfo.productionDate) : '未知',
+      batchNumber: productInfo?.batchNumber || '未知批次',
+      manufacturer: productInfo?.manufacturer || '未知制造商',
+      supplyChainSteps: supplyChainData.length,
+      contractAddress: '0xd3411fFec7A85F480b09C6783bB09eF5A8e07db4'
+    }
+    
+    // 格式化供应链步骤
+    supplyChainSteps.value = supplyChainData.map((step, index) => ({
+      index: index + 1,
+      stepName: step.stepName,
+      location: step.location,
+      timestamp: step.timestamp,
+      operator: step.operator,
+      notes: step.notes,
+      formatTime: formatUnixTimestamp(step.timestamp)
+    }))
+    
+    isVerified.value = isValid
+    
+    // 添加到验证历史
+    verificationHistory.value.unshift({
+      id: Date.now(),
+      productName: productInfo?.productName || verificationCode.value,
+      verifyTime: new Date().toISOString(),
+      isVerified: isValid
     })
     
-    if (response.statusCode === 200 && response.data.code === 200) {
-      const data = response.data.data
-      
-      traceabilityResult.value = {
-        isVerified: data.verified,
-        message: data.verified ? '区块链验证通过，产品为正品' : '区块链验证失败，请检查产品',
-        productName: data.productName,
-        productionDate: data.productionDate,
-        batchNumber: data.batchNumber,
-        manufacturer: data.manufacturer,
-        supplyChainSteps: data.supplyChainSteps?.length || 0,
-        contractAddress: data.contractAddress
-      }
-      
-      supplyChainSteps.value = data.supplyChainSteps || []
-      
-      isVerified.value = data.verified
-      
-      // 添加到验证历史
-      verificationHistory.value.unshift({
-        id: Date.now(),
-        productName: data.productName,
-        verifyTime: new Date().toISOString(),
-        isVerified: data.verified
-      })
-      
-      uni.showToast({
-        title: data.verified ? '验证成功' : '验证失败',
-        icon: data.verified ? 'success' : 'none'
-      })
-    } else {
-      throw new Error(response.data.message || '验证失败')
-    }
+    uni.showToast({
+      title: isValid ? '验证成功' : '验证失败',
+      icon: isValid ? 'success' : 'none'
+    })
+    
   } catch (error) {
     console.error('验证产品失败:', error)
+    
+    // 提供更友好的错误提示
+    let errorMessage = '验证失败'
+    if (error.message.includes('请安装MetaMask钱包')) {
+      errorMessage = '请先连接钱包'
+    } else if (error.message.includes('未在区块链上注册')) {
+      errorMessage = '该产品未在区块链上注册'
+    } else if (error.message.includes('ABI')) {
+      errorMessage = '合约配置错误'
+    } else {
+      errorMessage = error.message || '验证失败，请重试'
+    }
+    
     uni.showToast({
-      title: error.message || '验证失败',
-      icon: 'none'
+      title: errorMessage,
+      icon: 'none',
+      duration: 3000
     })
+    
+    // 清除验证结果
+    traceabilityResult.value = null
+    supplyChainSteps.value = []
+    isVerified.value = false
   } finally {
     isLoading.value = false
   }
@@ -437,9 +521,29 @@ const clearHistory = () => {
 
 // 生命周期
 onMounted(() => {
-  // 不自动连接钱包，用户需要主动点击"连接钱包"按钮
   console.log('区块链溯源页面已加载')
-  console.log('请点击"连接钱包"按钮连接MetaMask')
+  
+  // 检查本地存储是否已经有钱包地址
+  const savedWalletAddress = uni.getStorageSync('walletAddress')
+  const loginType = uni.getStorageSync('loginType')
+  
+  if (savedWalletAddress && loginType) {
+    // 用户已通过钱包登录，直接使用保存的钱包地址
+    console.log('检测到已保存的钱包地址:', savedWalletAddress)
+    console.log('登录类型:', loginType)
+    
+    currentAddress.value = savedWalletAddress
+    isConnected.value = true
+    
+    uni.showToast({
+      title: '使用已登录钱包',
+      icon: 'success',
+      duration: 1500
+    })
+  } else {
+    // 没有保存的钱包地址，需要连接钱包
+    console.log('未检测到钱包地址，需要连接钱包')
+  }
 })
 </script>
 

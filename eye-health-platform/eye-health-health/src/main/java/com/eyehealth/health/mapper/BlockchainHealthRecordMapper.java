@@ -1,0 +1,50 @@
+package com.eyehealth.health.mapper;
+
+import com.eyehealth.health.entity.BlockchainHealthRecord;
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+
+import java.util.List;
+
+/**
+ * 区块链健康记录Mapper接口
+ */
+@Mapper
+public interface BlockchainHealthRecordMapper {
+    
+    /**
+     * 插入区块链健康记录
+     */
+    int insert(BlockchainHealthRecord record);
+    
+    /**
+     * 根据ID查询记录
+     */
+    BlockchainHealthRecord selectById(@Param("id") Long id);
+    
+    /**
+     * 根据用户ID查询记录列表
+     */
+    List<BlockchainHealthRecord> selectByUserId(@Param("userId") Long userId);
+    
+    /**
+     * 根据钱包地址查询记录列表
+     */
+    List<BlockchainHealthRecord> selectByWalletAddress(@Param("walletAddress") String walletAddress);
+    
+    /**
+     * 根据交易哈希查询记录
+     */
+    BlockchainHealthRecord selectByTransactionHash(@Param("transactionHash") String transactionHash);
+    
+    /**
+     * 根据ID更新记录
+     */
+    int updateById(BlockchainHealthRecord record);
+    
+    /**
+     * 根据ID删除记录（软删除）
+     */
+    int deleteById(@Param("id") Long id);
+}
+

@@ -3,11 +3,49 @@
  * 用于与智能合约交互
  */
 
+// 动态导入合约 ABI
+let EyeHealthDataABI = null
+let ProductTraceabilityABI = null
+let AutoRefundABI = null
+
 // 合约地址配置（Polygon Amoy测试网）
 const CONTRACT_ADDRESSES = {
   EyeHealthData: '0x8175B8900bf906DC8499dc7c5c504C3ef4c2c9C4',
   ProductTraceability: '0xd3411fFec7A85F480b09C6783bB09eF5A8e07db4',
   AutoRefund: '0x6cC4cA7C4902A8e5afeF4da6Fc4eA3De598A70c0'
+}
+
+// 获取合约 ABI（延迟加载）
+const getContractABI = async (contractName) => {
+  try {
+    if (contractName === 'EyeHealthData' && !EyeHealthDataABI) {
+      const module = await import('./contracts/EyeHealthData.json')
+      EyeHealthDataABI = module.default?.abi || module.default
+      return EyeHealthDataABI
+    }
+    
+    if (contractName === 'ProductTraceability' && !ProductTraceabilityABI) {
+      const module = await import('./contracts/ProductTraceability.json')
+      ProductTraceabilityABI = module.default?.abi || module.default
+      return ProductTraceabilityABI
+    }
+    
+    if (contractName === 'AutoRefund' && !AutoRefundABI) {
+      const module = await import('./contracts/AutoRefund.json')
+      AutoRefundABI = module.default?.abi || module.default
+      return AutoRefundABI
+    }
+    
+    // 返回已加载的 ABI
+    if (contractName === 'EyeHealthData') return EyeHealthDataABI
+    if (contractName === 'ProductTraceability') return ProductTraceabilityABI
+    if (contractName === 'AutoRefund') return AutoRefundABI
+    
+    return null
+  } catch (error) {
+    console.error(`加载 ${contractName} ABI 失败:`, error)
+    throw new Error(`无法加载合约 ${contractName} 的 ABI`)
+  }
 }
 
 // 网络配置
@@ -188,54 +226,92 @@ export const getTransactionUrl = (txHash) => {
 }
 
 // 获取Provider
-const getProvider = () => {
+const getProvider = async () => {
   if (!isWeb3Supported()) {
     throw new Error('请安装MetaMask钱包')
   }
   
-  const { ethers } = require('ethers')
+  const { ethers } = await import('ethers')
   return new ethers.BrowserProvider(window.ethereum)
 }
 
 // 获取Signer
 export const getSigner = async () => {
-  const provider = getProvider()
+  const provider = await getProvider()
   return await provider.getSigner()
 }
 
 // 获取合约实例
 export const getContract = async (contractName, needSigner = false) => {
-  const { ethers } = require('ethers')
+  const { ethers } = await import('ethers')
   
-  // 根据环境加载ABI
-  let contractABI
-  
-  // 这里应该动态加载ABI，为了简化先返回null
-  // 实际使用时需要从 eye-health-blockchain/blockchain/artifacts 加载ABI
-  console.warn(`需要加载 ${contractName} 合约的ABI`)
-  
-  const address = CONTRACT_ADDRESSES[contractName]
-  if (!address) {
-    throw new Error(`未找到合约 ${contractName} 的地址`)
+  try {
+    // 加载合约 ABI
+    const contractABI = await getContractABI(contractName)
+    
+    if (!contractABI) {
+      throw new Error(`无法加载合约 ${contractName} 的 ABI`)
+    }
+    
+    console.log(`✅ 成功加载合约 ${contractName} 的 ABI`)
+    
+    const address = CONTRACT_ADDRESSES[contractName]
+    if (!address) {
+      throw new Error(`未找到合约 ${contractName} 的地址`)
+    }
+    
+    let contract
+    
+    if (needSigner) {
+      const signer = await getSigner()
+      contract = new ethers.Contract(address, contractABI, signer)
+    } else {
+      const provider = await getProvider()
+      contract = new ethers.Contract(address, contractABI, provider)
+    }
+    
+    return contract
+  } catch (error) {
+    console.error(`获取合约 ${contractName} 失败:`, error)
+    throw error
   }
-  
-  let contract
-  
-  if (needSigner) {
-    const signer = await getSigner()
-    contract = new ethers.Contract(address, contractABI, signer)
-  } else {
-    const provider = getProvider()
-    contract = new ethers.Contract(address, contractABI, provider)
-  }
-  
-  return contract
 }
 
 // 发送交易
 export const sendTransaction = async (contract, methodName, ...args) => {
   try {
-    const tx = await contract[methodName](...args)
+    // 检查合约和方法是否存在
+    if (!contract) {
+      throw new Error('合约未初始化')
+    }
+    
+    // 检查方法是否存在
+    const method = contract[methodName]
+    if (!method) {
+      throw new Error(`合约方法 ${methodName} 不存在`)
+    }
+    
+    // 先估算 Gas
+    let gasEstimate = null
+    try {
+      gasEstimate = await contract.estimateGas[methodName](...args)
+      console.log(`Gas估算 for ${methodName}:`, gasEstimate.toString())
+    } catch (estimateError) {
+      console.warn('Gas估算失败，将使用默认 Gas:', estimateError)
+    }
+    
+    // 发送交易
+    let tx
+    if (gasEstimate) {
+      // 如果估算成功，添加 Gas 限制
+      tx = await method(...args, {
+        gasLimit: gasEstimate.mul(120).div(100) // 增加20%的缓冲
+      })
+    } else {
+      // 如果估算失败，直接发送（使用默认 Gas）
+      tx = await method(...args)
+    }
+    
     return tx
   } catch (error) {
     console.error('发送交易失败:', error)
@@ -367,7 +443,7 @@ export const checkAccessPermission = async (ownerAddress, requesterAddress) => {
 // 发起退款请求
 export const requestRefund = async (orderId, productId, amount, reason) => {
   try {
-    const { ethers } = require('ethers')
+    const { ethers } = await import('ethers')
     const contract = await getContract('AutoRefund', true)
     
     const tx = await sendTransaction(

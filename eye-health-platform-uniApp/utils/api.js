@@ -647,6 +647,55 @@ export const api = {
 				method: 'GET',
 				data: { days }
 			})
+		},
+		
+		// 添加区块链健康记录到数据库
+		addBlockchainHealthRecord(data) {
+			return request({
+				url: '/health/blockchain/record',
+				method: 'POST',
+				data,
+				loadingText: '保存中...',
+				loading: false // 已在外部显示loading
+			})
+		},
+		
+		// 获取区块链健康记录列表
+		getBlockchainHealthRecords() {
+			return request({
+				url: '/health/blockchain/records',
+				method: 'GET'
+			})
+		},
+		
+		// 添加区块链数据授权到数据库
+		addBlockchainAuthorization(data) {
+			return request({
+				url: '/health/blockchain/authorization',
+				method: 'POST',
+				data,
+				loadingText: '保存中...',
+				loading: false // 已在外部显示loading
+			})
+		},
+		
+		// 获取区块链数据授权列表
+		getBlockchainAuthorizations() {
+			return request({
+				url: '/health/blockchain/authorizations',
+				method: 'GET'
+			})
+		},
+		
+		// 撤销区块链数据授权
+		revokeBlockchainAuthorization(data) {
+			return request({
+				url: '/health/blockchain/authorization/revoke',
+				method: 'POST',
+				data,
+				loadingText: '撤销中...',
+				loading: false // 已在外部显示loading
+			})
 		}
 	},
 	
