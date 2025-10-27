@@ -41,6 +41,11 @@ public interface UserMapper {
     User findByPhone(@Param("phone") String phone);
     
     /**
+     * 根据钱包地址查询用户
+     */
+    User findByWalletAddress(@Param("walletAddress") String walletAddress);
+    
+    /**
      * 获取用户健康档案数量
      */
     int getHealthRecordCount(@Param("userId") Long userId);

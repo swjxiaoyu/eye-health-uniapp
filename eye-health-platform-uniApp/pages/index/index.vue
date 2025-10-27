@@ -29,14 +29,22 @@
 					<view class="function-icon health">📋</view>
 					<text class="function-text">健康档案</text>
 				</view>
-				<view class="function-item" @click="navigateTo('/pages/product-trace/product-trace')">
-					<view class="function-icon trace">🔍</view>
-					<text class="function-text">产品溯源</text>
-				</view>
-				<view class="function-item" @click="navigateTo('/pages/ai-recommend/ai-recommend')">
-					<view class="function-icon ai">🤖</view>
-					<text class="function-text">AI推荐</text>
-				</view>
+			<view class="function-item" @click="navigateTo('/pages/product-trace/product-trace')">
+				<view class="function-icon trace">🔍</view>
+				<text class="function-text">产品溯源</text>
+			</view>
+			<view class="function-item" @click="navigateToBlockchain">
+				<view class="function-icon blockchain">⛓️</view>
+				<text class="function-text">区块链溯源</text>
+			</view>
+			<view class="function-item" @click="navigateTo('/pages/data-authorization/data-authorization')">
+				<view class="function-icon authorization">🔐</view>
+				<text class="function-text">数据授权</text>
+			</view>
+			<view class="function-item" @click="navigateTo('/pages/ai-recommend/ai-recommend')">
+				<view class="function-icon ai">🤖</view>
+				<text class="function-text">AI推荐</text>
+			</view>
 				<view class="function-item" @click="navigateTo('/pages/multimodal-chat/multimodal-chat')">
 					<view class="function-icon chat">💬</view>
 					<text class="function-text">AI对话</text>
@@ -157,6 +165,29 @@ const handleSearch = () => {
 
 const navigateTo = (url) => {
 	navigation.navigateTo(url)
+}
+
+const navigateToBlockchain = () => {
+	uni.showModal({
+		title: '选择溯源方式',
+		content: '请选择溯源方式',
+		showCancel: true,
+		cancelText: '普通溯源',
+		confirmText: '区块链溯源',
+		success: (res) => {
+			if (res.confirm) {
+				// 跳转到区块链溯源页面
+				uni.navigateTo({
+					url: '/pages/product-trace-blockchain/product-trace-blockchain'
+				})
+			} else if (res.cancel) {
+				// 跳转到普通溯源页面
+				uni.navigateTo({
+					url: '/pages/product-trace/product-trace'
+				})
+			}
+		}
+	})
 }
 
 const navigateToProductDetail = (productId) => {

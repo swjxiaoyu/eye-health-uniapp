@@ -63,17 +63,22 @@
 					<text class="divider-text">或使用以下方式登录</text>
 				</view>
 				<view class="third-party-buttons">
-					<button class="third-party-btn wechat" @click="loginWithWechat">
-						<text class="btn-icon">💬</text>
-						<text class="btn-text">微信</text>
+					<!-- MetaMask 登录 -->
+					<button class="third-party-btn metamask" @click="loginWithMetaMask" :disabled="isConnecting">
+						<text class="btn-icon">🦊</text>
+						<text class="btn-text">{{ isConnecting ? '连接中...' : 'MetaMask' }}</text>
+						<text class="btn-desc">浏览器钱包</text>
 					</button>
-					<button class="third-party-btn alipay" @click="loginWithAlipay">
-						<text class="btn-icon">💰</text>
-						<text class="btn-text">支付宝</text>
+					<!-- WalletConnect 登录 -->
+					<button class="third-party-btn walletconnect" @click="loginWithWalletConnect" :disabled="isConnecting">
+						<text class="btn-icon">🔗</text>
+						<text class="btn-text">{{ isConnecting ? '连接中...' : 'WalletConnect' }}</text>
+						<text class="btn-desc">扫码连接</text>
 					</button>
 					<button class="third-party-btn phone" @click="loginWithPhone">
 						<text class="btn-icon">📱</text>
 						<text class="btn-text">手机号</text>
+						<text class="btn-desc">验证码</text>
 					</button>
 				</view>
 			</view>
@@ -107,8 +112,10 @@
 
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue'
-import { navigation } from '@/utils/navigation.js'
-import { api } from '@/utils/api.js'
+import { navigation } from '../../utils/navigation.js'
+import { api } from '../../utils/api.js'
+import { connectWallet as connectMetaMask } from '../../utils/blockchain.js'
+import { connectWalletConnect, isWalletConnectConnected, getWalletConnectAccount } from '../../utils/walletConnect.js'
 
 // 响应式数据
 const loginForm = reactive({
@@ -128,6 +135,7 @@ const agreements = reactive({
 })
 
 const isLoading = ref(false)
+const isConnecting = ref(false)
 
 // 计算属性
 const canLogin = computed(() => {
@@ -248,18 +256,128 @@ const forgotPassword = () => {
 	})
 }
 
-const loginWithWechat = () => {
-	uni.showToast({
-		title: '微信登录功能开发中',
-		icon: 'none'
-	})
+const loginWithWalletConnect = async () => {
+	if (isConnecting.value) {
+		return
+	}
+
+	isConnecting.value = true
+
+	try {
+		uni.showLoading({
+			title: '等待扫码连接...',
+			mask: true
+		})
+
+		// 1. 连接WalletConnect钱包（会显示二维码）
+		const result = await connectWalletConnect()
+		
+		uni.showLoading({
+			title: '正在登录...',
+			mask: true
+		})
+
+		// 2. 调用后端钱包登录API
+		const response = await api.walletLogin({
+			walletAddress: result.address,
+			loginType: 2, // 2-WalletConnect
+			nickname: ''
+		})
+
+		uni.hideLoading()
+
+		// 3. 保存Token
+		const token = response.data
+		uni.setStorageSync('token', token)
+		
+		// 4. 保存钱包地址
+		uni.setStorageSync('walletAddress', result.address)
+		uni.setStorageSync('loginType', 'walletconnect')
+
+		uni.showToast({
+			title: '登录成功',
+			icon: 'success'
+		})
+
+		// 5. 跳转首页
+		setTimeout(() => {
+			navigation.switchTab('/pages/index/index')
+		}, 1500)
+
+	} catch (error) {
+		uni.hideLoading()
+		console.error('WalletConnect登录失败:', error)
+		
+		uni.showToast({
+			title: error.message || '登录失败，请重试',
+			icon: 'none',
+			duration: 3000
+		})
+	} finally {
+		isConnecting.value = false
+	}
 }
 
-const loginWithAlipay = () => {
-	uni.showToast({
-		title: '支付宝登录功能开发中',
-		icon: 'none'
-	})
+const loginWithMetaMask = async () => {
+	if (isConnecting.value) {
+		return
+	}
+
+	isConnecting.value = true
+
+	try {
+		uni.showLoading({
+			title: '正在连接MetaMask...',
+			mask: true
+		})
+
+		// 1. 连接MetaMask钱包
+		const address = await connectMetaMask(true)
+		
+		uni.showLoading({
+			title: '正在登录...',
+			mask: true
+		})
+
+		// 2. 调用后端钱包登录API
+		const response = await api.walletLogin({
+			walletAddress: address,
+			loginType: 1, // 1-MetaMask
+			nickname: ''
+		})
+
+		uni.hideLoading()
+
+		// 3. 保存Token
+		const token = response.data
+		uni.setStorageSync('token', token)
+		
+		// 4. 保存钱包地址
+		uni.setStorageSync('walletAddress', address)
+		uni.setStorageSync('loginType', 'metamask')
+
+		uni.showToast({
+			title: '登录成功',
+			icon: 'success'
+		})
+
+		// 5. 跳转首页
+		setTimeout(() => {
+			navigation.switchTab('/pages/index/index')
+		}, 1500)
+
+	} catch (error) {
+		uni.hideLoading()
+		console.error('MetaMask登录失败:', error)
+		
+		uni.showToast({
+			title: error.message || '登录失败，请重试',
+			icon: 'none',
+			duration: 3000
+		})
+	} finally {
+		isConnecting.value = false
+	}
 }
 
 const loginWithPhone = () => {
@@ -500,6 +618,16 @@ onMounted(() => {
 .btn-text {
 	font-size: 22rpx;
 	color: #666;
+}
+
+.btn-desc {
+	font-size: 20rpx;
+	color: #999;
+	margin-top: 5rpx;
+}
+
+.third-party-btn:disabled {
+	opacity: 0.5;
 }
 
 /* 注册链接 */

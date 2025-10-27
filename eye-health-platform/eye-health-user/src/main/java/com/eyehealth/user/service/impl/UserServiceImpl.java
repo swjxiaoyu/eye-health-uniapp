@@ -9,6 +9,7 @@ import com.eyehealth.common.exception.BusinessException;
 import com.eyehealth.common.util.JwtUtil;
 import com.eyehealth.user.dto.UserLoginDTO;
 import com.eyehealth.user.dto.UserRegisterDTO;
+import com.eyehealth.user.dto.WalletLoginDTO;
 import com.eyehealth.user.entity.User;
 import com.eyehealth.user.mapper.UserMapper;
 import com.eyehealth.user.service.UserService;
@@ -99,6 +100,46 @@ public class UserServiceImpl implements UserService {
         // 验证密码
         if (!BCrypt.checkpw(loginDTO.getPassword(), user.getPassword())) {
             throw new BusinessException("密码错误");
+        }
+        
+        // 生成JWT Token
+        String token = jwtUtil.generateToken(user.getId(), user.getUsername());
+        return token;
+    }
+    
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public String walletLogin(WalletLoginDTO walletLoginDTO) {
+        // 根据钱包地址查找用户
+        User user = userMapper.findByWalletAddress(walletLoginDTO.getWalletAddress());
+        
+        // 如果用户不存在，自动创建新用户
+        if (user == null) {
+            user = new User();
+            user.setUuid(IdUtil.simpleUUID());
+            // 使用钱包地址作为用户名（前12位）
+            user.setUsername("wallet_" + walletLoginDTO.getWalletAddress().substring(2, 14));
+            // 钱包登录不需要密码
+            user.setPassword("");
+            user.setWalletAddress(walletLoginDTO.getWalletAddress());
+            user.setLoginType(walletLoginDTO.getLoginType() != null ? walletLoginDTO.getLoginType() : 1);
+            user.setNickname(StrUtil.isNotBlank(walletLoginDTO.getNickname()) ? 
+                walletLoginDTO.getNickname() : "钱包用户");
+            user.setStatus(CommonConstant.USER_STATUS_NORMAL);
+            user.setCreatedTime(LocalDateTime.now());
+            user.setUpdatedTime(LocalDateTime.now());
+            
+            userMapper.insert(user);
+        } else {
+            // 更新登录类型和时间
+            user.setLoginType(walletLoginDTO.getLoginType() != null ? walletLoginDTO.getLoginType() : 1);
+            user.setUpdatedTime(LocalDateTime.now());
+            userMapper.updateById(user);
+            
+            // 检查用户状态
+            if (!CommonConstant.USER_STATUS_NORMAL.equals(user.getStatus())) {
+                throw new BusinessException("用户已被禁用");
+            }
         }
         
         // 生成JWT Token

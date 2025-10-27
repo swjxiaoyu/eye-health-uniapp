@@ -1,0 +1,8 @@
+{
+  "dependencies": {
+    "@reown/appkit": "^1.8.11",
+    "@walletconnect/client": "^1.8.0",
+    "@walletconnect/ethereum-provider": "^2.22.4",
+    "@walletconnect/modal": "^2.7.0"
+  }
+}

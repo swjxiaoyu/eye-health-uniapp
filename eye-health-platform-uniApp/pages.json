@@ -92,6 +92,18 @@
 			}
 		},
 		{
+			"path": "pages/product-trace-blockchain/product-trace-blockchain",
+			"style": {
+				"navigationBarTitleText": "区块链溯源"
+			}
+		},
+		{
+			"path": "pages/data-authorization/data-authorization",
+			"style": {
+				"navigationBarTitleText": "数据授权管理"
+			}
+		},
+		{
 			"path": "pages/multimodal-chat/multimodal-chat",
 			"style": {
 				"navigationBarTitleText": "AI对话"

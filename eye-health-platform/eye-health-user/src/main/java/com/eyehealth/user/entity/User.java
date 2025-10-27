@@ -64,5 +64,15 @@ public class User extends BaseEntity {
      * 状态 0-禁用 1-正常
      */
     private Integer status;
+    
+    /**
+     * 钱包地址 0x开头的以太坊地址
+     */
+    private String walletAddress;
+    
+    /**
+     * 登录类型 0-传统登录 1-MetaMask 2-WalletConnect
+     */
+    private Integer loginType;
 }
 

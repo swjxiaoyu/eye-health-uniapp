@@ -41,7 +41,11 @@
                 ]
             },
             /* ios打包配置 */
-            "ios" : {},
+            "ios" : {
+                "privacyDescription" : {
+                    "NSCameraUsageDescription" : "需要使用摄像头扫描产品二维码进行区块链验证"
+                }
+            },
             /* SDK配置 */
             "sdkConfigs" : {}
         }
@@ -54,7 +58,12 @@
         "setting" : {
             "urlCheck" : false
         },
-        "usingComponents" : true
+        "usingComponents" : true,
+        "permission" : {
+            "scope.camera" : {
+                "desc" : "需要使用摄像头扫描产品二维码"
+            }
+        }
     },
     "mp-alipay" : {
         "usingComponents" : true

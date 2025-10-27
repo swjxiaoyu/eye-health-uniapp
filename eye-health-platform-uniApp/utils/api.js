@@ -193,6 +193,17 @@ export const api = {
 		}
 	},
 	
+	// 钱包登录
+	walletLogin(data) {
+		return request({
+			url: '/user/wallet-login',
+			method: 'POST',
+			data,
+			loadingText: '钱包登录中...',
+			loading: false // 已经在外层显示loading了
+		})
+	},
+	
 	// 商品相关
 	goods: {
 		// 获取商品列表

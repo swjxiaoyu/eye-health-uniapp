@@ -4,6 +4,7 @@ import com.eyehealth.common.context.UserContext;
 import com.eyehealth.common.vo.ResultVO;
 import com.eyehealth.user.dto.UserLoginDTO;
 import com.eyehealth.user.dto.UserRegisterDTO;
+import com.eyehealth.user.dto.WalletLoginDTO;
 import com.eyehealth.user.service.UserService;
 import com.eyehealth.user.vo.UserVO;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -40,6 +41,15 @@ public class UserController {
     @PostMapping("/login")
     public ResultVO<String> login(@Valid @RequestBody UserLoginDTO loginDTO) {
         String token = userService.login(loginDTO);
+        return ResultVO.success("登录成功", token);
+    }
+    
+    /**
+     * 钱包登录
+     */
+    @PostMapping("/wallet-login")
+    public ResultVO<String> walletLogin(@Valid @RequestBody WalletLoginDTO walletLoginDTO) {
+        String token = userService.walletLogin(walletLoginDTO);
         return ResultVO.success("登录成功", token);
     }
     

@@ -2,6 +2,7 @@ package com.eyehealth.user.service;
 
 import com.eyehealth.user.dto.UserLoginDTO;
 import com.eyehealth.user.dto.UserRegisterDTO;
+import com.eyehealth.user.dto.WalletLoginDTO;
 import com.eyehealth.user.entity.User;
 import com.eyehealth.user.vo.UserVO;
 
@@ -21,6 +22,11 @@ public interface UserService {
      * 用户登录
      */
     String login(UserLoginDTO loginDTO);
+    
+    /**
+     * 钱包登录
+     */
+    String walletLogin(WalletLoginDTO walletLoginDTO);
     
     /**
      * 根据用户名查询用户

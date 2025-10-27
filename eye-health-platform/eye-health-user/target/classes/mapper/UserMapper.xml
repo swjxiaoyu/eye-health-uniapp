@@ -15,6 +15,8 @@
         <result column="birthday" property="birthday" jdbcType="DATE"/>
         <result column="avatar" property="avatar" jdbcType="VARCHAR"/>
         <result column="status" property="status" jdbcType="INTEGER"/>
+        <result column="wallet_address" property="walletAddress" jdbcType="VARCHAR"/>
+        <result column="login_type" property="loginType" jdbcType="INTEGER"/>
         <result column="created_time" property="createdTime" jdbcType="TIMESTAMP"/>
         <result column="updated_time" property="updatedTime" jdbcType="TIMESTAMP"/>
         <result column="deleted" property="deleted" jdbcType="INTEGER"/>
@@ -24,10 +26,10 @@
     <insert id="insert" parameterType="com.eyehealth.user.entity.User" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO user_info (
             uuid, username, password, nickname, email, phone, 
-            gender, birthday, avatar, status, created_time, updated_time, deleted
+            gender, birthday, avatar, status, wallet_address, login_type, created_time, updated_time, deleted
         ) VALUES (
             #{uuid}, #{username}, #{password}, #{nickname}, #{email}, #{phone},
-            #{gender}, #{birthday}, #{avatar}, #{status}, #{createdTime}, #{updatedTime}, 0
+            #{gender}, #{birthday}, #{avatar}, #{status}, #{walletAddress}, #{loginType}, #{createdTime}, #{updatedTime}, 0
         )
     </insert>
 
@@ -47,6 +49,7 @@
             birthday = #{birthday},
             avatar = #{avatar},
             password = #{password},
+            login_type = #{loginType},
             updated_time = #{updatedTime}
         WHERE id = #{id} AND deleted = 0
     </update>
@@ -69,6 +72,13 @@
     <select id="findByPhone" resultMap="BaseResultMap">
         SELECT * FROM user_info 
         WHERE phone = #{phone} 
+        AND deleted = 0
+    </select>
+
+    <!-- 根据钱包地址查询用户 -->
+    <select id="findByWalletAddress" resultMap="BaseResultMap">
+        SELECT * FROM user_info 
+        WHERE wallet_address = #{walletAddress} 
         AND deleted = 0
     </select>
 
