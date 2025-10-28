@@ -2,15 +2,17 @@
   <view class="container">
     <!-- 头部 -->
     <view class="header">
-      <text class="back-btn" @click="goBack">‹</text>
+      <view class="back-btn" @tap="goBack">
+        <text class="back-icon">‹</text>
+      </view>
       <view class="header-content">
         <text class="header-title">眼健康数据管理</text>
         <text class="header-subtitle">区块链加密存储，完全由您掌控</text>
       </view>
-      <text v-if="isConnected" class="wallet-status" @click="handleDisconnect">
+      <text v-if="isConnected" class="wallet-status" @tap="handleDisconnect">
         {{ shortAddress }}
       </text>
-      <text v-else class="connect-btn" @click="connectMetaMask">连接钱包</text>
+      <text v-else class="connect-btn" @tap="connectMetaMask">连接钱包</text>
     </view>
 
     <!-- 未连接提示 -->
@@ -140,7 +142,6 @@
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue'
 import { connectWallet, formatAddress, formatTimestamp, disconnectWallet, getContract, getSigner, sendTransaction, waitForTransaction } from '@/utils/blockchain'
-import { navigation } from '@/utils/navigation'
 import { api } from '@/utils/api'
 
 // 响应式数据
@@ -171,7 +172,9 @@ const authAddress = ref('')
 
 // 返回
 const goBack = () => {
-  navigation.goBack()
+  uni.navigateBack({
+    delta: 1
+  })
 }
 
 // 连接钱包
@@ -706,9 +709,16 @@ onMounted(async () => {
   position: absolute;
   left: 30rpx;
   top: 80rpx;
+  padding: 10rpx 20rpx;
+  z-index: 10;
+}
+
+.back-icon {
   font-size: 50rpx;
   color: white;
   font-weight: 300;
+  display: block;
+  line-height: 1;
 }
 
 .header-content {
@@ -739,6 +749,8 @@ onMounted(async () => {
   background-color: rgba(255, 255, 255, 0.25);
   border-radius: 40rpx;
   border: 1rpx solid rgba(255, 255, 255, 0.3);
+  z-index: 10;
+  display: block;
 }
 
 .wallet-status {
@@ -751,6 +763,8 @@ onMounted(async () => {
   background-color: rgba(255, 255, 255, 0.2);
   border-radius: 40rpx;
   font-family: monospace;
+  z-index: 10;
+  display: block;
 }
 
 /* 连接提示 */
