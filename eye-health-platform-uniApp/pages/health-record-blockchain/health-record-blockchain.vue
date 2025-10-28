@@ -695,7 +695,7 @@ onMounted(async () => {
 
 /* 头部 */
 .header {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #27ae60 0%, #1e8449 100%);
   color: white;
   padding: 80rpx 30rpx 40rpx;
   position: relative;
@@ -789,13 +789,13 @@ onMounted(async () => {
   width: 70%;
   max-width: 500rpx;
   padding: 28rpx;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #27ae60 0%, #1e8449 100%);
   color: white;
   border: none;
   border-radius: 50rpx;
   font-size: 30rpx;
   font-weight: bold;
-  box-shadow: 0 8rpx 24rpx rgba(102, 126, 234, 0.4);
+  box-shadow: 0 8rpx 24rpx rgba(39, 174, 96, 0.4);
 }
 
 /* 主要内容 */
@@ -876,7 +876,7 @@ onMounted(async () => {
 }
 
 .form-textarea:focus {
-  border-color: #667eea;
+  border-color: #27ae60;
   background-color: white;
 }
 
@@ -891,14 +891,14 @@ onMounted(async () => {
 }
 
 .btn-submit {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #27ae60 0%, #1e8449 100%);
   color: white;
   border: none;
   padding: 28rpx;
   border-radius: 50rpx;
   font-size: 28rpx;
   font-weight: bold;
-  box-shadow: 0 8rpx 24rpx rgba(102, 126, 234, 0.4);
+  box-shadow: 0 8rpx 24rpx rgba(39, 174, 96, 0.4);
 }
 
 .btn-submit:disabled {
@@ -946,7 +946,7 @@ onMounted(async () => {
 
 .record-number {
   font-weight: bold;
-  color: #667eea;
+  color: #27ae60;
   font-size: 28rpx;
 }
 
