@@ -1,5 +1,17 @@
 <template>
 	<view class="container">
+		<!-- 支付倒计时提示 -->
+		<view class="countdown-section" v-if="countdown > 0">
+			<view class="countdown-icon">⏰</view>
+			<text class="countdown-text">请在 {{ formatTime(countdown) }} 内完成支付</text>
+		</view>
+		
+		<!-- 超时提示 -->
+		<view class="timeout-section" v-if="countdown <= 0 && !orderCancelled">
+			<view class="timeout-icon">⚠️</view>
+			<text class="timeout-text">订单已超时，正在自动取消...</text>
+		</view>
+		
 		<!-- 订单信息 -->
 		<view class="order-info">
 			<view class="order-header">
@@ -55,19 +67,20 @@
 			<button 
 				class="pay-btn" 
 				@click="handlePayment"
-				:disabled="!selectedMethod || isPaying"
+				:disabled="!selectedMethod || isPaying || countdown <= 0 || orderCancelled"
 			>
-				{{ isPaying ? '支付中...' : '立即支付' }}
+				{{ isPaying ? '支付中...' : countdown <= 0 || orderCancelled ? '订单已取消' : '立即支付' }}
 			</button>
 		</view>
 	</view>
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, onUnmounted } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { navigation } from '@/utils/navigation.js'
 import { api } from '@/utils/api.js'
+import { connectWallet, isWeb3Supported, formatAddress } from '@/utils/blockchain.js'
 
 // 响应式数据
 const orderInfo = ref({
@@ -77,6 +90,11 @@ const orderInfo = ref({
 })
 const selectedMethod = ref('')
 const isPaying = ref(false)
+const walletAddress = ref('')
+const isWeb3Available = ref(false)
+const countdown = ref(30 * 60) // 30分钟 = 1800秒
+const orderCancelled = ref(false)
+let countdownTimer = null
 
 // 支付方式列表
 const paymentMethods = ref([
@@ -102,6 +120,13 @@ const paymentMethods = ref([
 		available: true
 	},
 	{
+		id: 'web3',
+		name: 'Web3钱包',
+		description: 'MetaMask等区块链钱包支付',
+		icon: '🦊',
+		available: false
+	},
+	{
 		id: 'card',
 		name: '银行卡',
 		description: '支持储蓄卡和信用卡',
@@ -118,6 +143,66 @@ const selectMethod = (methodId) => {
 	}
 }
 
+// 格式化时间显示
+const formatTime = (seconds) => {
+	const minutes = Math.floor(seconds / 60)
+	const secs = seconds % 60
+	return `${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`
+}
+
+// 自动取消订单
+const autoCancelOrder = async () => {
+	if (orderCancelled.value) {
+		return
+	}
+	
+	orderCancelled.value = true
+	
+	try {
+		console.log('开始自动取消订单 - 订单ID:', orderInfo.value.orderId)
+		
+		// 调用取消订单接口
+		await api.order.cancelOrder(orderInfo.value.orderId, '系统自动取消：30分钟内未完成支付')
+		
+		uni.showModal({
+			title: '订单已取消',
+			content: '由于未在规定时间内完成支付，订单已自动取消',
+			showCancel: false,
+			success: () => {
+				// 返回上一页
+				uni.navigateBack()
+			}
+		})
+		
+	} catch (error) {
+		console.error('自动取消订单失败:', error)
+		uni.showToast({
+			title: '取消订单失败',
+			icon: 'none'
+		})
+	}
+}
+
+// 开始倒计时
+const startCountdown = () => {
+	countdownTimer = setInterval(() => {
+		countdown.value--
+		
+		if (countdown.value <= 0) {
+			clearInterval(countdownTimer)
+			autoCancelOrder()
+		}
+	}, 1000)
+}
+
+// 清除倒计时
+const stopCountdown = () => {
+	if (countdownTimer) {
+		clearInterval(countdownTimer)
+		countdownTimer = null
+	}
+}
+
 const handlePayment = async () => {
 	if (!selectedMethod.value) {
 		uni.showToast({
@@ -128,25 +213,52 @@ const handlePayment = async () => {
 	}
 
 	isPaying.value = true
+	
+	// 立即停止倒计时
+	stopCountdown()
 
 	try {
-		// 调用支付API
-		const paymentData = {
-			orderId: orderInfo.value.orderId,
-			paymentMethod: selectedMethod.value,
-			amount: orderInfo.value.payAmount
+		// 模拟支付过程（仅用于演示）
+		uni.showLoading({
+			title: '支付中...'
+		})
+
+		// 模拟支付延迟
+		await new Promise(resolve => setTimeout(resolve, 1000))
+
+		// 调用后端API更新订单支付状态
+		try {
+			const paymentData = {
+				paymentMethod: selectedMethod.value,
+				paymentStatus: 'paid',
+				payAmount: orderInfo.value.payAmount,
+				paymentTime: new Date().toISOString()
+			}
+			
+			console.log('准备更新订单支付状态:', {
+				orderId: orderInfo.value.orderId,
+				paymentData
+			})
+			
+			await api.order.updateOrderPaymentStatus(orderInfo.value.orderId, paymentData)
+			console.log('订单支付状态更新成功')
+		} catch (error) {
+			console.error('更新订单支付状态失败:', error)
+			// 即使更新状态失败，也继续跳转，因为这是模拟支付
 		}
 
-		const response = await api.payment.createPayment(paymentData)
+		uni.hideLoading()
+		uni.showToast({
+			title: '支付成功',
+			icon: 'success'
+		})
 
-		// 根据支付方式处理
-		if (selectedMethod.value === 'wechat') {
-			await handleWechatPayment(response.data)
-		} else if (selectedMethod.value === 'alipay') {
-			await handleAlipayPayment(response.data)
-		} else if (selectedMethod.value === 'wallet') {
-			await handleWalletPayment(response.data)
-		}
+		// 立即跳转到支付成功页面
+		setTimeout(() => {
+			uni.redirectTo({
+				url: `/pages/payment-success/payment-success?orderId=${orderInfo.value.orderId}`
+			})
+		}, 500)
 
 	} catch (error) {
 		console.error('支付失败:', error)
@@ -226,6 +338,95 @@ const handleWalletPayment = async (paymentData) => {
 	})
 }
 
+const handleWeb3Payment = async (paymentData) => {
+	try {
+		// 1. 检查Web3是否可用
+		if (!isWeb3Supported()) {
+			uni.showModal({
+				title: '提示',
+				content: '请先安装MetaMask钱包',
+				showCancel: false,
+				success: () => {
+					// 可以引导用户安装MetaMask
+				}
+			})
+			return
+		}
+
+		// 2. 连接钱包
+		uni.showLoading({
+			title: '正在连接钱包...',
+			mask: true
+		})
+
+		const address = await connectWallet(true)
+		walletAddress.value = address
+		console.log('钱包地址:', address)
+
+		uni.hideLoading()
+
+		// 3. 确认支付
+		const formattedAddress = formatAddress(address)
+		uni.showModal({
+			title: '确认Web3支付',
+			content: `确认使用钱包支付 ¥${orderInfo.value.payAmount}？\n\n支付账户：${formattedAddress}`,
+			success: async (res) => {
+				if (res.confirm) {
+					await processWeb3Payment(address, paymentData)
+				}
+			}
+		})
+
+	} catch (error) {
+		uni.hideLoading()
+		console.error('Web3支付失败:', error)
+		uni.showToast({
+			title: error.message || '连接钱包失败',
+			icon: 'none',
+			duration: 3000
+		})
+		throw error
+	}
+}
+
+const processWeb3Payment = async (address, paymentData) => {
+	try {
+		uni.showLoading({
+			title: '正在处理区块链支付...',
+			mask: true
+		})
+
+		// 这里应该调用后端API或直接与智能合约交互
+		// 目前先模拟支付流程
+		// TODO: 实现真实的区块链支付逻辑
+
+		// 模拟支付过程
+		await new Promise(resolve => setTimeout(resolve, 2000))
+
+		uni.hideLoading()
+
+		uni.showToast({
+			title: '支付成功',
+			icon: 'success'
+		})
+
+		// 跳转到支付成功页面
+		setTimeout(() => {
+			navigation.navigate(`/pages/payment-success/payment-success?orderId=${orderInfo.value.orderId}`)
+		}, 1500)
+
+	} catch (error) {
+		uni.hideLoading()
+		console.error('处理Web3支付失败:', error)
+		uni.showToast({
+			title: error.message || '支付失败',
+			icon: 'none',
+			duration: 3000
+		})
+		throw error
+	}
+}
+
 // uniApp页面生命周期 - 获取页面参数
 onLoad((options) => {
 	console.log('支付页面onLoad参数:', options)
@@ -243,12 +444,38 @@ onLoad((options) => {
 	}
 })
 
+// 检查Web3可用性
+const checkWeb3Availability = async () => {
+	try {
+		isWeb3Available.value = isWeb3Supported()
+		
+		// 更新Web3支付方式的可用状态
+		const web3Method = paymentMethods.value.find(m => m.id === 'web3')
+		if (web3Method) {
+			web3Method.available = isWeb3Available.value
+		}
+	} catch (error) {
+		console.log('检查Web3可用性失败:', error)
+	}
+}
+
 // 生命周期
-onMounted(() => {
+onMounted(async () => {
 	console.log('支付页面已挂载')
+	
+	// 检查Web3可用性
+	await checkWeb3Availability()
 	
 	// 设置默认支付方式
 	selectedMethod.value = 'wechat'
+	
+	// 开始倒计时
+	startCountdown()
+})
+
+// 页面卸载时清理
+onUnmounted(() => {
+	stopCountdown()
 })
 
 const loadOrderInfo = async (orderId) => {
@@ -279,6 +506,48 @@ const loadOrderInfo = async (orderId) => {
 	min-height: 100vh;
 	background-color: #f5f5f5;
 	padding-bottom: 120rpx;
+}
+
+/* 倒计时提示 */
+.countdown-section {
+	background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 20rpx 30rpx;
+	color: white;
+	margin-bottom: 20rpx;
+}
+
+.countdown-icon {
+	font-size: 32rpx;
+	margin-right: 15rpx;
+}
+
+.countdown-text {
+	font-size: 28rpx;
+	font-weight: bold;
+}
+
+/* 超时提示 */
+.timeout-section {
+	background-color: #ff3b30;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 30rpx;
+	color: white;
+	margin-bottom: 20rpx;
+}
+
+.timeout-icon {
+	font-size: 40rpx;
+	margin-right: 20rpx;
+}
+
+.timeout-text {
+	font-size: 30rpx;
+	font-weight: bold;
 }
 
 /* 订单信息 */

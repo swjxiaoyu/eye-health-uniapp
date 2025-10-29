@@ -110,8 +110,8 @@
 				<button class="action-btn secondary" @click="addHealthRecord">
 					添加记录
 				</button>
-				<button class="action-btn tertiary" @click="navigateToVisionTest">
-					视力检测
+				<button class="action-btn tertiary" @click="navigateTo('/pages/health-record-blockchain/health-record-blockchain')">
+					区块链档案
 				</button>
 			</view>
 		</view>
@@ -139,9 +139,9 @@ const recommendedProducts = ref([])
 const isLoadingProducts = ref(false)
 
 const healthStats = reactive({
-	totalRecords: 156,
-	thisMonth: 12,
-	avgScore: 8.5
+	totalRecords: 0,
+	thisMonth: 0,
+	avgScore: 8.0
 })
 
 const cartCount = ref(0)
@@ -181,10 +181,8 @@ const addHealthRecord = () => {
 }
 
 const navigateToVisionTest = () => {
-	console.log('点击视力检测')
-	uni.navigateTo({
-		url: '/pages/vision-test/vision-test'
-	})
+	console.log('点击健康档案')
+	navigation.navigate('/pages/add-health-record/add-health-record')
 }
 
 // 生命周期
@@ -203,11 +201,18 @@ onMounted(() => {
 		console.log('首页收到购物车数量变化事件，重新加载购物车数量')
 		loadCartCount()
 	})
+	
+	// 监听健康档案更新事件
+	uni.$on('healthRecordUpdated', () => {
+		console.log('首页收到健康档案更新事件，重新加载统计数据')
+		loadHealthStats()
+	})
 })
 
 onUnmounted(() => {
 	// 移除事件监听
 	uni.$off('cartCountChanged')
+	uni.$off('healthRecordUpdated')
 })
 
 const checkLoginStatus = async () => {
@@ -348,17 +353,93 @@ const handleImageError = (e) => {
 	e.target.src = '/static/images/default-product.jpg'
 }
 
+// 计算健康评分（从区块链记录）
+const calculateHealthScore = (record) => {
+	let score = 8.0 // 基础分数
+	
+	// 从 eyeExamData 中提取视力信息
+	if (record.eyeExamData) {
+		// 提取左右眼视力
+		const leftMatch = record.eyeExamData.match(/左眼[:\s]*(\d+\.\d+)/)
+		const rightMatch = record.eyeExamData.match(/右眼[:\s]*(\d+\.\d+)/)
+		
+		if (leftMatch || rightMatch) {
+			const left = parseFloat(leftMatch?.[1] || 0)
+			const right = parseFloat(rightMatch?.[1] || 0)
+			if (left > 0 || right > 0) {
+				const avg = (left + right) / 2
+				if (avg >= 1.0) score += 1.0
+				else if (avg >= 0.8) score += 0.5
+				else if (avg < 0.5) score -= 1.0
+			}
+		}
+		
+		// 提取眼压信息
+		const pressureMatch = record.eyeExamData.match(/眼压[:\s]*(\d+)mmHg/)
+		if (pressureMatch) {
+			const pressure = parseInt(pressureMatch[1])
+			if (pressure >= 10 && pressure <= 21) score += 0.5
+			else if (pressure > 21) score -= 0.5
+		}
+	}
+	
+	// 从 medicationRecord 中检查疾病史
+	if (record.medicationRecord && record.medicationRecord.includes('疾病:有')) {
+		score -= 0.5
+	}
+	
+	return Math.max(0, Math.min(10, score))
+}
+
+// 计算统计数据（从区块链记录）
+const calculateStats = (records) => {
+	try {
+		if (records && records.length > 0) {
+			healthStats.totalRecords = records.length
+			
+			// 计算本月新增
+			const now = new Date()
+			const thisMonthStart = new Date(now.getFullYear(), now.getMonth(), 1)
+			healthStats.thisMonth = records.filter(record => {
+				const recordDate = new Date(record.timestamp * 1000)
+				return recordDate >= thisMonthStart
+			}).length
+			
+			// 计算平均评分
+			const scores = records.map(record => calculateHealthScore(record))
+			healthStats.avgScore = scores.length > 0 ? (scores.reduce((sum, s) => sum + s, 0) / scores.length).toFixed(1) : 8.0
+		} else {
+			healthStats.totalRecords = 0
+			healthStats.thisMonth = 0
+			healthStats.avgScore = 8.0
+		}
+		
+		console.log('统计数据计算完成:', healthStats)
+		
+	} catch (error) {
+		console.error('计算统计数据失败:', error)
+		healthStats.totalRecords = 0
+		healthStats.thisMonth = 0
+		healthStats.avgScore = 8.0
+	}
+}
+
 const loadHealthStats = async () => {
 	try {
 		console.log('开始加载健康档案统计...')
 		
-		const response = await api.health.getHealthStats()
-		console.log('健康档案统计API响应:', response)
+		// 使用新的区块链接口
+		const response = await api.health.getBlockchainHealthRecords()
+		console.log('区块链健康档案API响应:', response)
 		
-		if (response.data) {
-			healthStats.totalRecords = response.data.totalRecords || 0
-			healthStats.thisMonth = response.data.thisMonth || 0
-			healthStats.avgScore = response.data.avgScore || 8.0
+		if (response.data && response.data.length > 0) {
+			// 从区块链记录计算统计数据
+			calculateStats(response.data)
+		} else {
+			// 没有数据时重置为0
+			healthStats.totalRecords = 0
+			healthStats.thisMonth = 0
+			healthStats.avgScore = 8.0
 		}
 		
 		console.log('健康档案统计加载完成:', healthStats)
@@ -367,9 +448,9 @@ const loadHealthStats = async () => {
 		console.error('加载健康档案统计失败:', error)
 		
 		// 使用默认统计数据
-		healthStats.totalRecords = 156
-		healthStats.thisMonth = 12
-		healthStats.avgScore = 8.5
+		healthStats.totalRecords = 0
+		healthStats.thisMonth = 0
+		healthStats.avgScore = 8.0
 	}
 }
 </script>

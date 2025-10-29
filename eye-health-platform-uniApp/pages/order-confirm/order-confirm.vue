@@ -292,10 +292,11 @@ const submitOrder = async () => {
 }
 
 // 生命周期
-onLoad((options) => {
+onLoad(async (options) => {
 	console.log('订单确认页面加载，参数:', options)
 	
 	if (options.items) {
+		// 从购物车传来的模式
 		try {
 			orderItems.value = JSON.parse(decodeURIComponent(options.items))
 			console.log('解析订单商品成功:', orderItems.value)
@@ -313,8 +314,39 @@ onLoad((options) => {
 				icon: 'none'
 			})
 		}
+	} else if (options.goodsId && options.isDirectBuy) {
+		// 从商品详情直接购买的模式
+		try {
+			console.log('处理直接购买模式，商品ID:', options.goodsId, '数量:', options.quantity)
+			
+			// 获取商品详情
+			const response = await api.goods.getGoodsDetail(options.goodsId)
+			const goodsData = response.data
+			
+			if (goodsData) {
+				// 构建订单项
+				orderItems.value = [{
+					productId: goodsData.id,
+					name: goodsData.name,
+					price: goodsData.price,
+					quantity: parseInt(options.quantity) || 1,
+					image: goodsData.image || '/static/images/default-product.jpg',
+					specs: []
+				}]
+				
+				console.log('构建订单项成功:', orderItems.value)
+			} else {
+				throw new Error('获取商品详情失败')
+			}
+		} catch (error) {
+			console.error('加载商品详情失败:', error)
+			uni.showToast({
+				title: '加载商品详情失败',
+				icon: 'none'
+			})
+		}
 	} else {
-		console.log('没有传递订单商品数据')
+		console.log('没有传递有效的订单商品数据')
 		uni.showToast({
 			title: '订单数据缺失',
 			icon: 'none'

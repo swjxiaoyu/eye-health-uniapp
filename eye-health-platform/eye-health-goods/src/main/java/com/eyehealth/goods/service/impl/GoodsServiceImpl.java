@@ -11,6 +11,7 @@ import com.eyehealth.goods.mapper.UserFavoriteMapper;
 import com.eyehealth.goods.service.GoodsService;
 import com.eyehealth.goods.vo.GoodsVO;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -29,7 +30,8 @@ public class GoodsServiceImpl implements GoodsService {
     
     @Autowired
     private UserFavoriteMapper userFavoriteMapper;
-    
+
+    private RedisTemplate<String, Object> redisTemplate;
     @Override
     public List<GoodsVO> getGoodsList(GoodsQueryDTO queryDTO, Integer current, Integer size) {
         // 设置默认值

@@ -7,6 +7,14 @@
 		
 		<!-- 订单详情内容 -->
 		<view class="order-content" v-else-if="orderDetail.id">
+			<!-- 倒计时 - 仅在待支付状态显示 -->
+			<view v-if="orderDetail.status === 1" class="countdown-section">
+				<order-countdown 
+					:createdTime="orderDetail.createdTime" 
+					@timeout="handleOrderTimeout"
+				/>
+			</view>
+			
 			<!-- 订单状态 -->
 			<view class="order-status-section">
 				<view class="status-icon" :class="getStatusClass(orderDetail.status)">
@@ -163,6 +171,7 @@ import { ref, onMounted } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import api from '@/utils/api.js'
 import { navigation } from '@/utils/navigation.js'
+import OrderCountdown from '@/components/order-countdown/order-countdown.vue'
 
 // 响应式数据
 const orderDetail = ref({})
@@ -224,6 +233,33 @@ const cancelOrder = async () => {
 const payOrder = () => {
 	console.log('支付订单:', orderId.value)
 	navigation.navigate(`/pages/payment/payment?orderId=${orderId.value}`)
+}
+
+// 处理订单超时
+const handleOrderTimeout = async () => {
+	console.log('订单超时，自动取消')
+	
+	try {
+		// 调用取消订单接口
+		await api.order.cancelOrder(orderId.value, '系统自动取消：30分钟内未完成支付')
+		
+		uni.showModal({
+			title: '订单已取消',
+			content: '由于未在规定时间内完成支付，订单已自动取消',
+			showCancel: false,
+			success: () => {
+				// 重新加载订单详情
+				loadOrderDetail()
+			}
+		})
+		
+	} catch (error) {
+		console.error('自动取消订单失败:', error)
+		uni.showToast({
+			title: '取消订单失败',
+			icon: 'none'
+		})
+	}
 }
 
 const confirmOrder = async () => {
@@ -373,6 +409,10 @@ onMounted(() => {
 
 .order-content {
 	padding-bottom: 120rpx;
+}
+
+.countdown-section {
+	margin: 0 20rpx 20rpx;
 }
 
 .order-status-section {

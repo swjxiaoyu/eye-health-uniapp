@@ -28,7 +28,7 @@
 		</view>
 
 		<!-- 商品信息 -->
-		<view class="goods-info">
+		<view class="goods-info" v-if="orderInfo.goods && orderInfo.goods.length > 0">
 			<text class="section-title">商品信息</text>
 			<view class="goods-list">
 				<view v-for="item in orderInfo.goods" :key="item.id" class="goods-item">
@@ -46,7 +46,7 @@
 		</view>
 
 		<!-- 收货信息 -->
-		<view class="address-info">
+		<view class="address-info" v-if="orderInfo.address && orderInfo.address.name">
 			<text class="section-title">收货信息</text>
 			<view class="address-details">
 				<view class="address-header">
@@ -75,6 +75,7 @@
 
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
+import { onLoad } from '@dcloudio/uni-app'
 import { navigation } from '@/utils/navigation.js'
 import { api } from '@/utils/api.js'
 
@@ -100,7 +101,14 @@ const formatSpecs = (specs) => {
 }
 
 const goToOrder = () => {
-	navigation.navigate(`/pages/order-detail/order-detail?id=${orderInfo.value.orderId}`)
+	if (orderInfo.value && orderInfo.value.orderId) {
+		navigation.navigate(`/pages/order-detail/order-detail?id=${orderInfo.value.orderId}`)
+	} else {
+		uni.showToast({
+			title: '订单ID不存在',
+			icon: 'none'
+		})
+	}
 }
 
 const goToHome = () => {
@@ -108,18 +116,26 @@ const goToHome = () => {
 }
 
 // 生命周期
-onMounted(() => {
-	// 获取页面参数
-	const pages = getCurrentPages()
-	const currentPage = pages[pages.length - 1]
-	const options = currentPage.options
+onLoad(async (options) => {
+	console.log('支付成功页面onLoad参数:', options)
 	
-	if (options.orderId) {
-		loadOrderInfo(options.orderId)
+	if (options && options.orderId) {
+		console.log('获取到订单ID:', options.orderId)
+		try {
+			await loadOrderInfo(options.orderId)
+		} catch (error) {
+			console.error('加载订单信息失败，使用模拟数据:', error)
+			initMockData()
+		}
 	} else {
+		console.log('没有订单ID，使用模拟数据')
 		// 使用模拟数据
 		initMockData()
 	}
+})
+
+onMounted(() => {
+	console.log('支付成功页面已挂载')
 })
 
 const loadOrderInfo = async (orderId) => {
@@ -128,17 +144,26 @@ const loadOrderInfo = async (orderId) => {
 		const response = await api.order.getOrderDetail(orderId)
 		const order = response.data
 		
-		orderInfo.value = {
-			orderId: order.id,
-			orderNo: order.orderNo,
-			payAmount: order.payAmount,
-			payTime: formatTime(order.payTime),
-			paymentMethod: getPaymentMethodName(order.paymentMethod),
-			goods: order.goods || [],
-			address: order.address || {}
+		if (order) {
+			orderInfo.value = {
+				orderId: order.id || orderId,
+				orderNo: order.orderNo || 'EH' + Date.now(),
+				payAmount: order.payAmount || '0.00',
+				payTime: formatTime(order.payTime || new Date()),
+				paymentMethod: getPaymentMethodName(order.paymentMethod) || '微信支付',
+				goods: order.goods || [],
+				address: order.address || {
+					name: '',
+					phone: '',
+					fullAddress: ''
+				}
+			}
+		} else {
+			throw new Error('订单数据为空')
 		}
 	} catch (error) {
 		console.error('获取订单信息失败:', error)
+		// 使用模拟数据
 		initMockData()
 	}
 }

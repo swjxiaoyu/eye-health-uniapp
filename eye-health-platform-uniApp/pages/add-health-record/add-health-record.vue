@@ -1,503 +1,171 @@
 <template>
 	<view class="container">
-		<!-- 表单 -->
 		<view class="form-container">
 			<view class="form-item">
 				<text class="form-label">档案名称 *</text>
-				<textarea 
-					v-model="form.name" 
-					placeholder="请输入档案名称" 
-					class="form-textarea"
-					maxlength="50"
-					:auto-height="true"
-				/>
+				<textarea v-model="form.name" placeholder="请输入档案名称" class="form-textarea" maxlength="50" />
 			</view>
-			
 			<view class="form-item">
 				<text class="form-label">年龄 *</text>
-				<picker 
-					mode="selector" 
-					:value="ageIndex" 
-					:range="ageRange"
-					@change="onAgeChange"
-					class="picker-wrapper"
-				>
-					<view class="picker-display">
-						<text class="picker-text">{{ form.age || '请选择年龄' }}</text>
-						<text class="picker-arrow">▼</text>
-					</view>
-				</picker>
+				<input v-model="form.age" placeholder="请输入年龄" class="form-input" type="number" />
 			</view>
-			
 			<view class="form-item">
 				<text class="form-label">性别 *</text>
 				<view class="gender-selector">
-					<view 
-						:class="['gender-option', { active: form.gender === 1 }]"
-						@click="form.gender = 1"
-					>
+					<view :class="['gender-option', { active: form.gender === 1 }]" @click="form.gender = 1">
 						<text class="gender-text">男</text>
 					</view>
-					<view 
-						:class="['gender-option', { active: form.gender === 2 }]"
-						@click="form.gender = 2"
-					>
+					<view :class="['gender-option', { active: form.gender === 2 }]" @click="form.gender = 2">
 						<text class="gender-text">女</text>
 					</view>
 				</view>
 			</view>
-			
 			<view class="form-item">
 				<text class="form-label">身高 (cm)</text>
-				<picker 
-					mode="selector" 
-					:value="heightIndex" 
-					:range="heightRange"
-					@change="onHeightChange"
-					class="picker-wrapper"
-				>
-					<view class="picker-display">
-						<text class="picker-text">{{ form.height || '请选择身高' }}</text>
-						<text class="picker-arrow">▼</text>
-					</view>
-				</picker>
+				<input v-model="form.height" placeholder="请输入身高" class="form-input" type="digit" />
 			</view>
-			
 			<view class="form-item">
 				<text class="form-label">体重 (kg)</text>
-				<picker 
-					mode="selector" 
-					:value="weightIndex" 
-					:range="weightRange"
-					@change="onWeightChange"
-					class="picker-wrapper"
-				>
-					<view class="picker-display">
-						<text class="picker-text">{{ form.weight || '请选择体重' }}</text>
-						<text class="picker-arrow">▼</text>
-					</view>
-				</picker>
+				<input v-model="form.weight" placeholder="请输入体重" class="form-input" type="digit" />
 			</view>
-			
 			<view class="form-item">
 				<text class="form-label">左眼视力</text>
-				<picker 
-					mode="selector" 
-					:value="leftEyeIndex" 
-					:range="visionRange"
-					@change="onLeftEyeChange"
-					class="picker-wrapper"
-				>
-					<view class="picker-display">
-						<text class="picker-text">{{ form.leftEyeVision || '请选择左眼视力' }}</text>
-						<text class="picker-arrow">▼</text>
-					</view>
-				</picker>
+				<input v-model="form.leftEyeVision" placeholder="例如：1.0" class="form-input" type="digit" />
 			</view>
-			
 			<view class="form-item">
 				<text class="form-label">右眼视力</text>
-				<picker 
-					mode="selector" 
-					:value="rightEyeIndex" 
-					:range="visionRange"
-					@change="onRightEyeChange"
-					class="picker-wrapper"
-				>
-					<view class="picker-display">
-						<text class="picker-text">{{ form.rightEyeVision || '请选择右眼视力' }}</text>
-						<text class="picker-arrow">▼</text>
-					</view>
-				</picker>
+				<input v-model="form.rightEyeVision" placeholder="例如：1.0" class="form-input" type="digit" />
 			</view>
-			
 			<view class="form-item">
 				<text class="form-label">眼压 (mmHg)</text>
-				<picker 
-					mode="selector" 
-					:value="eyePressureIndex" 
-					:range="eyePressureRange"
-					@change="onEyePressureChange"
-					class="picker-wrapper"
-				>
-					<view class="picker-display">
-						<text class="picker-text">{{ form.eyePressure || '请选择眼压' }}</text>
-						<text class="picker-arrow">▼</text>
-					</view>
-				</picker>
+				<input v-model="form.eyePressure" placeholder="例如：15" class="form-input" type="digit" />
 			</view>
-			
 			<view class="form-item">
 				<text class="form-label">眼部疾病史</text>
-				<textarea 
-					v-model="form.eyeDiseases" 
-					placeholder="请输入眼部疾病史（如有）" 
-					class="form-textarea"
-					maxlength="200"
-				/>
+				<textarea v-model="form.eyeDiseases" placeholder="请输入眼部疾病史（如有）" class="form-textarea" maxlength="200" />
 			</view>
-			
 			<view class="form-item">
 				<text class="form-label">用药情况</text>
-				<textarea 
-					v-model="form.medications" 
-					placeholder="请输入用药情况（如有）" 
-					class="form-textarea"
-					maxlength="200"
-				/>
+				<textarea v-model="form.medications" placeholder="请输入用药情况（如有）" class="form-textarea" maxlength="200" />
 			</view>
-			
 			<view class="form-item">
 				<text class="form-label">过敏史</text>
-				<textarea 
-					v-model="form.allergies" 
-					placeholder="请输入过敏史（如有）" 
-					class="form-textarea"
-					maxlength="200"
-				/>
+				<textarea v-model="form.allergies" placeholder="请输入过敏史（如有）" class="form-textarea" maxlength="200" />
 			</view>
-			
 			<view class="form-item">
 				<text class="form-label">备注</text>
-				<textarea 
-					v-model="form.notes" 
-					placeholder="请输入备注信息" 
-					class="form-textarea"
-					maxlength="300"
-				/>
+				<textarea v-model="form.notes" placeholder="请输入备注信息" class="form-textarea" maxlength="300" />
 			</view>
 		</view>
+		<!-- 区块链信息提示 -->
+		<view class="blockchain-info">
+			<text class="info-icon">🔗</text>
+			<text class="info-text">数据将保存到区块链并自动同步到数据库</text>
+		</view>
 
-		<!-- 保存按钮 -->
-		<view class="save-btn" @click="saveProfile">
-			<text class="save-btn-text">保存档案</text>
+		<view class="save-btn" @click="saveProfile" :class="{ disabled: isSaving }">
+			<text class="save-btn-text">{{ isSaving ? '保存中...' : '保存到区块链' }}</text>
 		</view>
 	</view>
 </template>
 
 <script setup>
-import { reactive, ref, onMounted } from 'vue'
+import { reactive, ref } from 'vue'
 import { navigation } from '@/utils/navigation.js'
 import { api } from '@/utils/api.js'
+import { connectWallet, storeHealthDataOnChain } from '@/utils/blockchain.js'
 
-// 响应式数据
 const form = reactive({
-	name: '',
-	age: '',
-	gender: 0,
-	height: '',
-	weight: '',
-	leftEyeVision: '',
-	rightEyeVision: '',
-	eyePressure: '',
-	eyeDiseases: '',
-	medications: '',
-	allergies: '',
-	notes: ''
+	name: '', age: '', gender: 0, height: '', weight: '',
+	leftEyeVision: '', rightEyeVision: '', eyePressure: '',
+	eyeDiseases: '', medications: '', allergies: '', notes: ''
 })
 
-// Picker相关数据
-const ageIndex = ref(0)
-const heightIndex = ref(0)
-const weightIndex = ref(0)
-const leftEyeIndex = ref(0)
-const rightEyeIndex = ref(0)
-const eyePressureIndex = ref(0)
+const isSaving = ref(false)
 
-// 年龄范围 (1-120岁)
-const ageRange = ref([])
-for (let i = 1; i <= 120; i++) {
-	ageRange.value.push(i + '岁')
-}
-
-// 身高范围 (100-220cm)
-const heightRange = ref([])
-for (let i = 100; i <= 220; i++) {
-	heightRange.value.push(i + 'cm')
-}
-
-// 体重范围 (20-200kg)
-const weightRange = ref([])
-for (let i = 20; i <= 200; i++) {
-	weightRange.value.push(i + 'kg')
-}
-
-// 视力范围
-const visionRange = ref([
-	'0.1', '0.2', '0.3', '0.4', '0.5', '0.6', '0.7', '0.8', '0.9', '1.0',
-	'1.1', '1.2', '1.3', '1.4', '1.5', '1.6', '1.7', '1.8', '1.9', '2.0'
-])
-
-// 眼压范围 (8-30mmHg)
-const eyePressureRange = ref([])
-for (let i = 8; i <= 30; i++) {
-	eyePressureRange.value.push(i + 'mmHg')
-}
-
-// Picker事件处理
-const onAgeChange = (e) => {
-	ageIndex.value = e.detail.value
-	form.age = ageRange.value[e.detail.value].replace('岁', '')
-}
-
-const onHeightChange = (e) => {
-	heightIndex.value = e.detail.value
-	form.height = heightRange.value[e.detail.value].replace('cm', '')
-}
-
-const onWeightChange = (e) => {
-	weightIndex.value = e.detail.value
-	form.weight = weightRange.value[e.detail.value].replace('kg', '')
-}
-
-const onLeftEyeChange = (e) => {
-	leftEyeIndex.value = e.detail.value
-	form.leftEyeVision = visionRange.value[e.detail.value]
-}
-
-const onRightEyeChange = (e) => {
-	rightEyeIndex.value = e.detail.value
-	form.rightEyeVision = visionRange.value[e.detail.value]
-}
-
-const onEyePressureChange = (e) => {
-	eyePressureIndex.value = e.detail.value
-	form.eyePressure = eyePressureRange.value[e.detail.value].replace('mmHg', '')
-}
-
-// 表单验证
 const validateForm = () => {
 	if (!form.name.trim()) {
-		uni.showToast({
-			title: '请输入档案名称',
-			icon: 'none'
-		})
+		uni.showToast({ title: '请输入档案名称', icon: 'none' })
 		return false
 	}
-	
 	if (!form.age || form.age < 1 || form.age > 120) {
-		uni.showToast({
-			title: '请输入正确的年龄',
-			icon: 'none'
-		})
+		uni.showToast({ title: '请输入正确的年龄', icon: 'none' })
 		return false
 	}
-	
 	if (form.gender === 0) {
-		uni.showToast({
-			title: '请选择性别',
-			icon: 'none'
-		})
+		uni.showToast({ title: '请选择性别', icon: 'none' })
 		return false
 	}
-	
 	return true
 }
 
-// 保存档案
 const saveProfile = async () => {
-	if (!validateForm()) {
-		return
-	}
+	if (!validateForm() || isSaving.value) return
 	
+	isSaving.value = true
 	try {
-		const profileData = {
-			name: form.name.trim(),
-			age: parseInt(form.age),
-			gender: form.gender,
-			height: form.height ? parseFloat(form.height) : null,
-			weight: form.weight ? parseFloat(form.weight) : null,
-			leftEyeVision: form.leftEyeVision ? parseFloat(form.leftEyeVision) : null,
-			rightEyeVision: form.rightEyeVision ? parseFloat(form.rightEyeVision) : null,
-			eyePressure: form.eyePressure ? parseFloat(form.eyePressure) : null,
-			eyeDiseases: form.eyeDiseases.trim() || null,
-			medications: form.medications.trim() || null,
-			allergies: form.allergies.trim() || null,
-			notes: form.notes.trim() || null
+		// 1. 连接MetaMask钱包
+		uni.showLoading({ title: '连接钱包中...', mask: true })
+		const address = await connectWallet(true)
+		uni.hideLoading()
+
+		// 2. 准备区块链数据
+		const eyeExamData = `验光数据-左眼:${form.leftEyeVision || '未测'} 右眼:${form.rightEyeVision || '未测'} 眼压:${form.eyePressure || '未测'}mmHg`
+		const dailyHabits = `基本信息-年龄:${form.age}岁 性别:${form.gender === 1 ? '男' : '女'} 身高:${form.height || '未填'}cm 体重:${form.weight || '未填'}kg 档案名:${form.name}`
+		const medicationRecord = `病史-疾病:${form.eyeDiseases || '无'} 用药:${form.medications || '无'} 过敏:${form.allergies || '无'} 备注:${form.notes || '无'}`
+
+		// 3. 保存到区块链
+		uni.showLoading({ title: '提交到区块链...', mask: true })
+		const blockchainResult = await storeHealthDataOnChain(eyeExamData, dailyHabits, medicationRecord)
+		console.log('区块链保存成功:', blockchainResult)
+
+		// 4. 自动同步到数据库（区块链健康记录表）
+		uni.showLoading({ title: '同步到数据库...', mask: true })
+		const blockchainRecord = {
+			eyeExamData: eyeExamData,
+			dailyHabits: dailyHabits,
+			medicationRecord: medicationRecord,
+			transactionHash: blockchainResult.transactionHash || '',
+			blockNumber: blockchainResult.receipt?.blockNumber?.toString() || '',
+			blockHash: blockchainResult.receipt?.blockHash || '',
+			network: 'Polygon Amoy',
+			timestamp: Math.floor(Date.now() / 1000)
 		}
-		
-		await api.health.createHealthProfile(profileData)
-		
-		uni.showToast({
-			title: '保存成功',
-			icon: 'success'
-		})
-		
-		setTimeout(() => {
-			navigation.goBack()
-		}, 1500)
-		
+		await api.health.addBlockchainHealthRecord(blockchainRecord)
+
+		uni.hideLoading()
+		uni.showToast({ title: '保存成功', icon: 'success' })
+		setTimeout(() => navigation.goBack(), 1500)
 	} catch (error) {
-		console.error('保存健康档案失败:', error)
-		uni.showToast({
-			title: error.message || '保存失败，请重试',
-			icon: 'none'
-		})
+		uni.hideLoading()
+		console.error('保存失败:', error)
+		uni.showToast({ title: error.message || '保存失败，请重试', icon: 'none', duration: 3000 })
+	} finally {
+		isSaving.value = false
 	}
 }
-
-// 生命周期
-onMounted(() => {
-	console.log('添加健康档案页面已挂载')
-})
 </script>
 
 <style scoped>
-.container {
-	min-height: 100vh;
-	background-color: #f5f5f5;
-	padding-bottom: 100rpx;
-}
-
-/* 表单样式 */
-.form-container {
-	padding: 30rpx;
-	background-color: white;
-	margin-bottom: 20rpx;
-}
-
-.form-item {
-	margin-bottom: 40rpx;
-}
-
-.form-item:last-child {
-	margin-bottom: 0;
-}
-
-.form-label {
-	font-size: 28rpx;
-	color: #333;
-	margin-bottom: 20rpx;
-	display: block;
-	font-weight: 500;
-}
-
-/* 输入框样式 */
-.form-input {
-	width: 100%;
-	padding: 24rpx 30rpx;
-	background-color: #ffffff;
-	border-radius: 12rpx;
-	border: 2rpx solid #e9ecef;
-	font-size: 28rpx;
-	color: #333;
-	box-sizing: border-box;
-}
-
-.form-input:focus {
-	border-color: #27ae60;
-	background-color: #ffffff;
-}
-
-/* Picker样式 */
-.picker-wrapper {
-	width: 100%;
-}
-
-.picker-display {
-	width: 100%;
-	padding: 24rpx 30rpx;
-	background-color: #ffffff;
-	border-radius: 12rpx;
-	border: 2rpx solid #e9ecef;
-	font-size: 28rpx;
-	color: #333;
-	box-sizing: border-box;
-	display: flex;
-	justify-content: space-between;
-	align-items: center;
-}
-
-.picker-text {
-	flex: 1;
-	color: #333;
-}
-
-.picker-text:empty::before {
-	content: attr(placeholder);
-	color: #999;
-}
-
-.picker-arrow {
-	color: #999;
-	font-size: 24rpx;
-}
-
-/* 文本域样式 */
-.form-textarea {
-	width: 100%;
-	padding: 24rpx 30rpx;
-	background-color: #ffffff;
-	border-radius: 12rpx;
-	border: 2rpx solid #e9ecef;
-	font-size: 28rpx;
-	color: #333;
-	min-height: 120rpx;
-	box-sizing: border-box;
-}
-
-.form-textarea:focus {
-	border-color: #27ae60;
-	background-color: #ffffff;
-}
-
-/* 档案名称特殊样式 - 单行显示 */
-.form-item:first-child .form-textarea {
-	min-height: 80rpx;
-	max-height: 80rpx;
-	overflow: hidden;
-}
-
-/* 性别选择器 */
-.gender-selector {
-	display: flex;
-	gap: 20rpx;
-}
-
-.gender-option {
-	flex: 1;
-	padding: 24rpx;
-	background-color: #f8f9fa;
-	border-radius: 12rpx;
-	border: 2rpx solid #e9ecef;
-	text-align: center;
-	cursor: pointer;
-	transition: all 0.3s ease;
-}
-
-.gender-option.active {
-	background-color: #27ae60;
-	border-color: #27ae60;
-}
-
-.gender-text {
-	font-size: 28rpx;
-	color: #666;
-	transition: color 0.3s ease;
-}
-
-.gender-option.active .gender-text {
-	color: white;
-}
-
-/* 保存按钮 */
-.save-btn {
-	margin: 40rpx 30rpx;
-	background-color: #27ae60;
-	border-radius: 50rpx;
-	padding: 30rpx;
-	text-align: center;
-	cursor: pointer;
-	transition: background-color 0.3s ease;
-}
-
-.save-btn:hover {
-	background-color: #229954;
-}
-
-.save-btn-text {
-	font-size: 32rpx;
-	color: white;
-	font-weight: bold;
-}
+.container { min-height: 100vh; background-color: #f5f5f5; padding-bottom: 120rpx; }
+.form-container { padding: 30rpx; background-color: white; margin-bottom: 20rpx; }
+.form-item { margin-bottom: 40rpx; }
+.form-item:last-child { margin-bottom: 0; }
+.form-label { font-size: 28rpx; color: #333; margin-bottom: 20rpx; display: block; font-weight: 500; }
+.form-input { width: 100%; padding: 24rpx 30rpx; background-color: #ffffff; border-radius: 12rpx; border: 2rpx solid #e9ecef; font-size: 28rpx; color: #333; box-sizing: border-box; }
+.form-input:focus { border-color: #27ae60; }
+.form-textarea { width: 100%; padding: 24rpx 30rpx; background-color: #ffffff; border-radius: 12rpx; border: 2rpx solid #e9ecef; font-size: 28rpx; color: #333; min-height: 120rpx; box-sizing: border-box; }
+.form-textarea:focus { border-color: #27ae60; }
+.gender-selector { display: flex; gap: 20rpx; }
+.gender-option { flex: 1; padding: 24rpx; background-color: #f8f9fa; border-radius: 12rpx; border: 2rpx solid #e9ecef; text-align: center; transition: all 0.3s ease; }
+.gender-option.active { background-color: #27ae60; border-color: #27ae60; }
+.gender-text { font-size: 28rpx; color: #666; transition: color 0.3s ease; }
+.gender-option.active .gender-text { color: white; }
+.blockchain-info { padding: 30rpx; background-color: #e8f5e8; border-radius: 20rpx; margin: 30rpx; display: flex; align-items: center; gap: 15rpx; }
+.info-icon { font-size: 40rpx; }
+.info-text { font-size: 26rpx; color: #27ae60; flex: 1; }
+.save-btn { margin: 40rpx 30rpx; background-color: #27ae60; border-radius: 50rpx; padding: 30rpx; text-align: center; }
+.save-btn.disabled { background-color: #ccc; opacity: 0.6; }
+.save-btn-text { font-size: 32rpx; color: white; font-weight: bold; }
 </style>
+

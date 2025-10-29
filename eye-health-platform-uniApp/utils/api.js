@@ -328,6 +328,16 @@ export const api = {
 				method: 'PUT',
 				loadingText: '确认收货中...'
 			})
+		},
+		
+		// 更新订单支付状态
+		updateOrderPaymentStatus(id, paymentData) {
+			return request({
+				url: `/order/${id}/payment-status`,
+				method: 'PUT',
+				data: paymentData,
+				loading: false // 已在外部显示loading
+			})
 		}
 	},
 	

@@ -1,11 +1,13 @@
 <template>
 	<view class="container">
-		<!-- 头部Logo -->
-		<view class="header">
-			<image src="/static/logo.png" class="logo" mode="aspectFit"></image>
-			<text class="app-name">全球去中心化眼健康平台</text>
-			<text class="app-desc">守护您的眼部健康</text>
+	<!-- 头部Logo -->
+	<view class="header">
+		<view class="logo">
+			<text class="logo-icon">👁️</text>
 		</view>
+		<text class="app-name">全球去中心化眼健康平台</text>
+		<text class="app-desc">守护您的眼部健康</text>
+	</view>
 
 		<!-- 登录表单 -->
 		<view class="login-form">
@@ -437,9 +439,15 @@ onMounted(() => {
 }
 
 .logo {
-	width: 120rpx;
-	height: 120rpx;
+	display: flex;
+	justify-content: center;
+	align-items: center;
 	margin-bottom: 30rpx;
+}
+
+.logo-icon {
+	font-size: 120rpx;
+	display: block;
 }
 
 .app-name {

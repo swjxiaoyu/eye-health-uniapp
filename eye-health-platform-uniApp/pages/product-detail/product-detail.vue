@@ -332,11 +332,12 @@ const updateCartStatus = async () => {
 // 立即购买
 const buyNow = async () => {
 	try {
-		// 先添加到购物车
-		await addToCart()
+		console.log('立即购买，商品ID:', product.id, '数量:', quantity.value)
 		
-		// 跳转到订单确认页面
-		navigation.navigate('/pages/order-confirm/order-confirm')
+		// 直接跳转到订单确认页面，带上商品信息参数
+		uni.navigateTo({
+			url: `/pages/order-confirm/order-confirm?goodsId=${product.id}&quantity=${quantity.value}&isDirectBuy=true`
+		})
 		
 	} catch (error) {
 		console.error('立即购买失败:', error)

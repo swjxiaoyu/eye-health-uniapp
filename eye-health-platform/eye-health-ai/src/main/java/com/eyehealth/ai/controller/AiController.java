@@ -134,30 +134,51 @@ public class AiController {
                 return smartAgentService.smartChatStream(trimmedMessage, userId, sessionToUse.getId())
                         .doOnNext(sse -> {
                             // 每收到一个事件块，追加内容用于后续保存
-                            String content = sse.data(); // 提取文本内容
-                            log.debug("SSE 数据块: event={}, data={}", sse.event(), content);
-                            if ("message".equals(sse.event())) { // 只记录正常消息
-                                fullResponseRef.get().append(content);
+                            try {
+                                String content = sse.data(); // 提取文本内容
+                                
+                                // null 检查
+                                if (content != null && !content.isEmpty()) {
+                                    log.debug("SSE 数据块: event={}, data={}", sse.event(), content);
+                                    if ("message".equals(sse.event())) { // 只记录正常消息
+                                        fullResponseRef.get().append(content);
+                                    }
+                                }
+                            } catch (Exception e) {
+                                log.warn("处理 SSE 数据块时出错", e);
                             }
                         })
                         .doOnComplete(() -> {
-                            String fullResponse = fullResponseRef.get().toString().trim();
-                            if (!fullResponse.isEmpty()) {
-                                CompletableFuture.runAsync(() -> {
-                                    chatHistoryService.saveAiMessage(userId, fullResponse, sessionFinal.getId());
-                                    smartAgentService.saveToSessionContext(
-                                            sessionFinal.getId(),
-                                            trimmedMessage,
-                                            fullResponse,
-                                            null,
-                                            null
-                                    );
-                                });
+                            try {
+                                String fullResponse = fullResponseRef.get().toString().trim();
+                                if (!fullResponse.isEmpty()) {
+                                    CompletableFuture.runAsync(() -> {
+                                        try {
+                                            chatHistoryService.saveAiMessage(userId, fullResponse, sessionFinal.getId());
+                                            smartAgentService.saveToSessionContext(
+                                                    sessionFinal.getId(),
+                                                    trimmedMessage,
+                                                    fullResponse,
+                                                    null,
+                                                    null
+                                            );
+                                        } catch (Exception e) {
+                                            log.error("保存聊天历史失败", e);
+                                        }
+                                    });
+                                }
+                            } catch (Exception e) {
+                                log.error("处理完整响应时出错", e);
                             }
                         })
                         .doOnError(error -> {
+                            log.error("AI 流式响应错误", error);
                             CompletableFuture.runAsync(() -> {
-                                chatHistoryService.saveAiMessage(userId, "❌ AI 生成异常：" + error.getMessage(), sessionFinal.getId());
+                                try {
+                                    chatHistoryService.saveAiMessage(userId, "❌ AI 生成异常：" + error.getMessage(), sessionFinal.getId());
+                                } catch (Exception e) {
+                                    log.error("保存错误消息失败", e);
+                                }
                             });
                         });
 

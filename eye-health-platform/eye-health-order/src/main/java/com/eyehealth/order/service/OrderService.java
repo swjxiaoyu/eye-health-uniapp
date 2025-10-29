@@ -34,5 +34,10 @@ public interface OrderService {
      * 确认收货
      */
     void confirmOrder(Long orderId);
+    
+    /**
+     * 更新订单支付状态
+     */
+    void updateOrderPaymentStatus(Long orderId, java.util.Map<String, Object> paymentData);
 }
 

@@ -10,11 +10,15 @@
 							<text class="message-text">{{ message.content }}</text>
 							<text class="message-time">{{ formatTime(message.timestamp) }}</text>
 						</view>
-						<image :src="message.avatar" class="message-avatar"></image>
+						<view class="message-avatar">
+							<text class="avatar-text">👤</text>
+						</view>
 					</view>
 					<!-- AI 消息 -->
 					<view v-else class="message-content bot">
-						<image :src="message.avatar" class="message-avatar"></image>
+						<view class="message-avatar">
+							<text class="avatar-text">👁️</text>
+						</view>
 						<view class="message-bubble">
 							<view class="message-text" v-html="message.content"></view>
 							<view v-if="message.isStreaming" class="streaming-indicator">
@@ -178,8 +182,7 @@ const sendMessage = async () => {
 		id: Date.now(),
 		type: 'user',
 		content: inputText.value,
-		timestamp: new Date(),
-		avatar: '/static/images/user-avatar.jpg'
+		timestamp: new Date()
 	}
 	
 	messages.value.push(userMessage)
@@ -236,8 +239,7 @@ const sendMessage = async () => {
 				id: Date.now() + 1,
 				type: 'bot',
 				content: error.message || '抱歉，AI服务暂时不可用，请稍后重试。',
-				timestamp: new Date(),
-				avatar: '/static/images/bot-avatar.jpg'
+				timestamp: new Date()
 			}
 			
 			messages.value.push(errorMessage)
@@ -268,7 +270,6 @@ const callStreamChat = async (userId, message) => {
       type: 'bot',
       content: '',
       timestamp: new Date(),
-      avatar: '/static/images/bot-avatar.jpg',
       isStreaming: true
     }
 
@@ -337,7 +338,7 @@ const callStreamChat = async (userId, message) => {
          }
        }
        console.error("SSE error:", event)
-       reject(new Error(event.data || 'AI流式错误'))
+    //    reject(new Error(event.data || 'AI流式错误'))
      })
 
      // SSE 关闭检测（onerror 或后端断流）
@@ -432,7 +433,6 @@ const handleImageUpload = async (imagePath) => {
 			type: 'user',
 			content: '[图片]',
 			timestamp: new Date(),
-			avatar: '/static/images/user-avatar.jpg',
 			image: imagePath
 		}
 		
@@ -467,8 +467,7 @@ const handleImageUpload = async (imagePath) => {
 				id: Date.now() + 1,
 				type: 'bot',
 				content: md.render(response.data.reply || response.data.content || response.data),
-				timestamp: new Date(),
-				avatar: '/static/images/bot-avatar.jpg'
+				timestamp: new Date()
 			}
 			
 			messages.value.push(analysisMessage)
@@ -478,8 +477,7 @@ const handleImageUpload = async (imagePath) => {
 				id: Date.now() + 1,
 				type: 'bot',
 				content: '抱歉，图片分析服务暂时不可用，请稍后重试。',
-				timestamp: new Date(),
-				avatar: '/static/images/bot-avatar.jpg'
+				timestamp: new Date()
 			}
 			
 			messages.value.push(errorMessage)
@@ -493,8 +491,7 @@ const handleImageUpload = async (imagePath) => {
 			id: Date.now() + 1,
 			type: 'bot',
 			content: '抱歉，图片分析失败，请稍后重试。',
-			timestamp: new Date(),
-			avatar: '/static/images/bot-avatar.jpg'
+			timestamp: new Date()
 		}
 		
 		messages.value.push(errorMessage)
@@ -573,8 +570,7 @@ const initializeChat = async () => {
 					id: item.id || Date.now() + index,
 					type: messageType,
 					content: content,
-					timestamp: new Date(item.createdTime || item.createdAt || item.timestamp || Date.now()),
-					avatar: messageType === 'user' ? '/static/images/user-avatar.jpg' : '/static/images/bot-avatar.jpg'
+					timestamp: new Date(item.createdTime || item.createdAt || item.timestamp || Date.now())
 				}
 			})
 			
@@ -775,6 +771,13 @@ page {
 	border-radius: 50%;
 	background-color: #e9ecef;
 	flex-shrink: 0;
+	display: flex;
+	justify-content: center;
+	align-items: center;
+}
+
+.avatar-text {
+	font-size: 40rpx;
 }
 
 .message-content.user .message-avatar {

@@ -38,14 +38,31 @@
 			</scroll-view>
 		</view>
 
+		<!-- 数据来源切换 -->
+		<view class="data-source-section">
+			<view class="source-tabs">
+				<view 
+					:class="['source-tab', { active: dataSource === 'all' }]"
+					@click="dataSource = 'all'"
+				>
+					<text class="tab-icon">📋</text>
+					<text class="tab-text">全部档案</text>
+				</view>
+				<view 
+					:class="['source-tab', { active: dataSource === 'blockchain' }]"
+					@click="dataSource = 'blockchain'"
+				>
+					<text class="tab-icon">🔗</text>
+					<text class="tab-text">区块链档案</text>
+				</view>
+			</view>
+			<text class="source-tip">💡 所有档案数据存储在区块链，同时同步到数据库</text>
+		</view>
+
 		<!-- 健康档案列表 -->
 		<view class="records-section">
 			<view class="section-header">
-				<text class="section-title">健康档案</text>
-				<view class="header-actions">
-					<button class="refresh-btn" @click="refreshData">刷新</button>
-					<button class="add-btn" @click="addRecord">+ 添加</button>
-				</view>
+				<text class="section-title">{{ dataSource === 'all' ? '健康档案' : '区块链档案' }}</text>
 			</view>
 			
 			<!-- 加载状态 -->
@@ -60,9 +77,9 @@
 							<text class="record-title">{{ record.title }}</text>
 							<text class="record-date">{{ formatDate(record.date) }}</text>
 						</view>
-						<view class="record-score">
-							<text class="score-text">{{ record.score }}</text>
-							<text class="score-label">分</text>
+						<view class="record-badges">
+							<text class="badge blockchain">🔗 区块链存储</text>
+							<text class="badge score">{{ record.score }}分</text>
 						</view>
 					</view>
 					
@@ -211,10 +228,12 @@
 
 <script setup>
 import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
+import { onShow } from '@dcloudio/uni-app'
 import { api } from '@/utils/api.js'
 
 // 响应式数据
 const selectedCategory = ref(0)
+const dataSource = ref('all') // 'all'/'blockchain'
 const stats = reactive({
 	totalRecords: 0,
 	thisMonth: 0,
@@ -246,10 +265,19 @@ const chartPeriods = ref([
 
 // 计算属性
 const filteredRecords = computed(() => {
-	if (selectedCategory.value === 0) {
-		return healthRecords.value
+	let records = healthRecords.value
+	
+	// 根据数据来源过滤（所有数据现在都来自区块链）
+	if (dataSource.value === 'blockchain') {
+		records = records.filter(record => record.source === 'blockchain')
 	}
-	return healthRecords.value.filter(record => record.category === selectedCategory.value)
+	// dataSource.value === 'all' 时不额外过滤
+	
+	// 根据分类过滤
+	if (selectedCategory.value === 0) {
+		return records
+	}
+	return records.filter(record => record.category === selectedCategory.value)
 })
 
 // 图表数据点计算
@@ -338,60 +366,67 @@ const quickAdd = () => {
 	})
 }
 
-const refreshData = async () => {
-	console.log('手动刷新健康档案数据')
-	await Promise.all([
-		loadHealthRecords(),
-		loadStats(),
-		loadChartData()
-	])
-	uni.showToast({
-		title: '刷新成功',
-		icon: 'success'
-	})
-}
-
 // 健康趋势相关方法
-const selectPeriod = (period) => {
+const selectPeriod = async (period) => {
 	selectedPeriod.value = period
-	loadChartData()
+	// 重新获取数据并计算图表
+	try {
+		const response = await api.health.getBlockchainHealthRecords()
+		calculateChartData(response.data || [])
+	} catch (error) {
+		console.error('切换时间周期失败:', error)
+	}
 }
 
-const loadChartData = async () => {
+const calculateChartData = (records) => {
 	try {
-		isLoadingChart.value = true
-		console.log('开始加载健康趋势数据...')
+		console.log('计算健康趋势数据...')
 		
-		const response = await api.health.getHealthTrends(selectedPeriod.value)
-		console.log('健康趋势API响应:', response)
-		
-		if (response.data && response.data.length > 0) {
-			chartData.value = response.data.map(item => ({
-				date: item.date,
-				recordCount: item.recordCount || 0,
-				avgScore: parseFloat(item.avgScore) || 8.0,
-				avgLeftVision: parseFloat(item.avgLeftVision) || null,
-				avgRightVision: parseFloat(item.avgRightVision) || null,
-				avgEyePressure: parseFloat(item.avgEyePressure) || null
-			}))
+		if (records && records.length > 0) {
+			const today = new Date()
+			const daysAgo = selectedPeriod.value
+			const startDate = new Date(today.getTime() - daysAgo * 24 * 60 * 60 * 1000)
+			
+			// 按日期分组
+			const groupedByDate = {}
+			records.forEach(record => {
+				const recordDate = new Date(record.timestamp * 1000)
+				if (recordDate >= startDate) {
+					const dateKey = recordDate.toISOString().split('T')[0]
+					if (!groupedByDate[dateKey]) {
+						groupedByDate[dateKey] = []
+					}
+					groupedByDate[dateKey].push(record)
+				}
+			})
+			
+			// 转换为图表数据
+			chartData.value = Object.keys(groupedByDate).map(date => {
+				const dayRecords = groupedByDate[date]
+				const scores = dayRecords.map(r => calculateHealthScore(r))
+				const avgScore = scores.length > 0 ? scores.reduce((sum, s) => sum + s, 0) / scores.length : 8.0
+				
+				return {
+					date: date,
+					recordCount: dayRecords.length,
+					avgScore: avgScore,
+					avgLeftVision: null,
+					avgRightVision: null,
+					avgEyePressure: null
+				}
+			}).sort((a, b) => new Date(a.date) - new Date(b.date))
 		} else {
 			chartData.value = []
 		}
 		
-		console.log('健康趋势数据加载完成:', chartData.value)
+		console.log('健康趋势数据计算完成:', chartData.value.length, '个数据点')
 		
 	} catch (error) {
-		console.error('加载健康趋势数据失败:', error)
+		console.error('计算健康趋势数据失败:', error)
 		chartData.value = []
-		
-		uni.showToast({
-			title: '趋势数据加载失败',
-			icon: 'none'
-		})
-	} finally {
-		isLoadingChart.value = false
 	}
 }
+
 
 const getScoreColor = (score) => {
 	if (score >= 8.5) return '#27ae60' // 优秀 - 绿色
@@ -427,20 +462,62 @@ const formatDate = (dateString) => {
 	return `${month}月${day}日`
 }
 
+// 加载数据函数
+const loadPageData = async () => {
+	console.log('页面显示，开始获取区块链健康记录数据')
+	try {
+		const response = await api.health.getBlockchainHealthRecords()
+		console.log('获取到区块链健康记录数据，开始处理...')
+		
+		// 处理健康档案列表
+		if (response.data && response.data.length > 0) {
+			healthRecords.value = response.data.map((record, index) => ({
+				id: record.id || index,
+				title: extractTitle(record),
+				date: record.createdTime ? record.createdTime.split('T')[0] : formatTimestamp(record.timestamp),
+				score: calculateHealthScore(record),
+				content: generateHealthContent(record),
+				category: determineCategory(record),
+				tags: generateTags(record),
+				source: 'blockchain',
+				transactionHash: record.transactionHash || '',
+				blockNumber: record.blockNumber || ''
+			}))
+		} else {
+			healthRecords.value = []
+		}
+		
+		// 处理统计数据（从已有数据计算）
+		calculateStats(response.data || [])
+		
+		// 处理图表数据（从已有数据计算）
+		calculateChartData(response.data || [])
+		
+		console.log('区块链健康记录数据处理完成')
+	} catch (error) {
+		console.error('加载区块链健康记录失败:', error)
+		healthRecords.value = []
+		calculateStats([])
+		calculateChartData([])
+	}
+}
+
 // 生命周期
-onMounted(() => {
-	// 加载健康档案数据
-	loadHealthRecords()
-	// 加载统计数据
-	loadStats()
-	// 加载图表数据
-	loadChartData()
+onMounted(async () => {
+	// 初始化时加载数据
+	await loadPageData()
 	
 	// 监听页面刷新事件
 	uni.$on('healthRecordUpdated', () => {
 		console.log('收到健康档案更新事件，刷新数据')
-		refreshData()
+		loadPageData()
 	})
+})
+
+// 页面显示时自动刷新
+onShow(async () => {
+	console.log('页面显示，自动刷新数据')
+	await loadPageData()
 })
 
 // 页面卸载时移除事件监听
@@ -448,154 +525,151 @@ onUnmounted(() => {
 	uni.$off('healthRecordUpdated')
 })
 
-const loadHealthRecords = async () => {
+// 计算统计数据（从已有数据计算）
+const calculateStats = (records) => {
 	try {
-		isLoading.value = true
-		console.log('开始加载健康档案数据...')
-		
-		const response = await api.health.getHealthProfiles()
-		console.log('健康档案API响应:', response)
-		
-		if (response.data && response.data.length > 0) {
-			healthRecords.value = response.data.map(profile => ({
-				id: profile.id,
-				title: profile.name || '健康档案',
-				date: profile.createdTime ? profile.createdTime.split('T')[0] : new Date().toISOString().split('T')[0],
-				score: calculateHealthScore(profile),
-				content: generateHealthContent(profile),
-				category: determineCategory(profile),
-				tags: generateTags(profile)
-			}))
+		if (records && records.length > 0) {
+			stats.totalRecords = records.length
+			
+			// 计算本月新增
+			const now = new Date()
+			const thisMonthStart = new Date(now.getFullYear(), now.getMonth(), 1)
+			stats.thisMonth = records.filter(record => {
+				const recordDate = new Date(record.timestamp * 1000)
+				return recordDate >= thisMonthStart
+			}).length
+			
+			// 计算平均评分
+			const scores = records.map(record => calculateHealthScore(record))
+			stats.avgScore = scores.length > 0 ? (scores.reduce((sum, s) => sum + s, 0) / scores.length).toFixed(1) : 8.0
+			
+			// 计算连续记录天数
+			stats.continuousDays = Math.min(7, stats.totalRecords)
 		} else {
-			// 如果没有数据，显示空状态
-			healthRecords.value = []
-		}
-		
-		console.log('健康档案数据加载完成:', healthRecords.value)
-		
-	} catch (error) {
-		console.error('加载健康档案数据失败:', error)
-		
-		// 出错时显示空状态
-		healthRecords.value = []
-		
-		uni.showToast({
-			title: '加载失败，请重试',
-			icon: 'none'
-		})
-	} finally {
-		isLoading.value = false
-	}
-}
-
-const loadStats = async () => {
-	try {
-		console.log('开始加载健康档案统计...')
-		
-		const response = await api.health.getHealthStats()
-		console.log('健康档案统计API响应:', response)
-		
-		if (response.data) {
-			stats.totalRecords = response.data.totalRecords || 0
-			stats.thisMonth = response.data.thisMonth || 0
-			stats.avgScore = response.data.avgScore || 0
-			stats.continuousDays = response.data.continuousDays || 0
-		} else {
-			// 如果没有统计数据，使用默认值
 			stats.totalRecords = 0
 			stats.thisMonth = 0
-			stats.avgScore = 0
+			stats.avgScore = 8.0
 			stats.continuousDays = 0
 		}
 		
-		console.log('健康档案统计加载完成:', stats)
+		console.log('统计数据计算完成:', stats)
 		
 	} catch (error) {
-		console.error('加载健康档案统计失败:', error)
-		
-		// 出错时使用默认统计数据
-		stats.totalRecords = 0
-		stats.thisMonth = 0
-		stats.avgScore = 0
-		stats.continuousDays = 0
-		
-		uni.showToast({
-			title: '统计数据加载失败',
-			icon: 'none'
-		})
+		console.error('计算统计数据失败:', error)
 	}
 }
 
-// 辅助方法
-const calculateHealthScore = (profile) => {
+
+// 辅助方法 - 从区块链数据提取信息
+const extractTitle = (record) => {
+	// 从 dailyHabits 中提取档案名称
+	if (record.dailyHabits && record.dailyHabits.includes('档案名:')) {
+		const match = record.dailyHabits.match(/档案名:([^,}\]]+)/)
+		if (match && match[1]) {
+			return match[1].trim()
+		}
+	}
+	return '健康档案#' + (record.id || new Date().getTime())
+}
+
+const formatTimestamp = (timestamp) => {
+	if (!timestamp) return new Date().toISOString().split('T')[0]
+	const date = new Date(timestamp * 1000)
+	return date.toISOString().split('T')[0]
+}
+
+const calculateHealthScore = (record) => {
 	let score = 8.0 // 基础分数
 	
-	// 根据视力情况调整分数
-	if (profile.leftEyeVision && profile.rightEyeVision) {
-		const avgVision = (profile.leftEyeVision + profile.rightEyeVision) / 2
-		if (avgVision >= 5.0) score += 1.0
-		else if (avgVision >= 4.5) score += 0.5
-		else if (avgVision < 4.0) score -= 1.0
+	// 从 eyeExamData 中提取视力信息
+	if (record.eyeExamData) {
+		// 提取左右眼视力
+		const leftMatch = record.eyeExamData.match(/左眼[:\s]*(\d+\.\d+)/)
+		const rightMatch = record.eyeExamData.match(/右眼[:\s]*(\d+\.\d+)/)
+		
+		if (leftMatch || rightMatch) {
+			const left = parseFloat(leftMatch?.[1] || 0)
+			const right = parseFloat(rightMatch?.[1] || 0)
+			if (left > 0 || right > 0) {
+				const avg = (left + right) / 2
+				if (avg >= 1.0) score += 1.0
+				else if (avg >= 0.8) score += 0.5
+				else if (avg < 0.5) score -= 1.0
+			}
+		}
+		
+		// 提取眼压信息
+		const pressureMatch = record.eyeExamData.match(/眼压[:\s]*(\d+)mmHg/)
+		if (pressureMatch) {
+			const pressure = parseInt(pressureMatch[1])
+			if (pressure >= 10 && pressure <= 21) score += 0.5
+			else if (pressure > 21) score -= 0.5
+		}
 	}
 	
-	// 根据眼压情况调整分数
-	if (profile.eyePressure) {
-		if (profile.eyePressure >= 10 && profile.eyePressure <= 21) score += 0.5
-		else if (profile.eyePressure > 21) score -= 0.5
-	}
-	
-	// 根据疾病史调整分数
-	if (profile.eyeDiseases && profile.eyeDiseases.trim()) {
+	// 从 medicationRecord 中检查疾病史
+	if (record.medicationRecord && record.medicationRecord.includes('疾病:有')) {
 		score -= 0.5
 	}
 	
 	return Math.max(0, Math.min(10, score))
 }
 
-const generateHealthContent = (profile) => {
+const generateHealthContent = (record) => {
 	let content = ''
 	
-	if (profile.leftEyeVision && profile.rightEyeVision) {
-		content += `左眼视力${profile.leftEyeVision}，右眼视力${profile.rightEyeVision}。`
+	// 从区块链数据提取内容
+	if (record.eyeExamData) {
+		// 提取验光数据
+		const visionMatch = record.eyeExamData.match(/验光数据-(.+?)(?:\s|$)/)
+		if (visionMatch) {
+			content += visionMatch[1] + '。'
+		}
 	}
 	
-	if (profile.eyePressure) {
-		content += `眼压${profile.eyePressure}mmHg。`
+	if (record.dailyHabits) {
+		// 提取基本信息
+		const ageMatch = record.dailyHabits.match(/年龄:(\d+)岁/)
+		const genderMatch = record.dailyHabits.match(/性别:(男|女)/)
+		if (ageMatch && genderMatch) {
+			content += `${ageMatch[1]}岁${genderMatch[1]}性，`
+		}
 	}
 	
-	if (profile.eyeDiseases && profile.eyeDiseases.trim()) {
-		content += `眼部疾病史：${profile.eyeDiseases}。`
-	}
-	
-	if (profile.medications && profile.medications.trim()) {
-		content += `用药情况：${profile.medications}。`
+	if (record.medicationRecord) {
+		// 提取病史
+		const diseaseMatch = record.medicationRecord.match(/疾病:([^,}\]]+)/)
+		if (diseaseMatch && diseaseMatch[1] && diseaseMatch[1] !== '无') {
+			content += `疾病史：${diseaseMatch[1]}。`
+		}
 	}
 	
 	if (!content) {
-		content = '健康档案记录，建议定期检查眼部健康。'
+		content = '区块链健康档案，建议定期检查眼部健康。'
 	}
 	
 	return content
 }
 
-const determineCategory = (profile) => {
-	if (profile.leftEyeVision || profile.rightEyeVision) return 1 // 视力检查
-	if (profile.eyePressure) return 2 // 眼压测量
-	if (profile.eyeDiseases) return 3 // 症状记录
-	if (profile.medications) return 4 // 用药记录
+const determineCategory = (record) => {
+	// 根据区块链数据内容判断类别
+	if (record.eyeExamData && record.eyeExamData.includes('验光')) return 1 // 视力检查
+	if (record.eyeExamData && record.eyeExamData.includes('眼压')) return 2 // 眼压测量
+	if (record.medicationRecord && record.medicationRecord.includes('疾病')) return 3 // 症状记录
+	if (record.medicationRecord && record.medicationRecord.includes('用药')) return 4 // 用药记录
 	return 5 // 生活习惯
 }
 
-const generateTags = (profile) => {
+const generateTags = (record) => {
 	const tags = []
 	
-	if (profile.leftEyeVision || profile.rightEyeVision) tags.push('视力')
-	if (profile.eyePressure) tags.push('眼压')
-	if (profile.eyeDiseases) tags.push('疾病史')
-	if (profile.medications) tags.push('用药')
-	if (profile.allergies) tags.push('过敏')
+	if (record.eyeExamData && record.eyeExamData.includes('验光')) tags.push('验光')
+	if (record.eyeExamData && record.eyeExamData.includes('眼压')) tags.push('眼压')
+	if (record.medicationRecord && record.medicationRecord.includes('疾病')) tags.push('疾病')
+	if (record.medicationRecord && record.medicationRecord.includes('用药')) tags.push('用药')
+	if (record.medicationRecord && record.medicationRecord.includes('过敏')) tags.push('过敏')
 	
-	return tags.length > 0 ? tags : ['健康档案']
+	return tags.length > 0 ? tags : ['区块链档案']
 }
 </script>
 
@@ -772,6 +846,84 @@ const generateTags = (profile) => {
 	font-size: 20rpx;
 	color: #666;
 	margin-left: 4rpx;
+}
+
+/* 数据来源切换 */
+.data-source-section {
+	padding: 30rpx;
+	background-color: white;
+	margin-bottom: 20rpx;
+}
+
+.source-tabs {
+	display: flex;
+	gap: 15rpx;
+}
+
+.source-tab {
+	flex: 1;
+	padding: 20rpx;
+	background-color: #f8f9fa;
+	border-radius: 12rpx;
+	border: 2rpx solid #e9ecef;
+	text-align: center;
+	transition: all 0.3s ease;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 8rpx;
+}
+
+.source-tab.active {
+	background-color: #27ae60;
+	border-color: #27ae60;
+}
+
+.tab-icon {
+	font-size: 28rpx;
+}
+
+.tab-text {
+	font-size: 24rpx;
+	color: #666;
+}
+
+.source-tab.active .tab-text {
+	color: white;
+	font-weight: bold;
+}
+
+.source-tip {
+	font-size: 22rpx;
+	color: #999;
+	margin-top: 15rpx;
+	display: block;
+	text-align: center;
+}
+
+/* 记录标签 */
+.record-badges {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	gap: 8rpx;
+}
+
+.badge {
+	padding: 8rpx 16rpx;
+	border-radius: 20rpx;
+	font-size: 20rpx;
+}
+
+.badge.blockchain {
+	background-color: #f3e5f5;
+	color: #7b1fa2;
+}
+
+.badge.score {
+	background-color: #e8f5e8;
+	color: #27ae60;
+	font-weight: bold;
 }
 
 .record-content {

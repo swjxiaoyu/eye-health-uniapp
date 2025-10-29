@@ -34,3 +34,8 @@ logging:
 # 安全配置
 security:
   enabled: false  # 禁用Spring Security
+minio:
+  endpoint: http://47.110.78.6:9000
+  accessKey: root
+  secretKey: 12345678
+  bucketName: eye

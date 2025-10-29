@@ -70,9 +70,9 @@
 						<text class="menu-text">眼健康区块链数据</text>
 						<text class="menu-arrow">></text>
 					</view>
-					<view class="menu-item" @click="navigateToVisionTest">
-						<view class="menu-icon vision">👁️</view>
-						<text class="menu-text">视力检测记录</text>
+					<view class="menu-item" @click="navigateTo('/pages/add-health-record/add-health-record')">
+						<view class="menu-icon vision">➕</view>
+						<text class="menu-text">添加健康档案</text>
 						<text class="menu-arrow">></text>
 					</view>
 					<view class="menu-item" @click="navigateTo('/pages/ai-recommend/ai-recommend')">
@@ -197,9 +197,9 @@ const navigateToCoupons = async () => {
 }
 
 const navigateToVisionTest = () => {
-	console.log('点击视力检测记录')
+	console.log('点击健康档案')
 	uni.navigateTo({
-		url: '/pages/vision-test/vision-test'
+		url: '/pages/health-record/health-record'
 	})
 }
 

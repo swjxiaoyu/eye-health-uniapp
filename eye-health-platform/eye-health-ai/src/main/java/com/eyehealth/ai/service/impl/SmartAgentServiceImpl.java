@@ -4,8 +4,6 @@ package com.eyehealth.ai.service.impl;
 
 import com.eyehealth.ai.service.SmartAgentService;
 import com.eyehealth.user.service.UserService;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -85,58 +83,21 @@ public class SmartAgentServiceImpl implements SmartAgentService {
             return chatClient.prompt()
                     .user(finalPrompt)
                     .stream()
-                    .chatResponse()
-                    .map(token -> {
-                        // 从 ChatResponse 中取出文本
-                        String content = "";
-                        try {
-                            String json = new ObjectMapper().writeValueAsString(token.getResult());
-                            log.debug("AI原始响应: {}", json);
-                            
-                            // 解析 JSON
-                            JsonNode node = new ObjectMapper().readTree(json);
-                            
-                            // 检查是否是工具调用（tool call）
-                            if (node.has("tool")) {
-                                log.warn("AI返回了工具调用，跳过处理");
-                                content = ""; // 跳过工具调用
-                            } else if (node.has("output")) {
-                                JsonNode output = node.get("output");
-                                if (output.has("text")) {
-                                    content = output.get("text").asText();
-                                } else if (output.has("content")) {
-                                    content = output.get("content").asText();
-                                } else if (output.has("message")) {
-                                    content = output.get("message").asText();
-                                }
-                            } else if (node.has("text")) {
-                                content = node.get("text").asText();
-                            } else if (node.has("content")) {
-                                content = node.get("content").asText();
-                            }
-                            
-                            // 如果内容为空，尝试从result字段获取
-                            if (content.isEmpty() && node.has("result")) {
-                                JsonNode result = node.get("result");
-                                if (result.has("output")) {
-                                    JsonNode output = result.get("output");
-                                    if (output.has("text")) content = output.get("text").asText();
-                                    else if (output.has("content")) content = output.get("content").asText();
-                                }
-                            }
-                            
-                        } catch (Exception e) {
-                            log.error("解析 AI 响应失败", e);
-                            content = "";
+                    .content()
+                    .map(content -> {
+                        // 直接使用返回的内容
+                        if (content == null || content.isEmpty()) {
+                            return null;
                         }
                         
-                        // 过滤掉空内容
-                        if (content.isEmpty()) {
+                        // 过滤掉控制字符
+                        String cleanContent = content.trim();
+                        if (cleanContent.isEmpty()) {
                             return null;
                         }
 
                         // ✅ 使用 ServerSentEvent<String> 包装
-                        return ServerSentEvent.<String>builder(content)
+                        return ServerSentEvent.<String>builder(cleanContent)
                                 .event("message")
                                 .id(String.valueOf(System.currentTimeMillis()))
                                 .retry(Duration.ofSeconds(3))
@@ -163,34 +124,42 @@ public class SmartAgentServiceImpl implements SmartAgentService {
 
     @Override
     public void saveToSessionContext(Long sessionId, String userMessage, String aiResponse, String toolResult, String intent) {
-        List<Map<String, Object>> context = sessionContexts.computeIfAbsent(sessionId, k -> new ArrayList<>());
-        
-        // 添加用户消息
-        Map<String, Object> userEntry = new HashMap<>();
-        userEntry.put("role", "user");
-        userEntry.put("content", userMessage);
-        userEntry.put("timestamp", LocalDateTime.now());
-        context.add(userEntry);
-        
-        // 添加AI回复
-        Map<String, Object> aiEntry = new HashMap<>();
-        aiEntry.put("role", "assistant");
-        aiEntry.put("content", aiResponse);
-        aiEntry.put("timestamp", LocalDateTime.now());
-        if (toolResult != null && !toolResult.isEmpty()) {
-            aiEntry.put("toolResult", toolResult);
+        try {
+            // 空值检查
+            if (userMessage == null) userMessage = "";
+            if (aiResponse == null) aiResponse = "";
+            
+            List<Map<String, Object>> context = sessionContexts.computeIfAbsent(sessionId, k -> new ArrayList<>());
+            
+            // 添加用户消息
+            Map<String, Object> userEntry = new HashMap<>();
+            userEntry.put("role", "user");
+            userEntry.put("content", userMessage);
+            userEntry.put("timestamp", LocalDateTime.now());
+            context.add(userEntry);
+            
+            // 添加AI回复
+            Map<String, Object> aiEntry = new HashMap<>();
+            aiEntry.put("role", "assistant");
+            aiEntry.put("content", aiResponse);
+            aiEntry.put("timestamp", LocalDateTime.now());
+            if (toolResult != null && !toolResult.isEmpty()) {
+                aiEntry.put("toolResult", toolResult);
+            }
+            if (intent != null && !intent.isEmpty()) {
+                aiEntry.put("intent", intent);
+            }
+            context.add(aiEntry);
+            
+            // 限制上下文长度，保留最近10轮对话
+            if (context.size() > 20) {
+                context.subList(0, context.size() - 20).clear();
+            }
+            
+            log.debug("保存会话上下文，会话ID: {}, 上下文大小: {}", sessionId, context.size());
+        } catch (Exception e) {
+            log.error("保存会话上下文失败", e);
         }
-        if (intent != null && !intent.isEmpty()) {
-            aiEntry.put("intent", intent);
-        }
-        context.add(aiEntry);
-        
-        // 限制上下文长度，保留最近10轮对话
-        if (context.size() > 20) {
-            context.subList(0, context.size() - 20).clear();
-        }
-        
-        log.debug("保存会话上下文，会话ID: {}, 上下文大小: {}", sessionId, context.size());
     }
 
     @Override
@@ -444,16 +413,23 @@ public class SmartAgentServiceImpl implements SmartAgentService {
 
     @Override
     public String buildConversationHistory(List<Map<String, Object>> context) {
-        if (context.isEmpty()) {
+        if (context == null || context.isEmpty()) {
             return "无历史对话";
         }
         
         return context.stream()
+                .filter(entry -> entry != null) // 过滤掉 null entry
                 .map(entry -> {
                     String role = (String) entry.get("role");
                     String content = (String) entry.get("content");
+                    
+                    // 处理 null 值
+                    if (role == null) role = "unknown";
+                    if (content == null) content = "(无内容)";
+                    
                     return String.format("%s: %s", "user".equals(role) ? "用户" : "AI", content);
                 })
+                .filter(s -> s != null && !s.isEmpty()) // 过滤掉空字符串
                 .collect(Collectors.joining("\n"));
     }
 
@@ -480,8 +456,74 @@ public class SmartAgentServiceImpl implements SmartAgentService {
             return "用户信息不可用";
         }
         
-        // TODO: 根据实际用户实体构建摘要
-        return "用户信息摘要功能待实现";
+        try {
+            // 使用反射获取用户信息
+            String nickname = getFieldValue(user, "nickname");
+            String phone = getFieldValue(user, "phone");
+            String email = getFieldValue(user, "email");
+            
+            StringBuilder summary = new StringBuilder();
+            summary.append("用户信息：");
+            
+            if (nickname != null && !nickname.isEmpty()) {
+                summary.append("\n昵称：").append(nickname);
+            }
+            
+            if (phone != null && !phone.isEmpty()) {
+                summary.append("\n手机：").append(maskPhone(phone));
+            }
+            
+            if (email != null && !email.isEmpty()) {
+                summary.append("\n邮箱：").append(maskEmail(email));
+            }
+            
+            if (summary.length() == 5) { // 只有"用户信息："这5个字符
+                return "用户信息不可用";
+            }
+            
+            return summary.toString();
+        } catch (Exception e) {
+            log.error("构建用户信息摘要失败", e);
+            return "用户信息摘要生成失败";
+        }
+    }
+    
+    /**
+     * 获取字段值
+     */
+    private String getFieldValue(Object obj, String fieldName) {
+        try {
+            var field = obj.getClass().getDeclaredField(fieldName);
+            field.setAccessible(true);
+            Object value = field.get(obj);
+            return value != null ? value.toString() : null;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+    
+    /**
+     * 脱敏手机号
+     */
+    private String maskPhone(String phone) {
+        if (phone == null || phone.length() < 7) {
+            return phone;
+        }
+        return phone.substring(0, 3) + "****" + phone.substring(phone.length() - 4);
+    }
+    
+    /**
+     * 脱敏邮箱
+     */
+    private String maskEmail(String email) {
+        if (email == null || !email.contains("@")) {
+            return email;
+        }
+        String[] parts = email.split("@");
+        if (parts[0].length() <= 2) {
+            return email;
+        }
+        return parts[0].substring(0, 2) + "***@" + parts[1];
     }
 
     /**

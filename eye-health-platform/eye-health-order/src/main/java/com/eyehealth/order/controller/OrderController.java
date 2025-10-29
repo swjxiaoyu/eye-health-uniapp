@@ -77,6 +77,16 @@ public class OrderController {
         orderService.confirmOrder(orderId);
         return ResultVO.success("确认收货成功");
     }
+    
+    /**
+     * 更新订单支付状态
+     */
+    @PutMapping("/{orderId}/payment-status")
+    public ResultVO<Void> updateOrderPaymentStatus(@PathVariable Long orderId,
+                                                   @RequestBody java.util.Map<String, Object> paymentData) {
+        orderService.updateOrderPaymentStatus(orderId, paymentData);
+        return ResultVO.success("订单支付状态更新成功");
+    }
 }
 
 /**
