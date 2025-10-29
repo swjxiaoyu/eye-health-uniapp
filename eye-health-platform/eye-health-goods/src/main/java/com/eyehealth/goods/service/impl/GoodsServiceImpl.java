@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 /**
@@ -30,8 +31,17 @@ public class GoodsServiceImpl implements GoodsService {
     
     @Autowired
     private UserFavoriteMapper userFavoriteMapper;
-
+    
+    @Autowired(required = false)
     private RedisTemplate<String, Object> redisTemplate;
+    
+    // Redis缓存键前缀
+    private static final String CACHE_KEY_GOODS_DETAIL = "goods:detail:";
+    private static final String CACHE_KEY_GOODS_LIST = "goods:list:";
+    private static final String CACHE_KEY_GOODS_RECOMMEND = "goods:recommend";
+    
+    // 缓存过期时间（秒）
+    private static final long CACHE_EXPIRE_TIME = 3600; // 1小时
     @Override
     public List<GoodsVO> getGoodsList(GoodsQueryDTO queryDTO, Integer current, Integer size) {
         // 设置默认值
@@ -50,21 +60,110 @@ public class GoodsServiceImpl implements GoodsService {
             queryDTO.setStatus(CommonConstant.GOODS_STATUS_ON_SALE);
         }
         
+        // 生成缓存key
+        String cacheKey = generateListCacheKey(queryDTO, current, size);
+        
+        // 先从缓存获取
+        if (redisTemplate != null) {
+            try {
+                Object cached = redisTemplate.opsForValue().get(cacheKey);
+                if (cached instanceof List) {
+                    @SuppressWarnings("unchecked")
+                    List<GoodsVO> cachedGoods = (List<GoodsVO>) cached;
+                    System.out.println("从缓存获取商品列表 - key: " + cacheKey);
+                    return cachedGoods;
+                }
+            } catch (Exception e) {
+                System.err.println("从Redis缓存获取商品列表失败: " + e.getMessage());
+            }
+        }
+        
         // 计算偏移量
         int offset = (current - 1) * size;
         
         // 调用Mapper查询
         List<Goods> goodsList = goodsMapper.selectGoodsList(queryDTO, offset, size);
-        return goodsList.stream().map(this::convertToVO).collect(Collectors.toList());
+        List<GoodsVO> goodsVOList = goodsList.stream().map(this::convertToVO).collect(Collectors.toList());
+        
+        // 存入缓存
+        if (redisTemplate != null && !goodsVOList.isEmpty()) {
+            try {
+                redisTemplate.opsForValue().set(cacheKey, goodsVOList, CACHE_EXPIRE_TIME, TimeUnit.SECONDS);
+                System.out.println("商品列表已缓存 - key: " + cacheKey);
+            } catch (Exception e) {
+                System.err.println("存入Redis缓存失败: " + e.getMessage());
+            }
+        }
+        
+        return goodsVOList;
+    }
+    
+    /**
+     * 生成商品列表缓存key
+     */
+    private String generateListCacheKey(GoodsQueryDTO queryDTO, Integer current, Integer size) {
+        StringBuilder key = new StringBuilder(CACHE_KEY_GOODS_LIST);
+        key.append("status:").append(queryDTO.getStatus() != null ? queryDTO.getStatus() : "all");
+        
+        if (queryDTO.getCategoryId() != null) {
+            key.append(":category:").append(queryDTO.getCategoryId());
+        }
+        
+        if (StrUtil.isNotBlank(queryDTO.getName())) {
+            key.append(":name:").append(queryDTO.getName());
+        }
+        
+        if (queryDTO.getMinPrice() != null) {
+            key.append(":minPrice:").append(queryDTO.getMinPrice());
+        }
+        
+        if (queryDTO.getMaxPrice() != null) {
+            key.append(":maxPrice:").append(queryDTO.getMaxPrice());
+        }
+        
+        key.append(":page:").append(current);
+        key.append(":size:").append(size);
+        
+        return key.toString();
     }
     
     @Override
     public GoodsVO getGoodsDetail(Long goodsId) {
+        // 先从缓存获取
+        if (redisTemplate != null) {
+            String cacheKey = CACHE_KEY_GOODS_DETAIL + goodsId;
+            try {
+                Object cached = redisTemplate.opsForValue().get(cacheKey);
+                if (cached instanceof GoodsVO) {
+                    GoodsVO cachedGoods = (GoodsVO) cached;
+                    System.out.println("从缓存获取商品详情 - 商品ID: " + goodsId);
+                    return cachedGoods;
+                }
+            } catch (Exception e) {
+                System.err.println("从Redis缓存获取数据失败: " + e.getMessage());
+            }
+        }
+        
+        // 从数据库查询
         Goods goods = goodsMapper.selectById(goodsId);
         if (goods == null) {
             return null;
         }
-        return convertToVO(goods);
+        
+        GoodsVO goodsVO = convertToVO(goods);
+        
+        // 存入缓存
+        if (redisTemplate != null && goodsVO != null) {
+            String cacheKey = CACHE_KEY_GOODS_DETAIL + goodsId;
+            try {
+                redisTemplate.opsForValue().set(cacheKey, goodsVO, CACHE_EXPIRE_TIME, TimeUnit.SECONDS);
+                System.out.println("商品详情已缓存 - 商品ID: " + goodsId);
+            } catch (Exception e) {
+                System.err.println("存入Redis缓存失败: " + e.getMessage());
+            }
+        }
+        
+        return goodsVO;
     }
     
     @Override
@@ -73,8 +172,37 @@ public class GoodsServiceImpl implements GoodsService {
             limit = 6;
         }
         
+        // 先从缓存获取
+        if (redisTemplate != null) {
+            String cacheKey = CACHE_KEY_GOODS_RECOMMEND + ":" + limit;
+            try {
+                @SuppressWarnings("unchecked")
+                List<GoodsVO> cachedGoods = (List<GoodsVO>) redisTemplate.opsForValue().get(cacheKey);
+                if (cachedGoods != null) {
+                    System.out.println("从缓存获取推荐商品 - 数量: " + limit);
+                    return cachedGoods;
+                }
+            } catch (Exception e) {
+                System.err.println("从Redis缓存获取推荐商品失败: " + e.getMessage());
+            }
+        }
+        
+        // 从数据库查询
         List<Goods> goodsList = goodsMapper.selectRecommendGoods(limit);
-        return goodsList.stream().map(this::convertToVO).collect(Collectors.toList());
+        List<GoodsVO> goodsVOList = goodsList.stream().map(this::convertToVO).collect(Collectors.toList());
+        
+        // 存入缓存
+        if (redisTemplate != null && !goodsVOList.isEmpty()) {
+            String cacheKey = CACHE_KEY_GOODS_RECOMMEND + ":" + limit;
+            try {
+                redisTemplate.opsForValue().set(cacheKey, goodsVOList, CACHE_EXPIRE_TIME, TimeUnit.SECONDS);
+                System.out.println("推荐商品已缓存 - 数量: " + limit);
+            } catch (Exception e) {
+                System.err.println("存入Redis缓存失败: " + e.getMessage());
+            }
+        }
+        
+        return goodsVOList;
     }
     
     @Override
@@ -115,8 +243,61 @@ public class GoodsServiceImpl implements GoodsService {
             // 更新商品销量
             goodsMapper.updateSales(goodsId, quantity);
             System.out.println("商品销量更新成功 - 商品ID: " + goodsId + ", 销量: " + quantity);
+            
+            // 清除商品详情缓存
+            clearGoodsCache(goodsId);
+            
+            // 清除推荐商品缓存（销量可能影响推荐）
+            if (redisTemplate != null) {
+                try {
+                    redisTemplate.delete(CACHE_KEY_GOODS_RECOMMEND + ":*");
+                } catch (Exception e) {
+                    System.err.println("清除推荐商品缓存失败: " + e.getMessage());
+                }
+            }
         } catch (Exception e) {
             System.err.println("更新商品销量失败 - 商品ID: " + goodsId + ", 错误: " + e.getMessage());
+        }
+    }
+    
+    /**
+     * 清除商品详情缓存
+     */
+    private void clearGoodsCache(Long goodsId) {
+        if (redisTemplate == null || goodsId == null) {
+            return;
+        }
+        
+        try {
+            String cacheKey = CACHE_KEY_GOODS_DETAIL + goodsId;
+            redisTemplate.delete(cacheKey);
+            System.out.println("已清除商品详情缓存 - 商品ID: " + goodsId);
+        } catch (Exception e) {
+            System.err.println("清除缓存失败: " + e.getMessage());
+        }
+    }
+    
+    /**
+     * 清除商品列表缓存（清除所有相关列表缓存）
+     * 当商品信息被修改时调用，确保列表缓存与数据库一致
+     * 示例：updateGoods()、createGoods()、deleteGoods() 等方法
+     */
+    @SuppressWarnings("unused")
+    private void clearGoodsListCache() {
+        if (redisTemplate == null) {
+            return;
+        }
+        
+        try {
+            // 使用通配符删除所有商品列表缓存
+            String pattern = CACHE_KEY_GOODS_LIST + "*";
+            java.util.Set<String> keys = redisTemplate.keys(pattern);
+            if (keys != null && !keys.isEmpty()) {
+                redisTemplate.delete(keys);
+                System.out.println("已清除商品列表缓存，共删除 " + keys.size() + " 个key");
+            }
+        } catch (Exception e) {
+            System.err.println("清除商品列表缓存失败: " + e.getMessage());
         }
     }
     

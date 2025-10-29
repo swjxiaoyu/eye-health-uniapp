@@ -92,6 +92,7 @@ import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { navigation } from '@/utils/navigation.js'
 import { api } from '@/utils/api.js'
+import { checkLoginAndRedirect } from '@/utils/auth.js'
 
 // 响应式数据
 const orderItems = ref([])
@@ -294,6 +295,12 @@ const submitOrder = async () => {
 // 生命周期
 onLoad(async (options) => {
 	console.log('订单确认页面加载，参数:', options)
+	
+	// 检查登录状态
+	if (!checkLoginAndRedirect()) {
+		// 未登录，会跳转到登录页
+		return
+	}
 	
 	if (options.items) {
 		// 从购物车传来的模式

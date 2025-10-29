@@ -165,6 +165,7 @@
 import { ref, reactive, onMounted } from 'vue'
 import { navigation } from '@/utils/navigation.js'
 import api from '@/utils/api.js'
+import { checkLoginAndRedirect } from '@/utils/auth.js'
 
 // 响应式数据
 const currentTab = ref('products')
@@ -389,6 +390,13 @@ const formatTime = (timeStr) => {
 // 生命周期
 onMounted(() => {
 	console.log('我的收藏页面加载完成')
+	
+	// 检查登录状态
+	if (!checkLoginAndRedirect()) {
+		// 未登录，会跳转到登录页
+		return
+	}
+	
 	loadFavorites()
 })
 </script>

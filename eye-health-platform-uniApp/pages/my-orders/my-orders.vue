@@ -18,6 +18,14 @@
 		<!-- 订单列表 -->
 		<view class="order-list" v-if="orders.length > 0">
 			<view class="order-item" v-for="order in orders" :key="order.id" @click="viewOrderDetail(order.id)">
+				<!-- 倒计时组件 - 仅在待支付状态显示 -->
+				<view v-if="order.status === 1" class="order-countdown">
+					<order-countdown 
+						:createdTime="order.createdTime" 
+						@timeout="handleOrderTimeout(order.id)"
+					/>
+				</view>
+				
 				<!-- 订单头部 -->
 				<view class="order-header">
 					<view class="order-info">
@@ -105,6 +113,8 @@ import { ref, onMounted } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import api from '@/utils/api.js'
 import { navigation } from '@/utils/navigation.js'
+import { checkLoginAndRedirect } from '@/utils/auth.js'
+import OrderCountdown from '@/components/order-countdown/order-countdown.vue'
 
 // 响应式数据
 const orders = ref([])
@@ -218,6 +228,32 @@ const goShopping = () => {
 	navigation.switchTab('/pages/mall/mall')
 }
 
+// 处理订单超时
+const handleOrderTimeout = async (orderId) => {
+	console.log('订单超时，自动取消:', orderId)
+	
+	try {
+		// 调用取消订单接口
+		await api.order.cancelOrder(orderId, '系统自动取消：30分钟内未完成支付')
+		
+		uni.showToast({
+			title: '订单已自动取消',
+			icon: 'none',
+			duration: 2000
+		})
+		
+		// 重新加载订单列表
+		loadOrders()
+		
+	} catch (error) {
+		console.error('自动取消订单失败:', error)
+		uni.showToast({
+			title: '取消订单失败',
+			icon: 'none'
+		})
+	}
+}
+
 const formatTime = (timeStr) => {
 	if (!timeStr) return ''
 	const date = new Date(timeStr)
@@ -250,6 +286,13 @@ onLoad((options) => {
 
 onMounted(() => {
 	console.log('我的订单页面已挂载')
+	
+	// 检查登录状态
+	if (!checkLoginAndRedirect()) {
+		// 未登录，会跳转到登录页
+		return
+	}
+	
 	loadOrders()
 })
 </script>
@@ -321,6 +364,12 @@ onMounted(() => {
 	border-radius: 16rpx;
 	margin-bottom: 20rpx;
 	overflow: hidden;
+}
+
+.order-countdown {
+	padding: 20rpx 30rpx;
+	background-color: #fff5f5;
+	border-bottom: 1rpx solid #ffe0e0;
 }
 
 .order-header {

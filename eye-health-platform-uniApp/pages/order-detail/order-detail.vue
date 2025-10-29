@@ -156,11 +156,25 @@
 				确认收货
 			</button>
 			<button 
+				class="action-btn primary" 
+				v-if="orderDetail.status === 4 && !orderDetail.commented"
+				@click="rateProducts"
+			>
+				评价商品
+			</button>
+			<button 
 				class="action-btn secondary" 
 				v-if="orderDetail.status === 4"
 				@click="trackOrder"
 			>
 				查看物流
+			</button>
+			<button 
+				class="action-btn secondary" 
+				v-if="orderDetail.status === 5"
+				@click="trackOrder"
+			>
+				重新下单
 			</button>
 		</view>
 	</view>
@@ -290,6 +304,26 @@ const confirmOrder = async () => {
 const trackOrder = () => {
 	console.log('查看物流:', orderId.value)
 	navigation.navigate(`/pages/logistics-tracking/logistics-tracking?orderId=${orderId.value}`)
+}
+
+// 评价商品
+const rateProducts = () => {
+	console.log('评价商品，订单ID:', orderId.value)
+	
+	// 构建商品列表字符串传递给评价页面
+	const goodsList = orderDetail.value.orderGoods || []
+	if (goodsList.length === 0) {
+		uni.showToast({
+			title: '订单中没有商品',
+			icon: 'none'
+		})
+		return
+	}
+	
+	// 跳转到评价页面，传递订单ID和商品信息
+	uni.navigateTo({
+		url: `/pages/order-rating/order-rating?orderId=${orderId.value}`
+	})
 }
 
 const formatTime = (timeStr) => {

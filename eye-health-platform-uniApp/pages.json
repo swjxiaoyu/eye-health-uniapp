@@ -193,6 +193,18 @@
 			"style": {
 				"navigationBarTitleText": "物流跟踪"
 			}
+		},
+		{
+			"path": "pages/order-rating/order-rating",
+			"style": {
+				"navigationBarTitleText": "评价商品"
+			}
+		},
+		{
+			"path": "pages/my-reviews/my-reviews",
+			"style": {
+				"navigationBarTitleText": "我的评价"
+			}
 		}
 	],
 	"globalStyle": {

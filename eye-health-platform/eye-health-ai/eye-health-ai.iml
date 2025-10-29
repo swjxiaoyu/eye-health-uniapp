@@ -107,6 +107,7 @@
     <orderEntry type="module" module-name="eye-health-health" />
     <orderEntry type="module" module-name="eye-health-user" />
     <orderEntry type="module" module-name="eye-health-goods" />
+    <orderEntry type="library" name="Maven: com.alibaba.fastjson2:fastjson2:2.0.43" level="project" />
     <orderEntry type="library" name="Maven: org.springframework.boot:spring-boot-starter-webflux:3.4.5" level="project" />
     <orderEntry type="library" name="Maven: org.springframework.boot:spring-boot-starter-json:3.4.5" level="project" />
     <orderEntry type="library" name="Maven: com.fasterxml.jackson.datatype:jackson-datatype-jdk8:2.18.3" level="project" />

@@ -8,6 +8,7 @@
         <outputRelativeToContentRoot value="true" />
         <module name="eye-health-trace" />
         <module name="eye-health-notification" />
+        <module name="eye-health-upload" />
         <module name="eye-health-startup" />
         <module name="eye-health-wallet" />
         <module name="eye-health-common" />
@@ -36,6 +37,7 @@
       <module name="eye-health-platform" target="1.5" />
       <module name="eye-health-startup" target="17" />
       <module name="eye-health-trace" target="17" />
+      <module name="eye-health-upload" target="17" />
       <module name="eye-health-user" target="17" />
       <module name="eye-health-wallet" target="17" />
     </bytecodeTargetLevel>
@@ -54,6 +56,7 @@
       <module name="eye-health-pay" options="-parameters" />
       <module name="eye-health-startup" options="-parameters" />
       <module name="eye-health-trace" options="-parameters" />
+      <module name="eye-health-upload" options="-parameters" />
       <module name="eye-health-user" options="-parameters" />
       <module name="eye-health-wallet" options="-parameters" />
     </option>

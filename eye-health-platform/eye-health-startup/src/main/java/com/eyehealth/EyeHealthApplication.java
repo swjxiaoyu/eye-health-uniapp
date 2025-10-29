@@ -8,22 +8,22 @@ import org.springframework.context.annotation.ComponentScan;
 /**
  * Eye Health Platform 主启动类
  * 全球去中心化眼健康平台
- * 
+ *
  * @author EyeHealth Team
  * @version 1.0.0
  */
 @SpringBootApplication(exclude = {SecurityAutoConfiguration.class})
 @ComponentScan(basePackages = {
-    "com.eyehealth.user",
-    "com.eyehealth.goods", 
-    "com.eyehealth.order",
-    "com.eyehealth.health",
-    "com.eyehealth.coupon",
-    "com.eyehealth.ai",
-    "com.eyehealth.common"
+        "com.eyehealth.user",
+        "com.eyehealth.goods",
+        "com.eyehealth.order",
+        "com.eyehealth.health",
+        "com.eyehealth.coupon",
+        "com.eyehealth.ai",
+        "com.eyehealth.common", "com.eyehealth.upload",
 })
 public class EyeHealthApplication {
-    
+
     public static void main(String[] args) {
         SpringApplication.run(EyeHealthApplication.class, args);
         System.out.println("=================================");

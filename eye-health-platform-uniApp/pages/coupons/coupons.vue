@@ -122,6 +122,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { api } from '@/utils/api.js'
+import { checkLoginAndRedirect } from '@/utils/auth.js'
 
 // 响应式数据
 const activeTab = ref('available')
@@ -262,6 +263,13 @@ const useCoupon = (coupon) => {
 // 生命周期
 onMounted(() => {
 	console.log('优惠券页面加载')
+	
+	// 检查登录状态
+	if (!checkLoginAndRedirect()) {
+		// 未登录，会跳转到登录页
+		return
+	}
+	
 	loadAvailableCoupons()
 })
 </script>

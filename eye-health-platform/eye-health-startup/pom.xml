@@ -101,6 +101,13 @@
             <version>1.0.0</version>
         </dependency>
         
+        <!-- 文件上传模块 -->
+        <dependency>
+            <groupId>com.eyehealth</groupId>
+            <artifactId>eye-health-upload</artifactId>
+            <version>1.0.0</version>
+        </dependency>
+        
         <!-- 管理后台模块 -->
         <dependency>
             <groupId>com.eyehealth</groupId>

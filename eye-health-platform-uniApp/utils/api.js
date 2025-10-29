@@ -280,6 +280,57 @@ export const api = {
 				url: `/goods/favorites/${goodsId}/status`,
 				method: 'GET'
 			})
+		},
+		
+		// 提交商品评价
+		submitReview(data) {
+			return request({
+				url: '/goods/review/submit',
+				method: 'POST',
+				data,
+				loadingText: '提交评价中...'
+			})
+		},
+		
+		// 获取订单的评价列表
+		getReviewsByOrder(orderId) {
+			return request({
+				url: `/goods/review/order/${orderId}`,
+				method: 'GET'
+			})
+		},
+		
+		// 获取商品的评价列表
+		getReviewsByGoods(goodsId, current, size) {
+			return request({
+				url: `/goods/review/goods/${goodsId}?current=${current || 1}&size=${size || 10}`,
+				method: 'GET'
+			})
+		},
+		
+		// 获取用户的评价列表
+		getMyReviews() {
+			return request({
+				url: '/goods/review/my',
+				method: 'GET'
+			})
+		},
+		
+		// 获取评价详情
+		getReviewDetail(reviewId) {
+			return request({
+				url: `/goods/review/${reviewId}`,
+				method: 'GET'
+			})
+		},
+		
+		// 删除评价
+		deleteReview(reviewId) {
+			return request({
+				url: `/goods/review/${reviewId}`,
+				method: 'DELETE',
+				loadingText: '删除中...'
+			})
 		}
 	},
 	
@@ -750,6 +801,58 @@ export const api = {
 				url: '/ai/chat-history',
 				method: 'GET',
 				data: params
+			})
+		}
+	},
+	
+	// 文件上传相关
+	upload: {
+		// 上传图片
+		uploadImage(filePath, folder = 'images') {
+			return new Promise((resolve, reject) => {
+				const token = uni.getStorageSync('token')
+				
+				uni.uploadFile({
+					url: BASE_URL + '/upload/image',
+					filePath: filePath,
+					name: 'file',
+					formData: {
+						folder: folder
+					},
+					header: {
+						'Authorization': token ? `Bearer ${token}` : ''
+					},
+					success: (res) => {
+						try {
+							const data = JSON.parse(res.data)
+							if (data.code === 200) {
+								resolve(data)
+							} else {
+								reject(new Error(data.message || '上传失败'))
+							}
+						} catch (e) {
+							reject(new Error('解析响应失败'))
+						}
+					},
+					fail: (err) => {
+						reject(err)
+					}
+				})
+			})
+		},
+		
+		// 批量上传图片
+		uploadImages(filePaths, folder = 'images') {
+			const uploadPromises = filePaths.map(filePath => this.uploadImage(filePath, folder))
+			return Promise.all(uploadPromises)
+		},
+		
+		// 删除图片
+		deleteImage(url) {
+			return request({
+				url: '/upload/image',
+				method: 'DELETE',
+				data: { url }
 			})
 		}
 	}

@@ -116,6 +116,7 @@
     <orderEntry type="library" name="Maven: io.jsonwebtoken:jjwt-jackson:0.11.5" level="project" />
     <orderEntry type="module" module-name="eye-health-user" />
     <orderEntry type="module" module-name="eye-health-goods" />
+    <orderEntry type="library" name="Maven: com.alibaba.fastjson2:fastjson2:2.0.43" level="project" />
     <orderEntry type="module" module-name="eye-health-order" />
     <orderEntry type="module" module-name="eye-health-coupon" />
     <orderEntry type="module" module-name="eye-health-pay" />
@@ -175,7 +176,6 @@
     <orderEntry type="library" name="Maven: org.web3j:core:4.9.8" level="project" />
     <orderEntry type="library" name="Maven: org.web3j:abi:4.9.8" level="project" />
     <orderEntry type="library" name="Maven: org.web3j:utils:4.9.8" level="project" />
-    <orderEntry type="library" name="Maven: org.bouncycastle:bcprov-jdk15on:1.70" level="project" />
     <orderEntry type="library" name="Maven: org.web3j:crypto:4.9.8" level="project" />
     <orderEntry type="library" name="Maven: org.web3j:rlp:4.9.8" level="project" />
     <orderEntry type="library" name="Maven: org.web3j:tuples:4.9.8" level="project" />
@@ -214,6 +214,19 @@
     <orderEntry type="library" name="Maven: org.springframework.boot:spring-boot-starter-websocket:3.4.5" level="project" />
     <orderEntry type="library" name="Maven: org.springframework:spring-messaging:6.2.6" level="project" />
     <orderEntry type="library" name="Maven: org.springframework:spring-websocket:6.2.6" level="project" />
+    <orderEntry type="module" module-name="eye-health-upload" />
+    <orderEntry type="library" name="Maven: io.minio:minio:8.5.2" level="project" />
+    <orderEntry type="library" name="Maven: com.carrotsearch.thirdparty:simple-xml-safe:2.7.1" level="project" />
+    <orderEntry type="library" name="Maven: com.google.guava:guava:30.1.1-jre" level="project" />
+    <orderEntry type="library" name="Maven: com.google.guava:failureaccess:1.0.1" level="project" />
+    <orderEntry type="library" name="Maven: com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava" level="project" />
+    <orderEntry type="library" name="Maven: com.google.code.findbugs:jsr305:3.0.2" level="project" />
+    <orderEntry type="library" name="Maven: org.checkerframework:checker-qual:3.8.0" level="project" />
+    <orderEntry type="library" name="Maven: com.google.errorprone:error_prone_annotations:2.5.1" level="project" />
+    <orderEntry type="library" name="Maven: com.google.j2objc:j2objc-annotations:1.3" level="project" />
+    <orderEntry type="library" name="Maven: org.bouncycastle:bcprov-jdk15on:1.69" level="project" />
+    <orderEntry type="library" name="Maven: org.apache.commons:commons-compress:1.21" level="project" />
+    <orderEntry type="library" name="Maven: org.xerial.snappy:snappy-java:1.1.8.4" level="project" />
     <orderEntry type="module" module-name="eye-health-admin" />
   </component>
 </module>

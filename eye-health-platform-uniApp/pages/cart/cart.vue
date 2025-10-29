@@ -99,6 +99,7 @@ import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
 import { navigation } from '@/utils/navigation.js'
 import { api } from '@/utils/api.js'
 import { cartManager } from '@/utils/cartManager.js'
+import { checkLoginAndRedirect } from '@/utils/auth.js'
 
 // 响应式数据
 const cartItems = ref([])
@@ -427,6 +428,13 @@ const formatSpecs = (specs) => {
 // 生命周期
 onMounted(async () => {
 	console.log('购物车页面已挂载')
+	
+	// 检查登录状态
+	if (!checkLoginAndRedirect()) {
+		// 未登录，会跳转到登录页
+		return
+	}
+	
 	// 加载购物车数据
 	await loadCartData()
 	

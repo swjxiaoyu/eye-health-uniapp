@@ -54,6 +54,11 @@
 						<text class="menu-text">收货地址</text>
 						<text class="menu-arrow">></text>
 					</view>
+					<view class="menu-item" @click="navigateTo('/pages/my-reviews/my-reviews')">
+						<view class="menu-icon review">⭐</view>
+						<text class="menu-text">我的评价</text>
+						<text class="menu-arrow">></text>
+					</view>
 				</view>
 			</view>
 
@@ -138,6 +143,7 @@ import { ref, reactive, onMounted } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import { navigation } from '@/utils/navigation.js'
 import { api } from '@/utils/api.js'
+import { checkLoginAndRedirect } from '@/utils/auth.js'
 
 // 响应式数据
 const userInfo = reactive({
@@ -249,6 +255,12 @@ const logout = () => {
 
 // 生命周期
 onMounted(() => {
+	// 检查登录状态
+	if (!checkLoginAndRedirect(false)) {
+		// 未登录，会跳转到登录页
+		return
+	}
+	
 	// 首次加载用户信息和统计数据（强制刷新）
 	loadUserInfo(true)
 	loadUserStats(true)
@@ -257,6 +269,12 @@ onMounted(() => {
 // 页面显示时刷新用户信息和统计数据（智能刷新）
 onShow(() => {
 	console.log('个人中心页面显示，智能刷新用户信息和统计数据')
+	
+	// 检查登录状态
+	if (!checkLoginAndRedirect(false)) {
+		// 未登录，会跳转到登录页
+		return
+	}
 	
 	// 检查本地存储的用户信息更新时间
 	const storedUserInfo = uni.getStorageSync('userInfo')
