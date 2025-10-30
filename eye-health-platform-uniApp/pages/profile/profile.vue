@@ -65,19 +65,9 @@
 			<view class="menu-group">
 				<text class="group-title">健康管理</text>
 				<view class="menu-list">
-					<view class="menu-item" @click="navigateTo('/pages/health-profile/health-profile')">
-						<view class="menu-icon health">📋</view>
-						<text class="menu-text">健康档案</text>
-						<text class="menu-arrow">></text>
-					</view>
 					<view class="menu-item" @click="navigateTo('/pages/health-record-blockchain/health-record-blockchain')">
 						<view class="menu-icon blockchain">⛓️</view>
 						<text class="menu-text">眼健康区块链数据</text>
-						<text class="menu-arrow">></text>
-					</view>
-					<view class="menu-item" @click="navigateTo('/pages/add-health-record/add-health-record')">
-						<view class="menu-icon vision">➕</view>
-						<text class="menu-text">添加健康档案</text>
 						<text class="menu-arrow">></text>
 					</view>
 					<view class="menu-item" @click="navigateTo('/pages/ai-recommend/ai-recommend')">
@@ -266,9 +256,9 @@ onMounted(() => {
 	loadUserStats(true)
 })
 
-// 页面显示时刷新用户信息和统计数据（智能刷新）
+// 页面显示时自动刷新数据面板
 onShow(() => {
-	console.log('个人中心页面显示，智能刷新用户信息和统计数据')
+	console.log('个人中心页面显示，自动刷新数据面板')
 	
 	// 检查登录状态
 	if (!checkLoginAndRedirect(false)) {
@@ -276,26 +266,10 @@ onShow(() => {
 		return
 	}
 	
-	// 检查本地存储的用户信息更新时间
-	const storedUserInfo = uni.getStorageSync('userInfo')
-	const currentTime = Date.now()
-	
-	// 如果本地存储的用户信息更新时间比上次加载时间新，说明用户信息已更新，需要刷新
-	if (storedUserInfo && storedUserInfo.updateTime && storedUserInfo.updateTime > lastLoadUserInfoTime.value) {
-		console.log('检测到用户信息已更新，强制刷新')
-		loadUserInfo(true)
-		loadUserStats(true)  // 同时刷新统计数据
-	} else if (lastLoadUserInfoTime.value === 0) {
-		// 如果是首次加载，强制刷新
-		console.log('首次加载，强制刷新')
-		loadUserInfo(true)
-		loadUserStats(true)
-	} else {
-		// 其他情况，智能刷新（检查时间间隔）
-		console.log('智能刷新用户信息和统计数据')
-		loadUserInfo(false)
-		loadUserStats(false)
-	}
+	// 每次进入页面都强制刷新用户信息和统计数据
+	console.log('自动刷新用户信息和统计数据')
+	loadUserInfo(true)
+	loadUserStats(true)
 })
 
 const loadUserInfo = async (forceRefresh = false) => {
@@ -362,7 +336,7 @@ const loadUserStats = async (forceRefresh = false) => {
 	try {
 		isLoadingStats.value = true
 		lastLoadTime.value = now
-		console.log('开始加载用户统计数据...')
+		console.log(forceRefresh ? '开始强制刷新用户统计数据...' : '开始加载用户统计数据...')
 		
 		const response = await api.user.getUserStats()
 		console.log('用户统计数据API响应:', response)

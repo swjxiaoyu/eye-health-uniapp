@@ -78,10 +78,12 @@
 				<picker 
 					mode="date" 
 					:value="form.birthday" 
+					:start="startDate"
+					:end="endDate"
 					@change="onBirthdayChange"
 				>
 					<view class="picker-wrapper">
-						<text class="picker-text">{{ form.birthday || '请选择生日' }}</text>
+						<text class="picker-text">{{ formatBirthday(form.birthday) || '请选择生日' }}</text>
 						<text class="picker-arrow">></text>
 					</view>
 				</picker>
@@ -164,6 +166,10 @@ const genderIndex = ref(0)
 const genderOptions = ['男', '女', '保密']
 const isSaving = ref(false)
 
+// 日期选择器范围（当前日期往前100年，往后0年）
+const endDate = new Date().toISOString().split('T')[0]
+const startDate = new Date(new Date().setFullYear(new Date().getFullYear() - 100)).toISOString().split('T')[0]
+
 // 方法
 const goBack = () => {
 	navigation.goBack()
@@ -203,7 +209,48 @@ const onGenderChange = (e) => {
 }
 
 const onBirthdayChange = (e) => {
-	form.birthday = e.detail.value
+	// 确保日期格式为 YYYY-MM-DD
+	const dateValue = e.detail.value
+	if (dateValue) {
+		form.birthday = dateValue
+		console.log('选择的生日:', dateValue)
+	}
+}
+
+// 格式化生日显示
+const formatBirthday = (birthday) => {
+	if (!birthday) return ''
+	
+	// 如果是数组格式 [2025, 10, 28]，转换为日期字符串
+	if (Array.isArray(birthday)) {
+		const [year, month, day] = birthday
+		if (year && month && day) {
+			// 确保月份和日期是两位数
+			const monthStr = String(month).padStart(2, '0')
+			const dayStr = String(day).padStart(2, '0')
+			return `${year}-${monthStr}-${dayStr}`
+		}
+		return ''
+	}
+	
+	// 如果是字符串，检查格式
+	if (typeof birthday === 'string') {
+		// 如果已经是 YYYY-MM-DD 格式，直接返回
+		if (/^\d{4}-\d{2}-\d{2}$/.test(birthday)) {
+			return birthday
+		}
+		
+		// 尝试解析其他格式
+		const date = new Date(birthday)
+		if (!isNaN(date.getTime())) {
+			const year = date.getFullYear()
+			const month = String(date.getMonth() + 1).padStart(2, '0')
+			const day = String(date.getDate()).padStart(2, '0')
+			return `${year}-${month}-${day}`
+		}
+	}
+	
+	return birthday
 }
 
 const saveProfile = async () => {
@@ -356,7 +403,14 @@ const loadUserInfo = () => {
 			form.phone = storedUserInfo.phone || ''
 			form.email = storedUserInfo.email || ''
 			form.gender = storedUserInfo.gender || ''
-			form.birthday = storedUserInfo.birthday || ''
+			
+			// 处理生日格式，确保是 YYYY-MM-DD 格式
+			let birthday = storedUserInfo.birthday || ''
+			if (birthday) {
+				birthday = formatBirthday(birthday)
+			}
+			form.birthday = birthday
+			
 			form.avatar = storedUserInfo.avatar || ''
 			
 			// 设置性别选择器索引

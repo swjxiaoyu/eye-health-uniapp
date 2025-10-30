@@ -228,15 +228,15 @@ const loadProductFavorites = async () => {
 		console.log('商品收藏API响应:', response)
 		
 		if (response && response.data) {
-			// 处理API返回的数据
+			// 处理API返回的数据（GoodsVO格式）
 			productFavorites.value = response.data.map(item => ({
 				id: item.id,
 				name: item.name,
-				description: item.description,
-				price: item.price,
-				originalPrice: item.originalPrice,
-				image: item.images && item.images.length > 0 ? item.images[0] : '/static/images/default-product.png',
-				tags: item.tags || []
+				description: item.description || '',
+				price: item.price || 0,
+				originalPrice: item.originalPrice || null,
+				image: (item.images && item.images.length > 0) ? item.images[0] : (item.image || '/static/images/default-product.png'),
+				tags: []
 			}))
 		} else {
 			productFavorites.value = []

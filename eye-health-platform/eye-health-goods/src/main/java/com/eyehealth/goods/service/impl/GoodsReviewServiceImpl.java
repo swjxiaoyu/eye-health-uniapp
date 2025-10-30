@@ -9,6 +9,7 @@ import com.eyehealth.goods.mapper.GoodsMapper;
 import com.eyehealth.goods.mapper.GoodsReviewMapper;
 import com.eyehealth.goods.service.GoodsReviewService;
 import com.eyehealth.goods.vo.GoodsReviewVO;
+import com.eyehealth.user.mapper.UserMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -28,6 +29,9 @@ public class GoodsReviewServiceImpl implements GoodsReviewService {
     
     @Autowired
     private GoodsMapper goodsMapper;
+    
+    @Autowired(required = false)
+    private UserMapper userMapper;
     
     @Override
     public GoodsReviewVO submitReview(Long userId, GoodsReviewDTO reviewDTO) {
@@ -170,6 +174,19 @@ public class GoodsReviewServiceImpl implements GoodsReviewService {
                 }
             } catch (Exception e) {
                 System.err.println("查询商品信息失败: " + e.getMessage());
+            }
+        }
+        
+        // 查询用户信息
+        if (review.getUserId() != null && userMapper != null) {
+            try {
+                com.eyehealth.user.entity.User user = userMapper.selectById(review.getUserId());
+                if (user != null) {
+                    vo.setUserNickname(user.getNickname() != null ? user.getNickname() : user.getUsername());
+                    vo.setUserAvatar(user.getAvatar());
+                }
+            } catch (Exception e) {
+                System.err.println("查询用户信息失败: " + e.getMessage());
             }
         }
         

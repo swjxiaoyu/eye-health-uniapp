@@ -42,5 +42,12 @@
             <groupId>cn.hutool</groupId>
             <artifactId>hutool-all</artifactId>
         </dependency>
+        
+        <!-- 用户模块 -->
+        <dependency>
+            <groupId>com.eyehealth</groupId>
+            <artifactId>eye-health-user</artifactId>
+            <version>1.0.0</version>
+        </dependency>
     </dependencies>
 </project>

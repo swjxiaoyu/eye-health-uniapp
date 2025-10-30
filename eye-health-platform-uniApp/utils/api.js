@@ -595,51 +595,6 @@ export const api = {
 	
 	// 健康档案相关
 	health: {
-		// 获取健康档案列表
-		getHealthProfiles() {
-			return request({
-				url: '/health/profiles',
-				method: 'GET'
-			})
-		},
-		
-		// 获取健康档案详情
-		getHealthProfileDetail(id) {
-			return request({
-				url: `/health/profile/${id}`,
-				method: 'GET'
-			})
-		},
-		
-		// 创建健康档案
-		createHealthProfile(data) {
-			return request({
-				url: '/health/profile',
-				method: 'POST',
-				data,
-				loadingText: '创建中...'
-			})
-		},
-		
-		// 更新健康档案
-		updateHealthProfile(id, data) {
-			return request({
-				url: `/health/profile/${id}`,
-				method: 'PUT',
-				data,
-				loadingText: '更新中...'
-			})
-		},
-		
-		// 删除健康档案
-		deleteHealthProfile(id) {
-			return request({
-				url: `/health/profile/${id}`,
-				method: 'DELETE',
-				loadingText: '删除中...'
-			})
-		},
-		
 		// 获取健康档案统计
 		getHealthStats() {
 			return request({

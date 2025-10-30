@@ -120,34 +120,66 @@
 		<view class="reviews-section">
 			<view class="section-header">
 				<text class="section-title">用户评价</text>
-				<text class="more-reviews" @click="viewAllReviews">查看全部 ></text>
+				<text class="more-reviews" @click="viewAllReviews" v-if="product.reviews.length > 0">查看全部 ></text>
 			</view>
-			<view class="reviews-list">
+			<view class="reviews-list" v-if="product.reviews.length > 0">
 				<view v-for="review in product.reviews" :key="review.id" class="review-item">
 					<view class="review-header">
-						<image :src="review.avatar" class="review-avatar"></image>
+						<image 
+							:src="review.avatar || '/static/images/default-avatar.jpg'" 
+							class="review-avatar"
+							mode="aspectFill"
+							@error="handleAvatarError"
+						></image>
 						<view class="review-info">
 							<text class="review-name">{{ review.name }}</text>
-							<text class="review-rating">⭐ {{ review.rating }}</text>
+							<view class="review-rating">
+								<text 
+									v-for="(star, index) in 5" 
+									:key="index"
+									class="star"
+									:class="{ active: review.rating >= star }"
+								>
+									⭐
+								</text>
+								<text class="rating-text">{{ review.rating }}分</text>
+							</view>
 						</view>
 						<text class="review-date">{{ review.date }}</text>
 					</view>
-					<text class="review-content">{{ review.content }}</text>
-					<view v-if="review.images" class="review-images">
+					<!-- 评价标签 -->
+					<view class="review-tags" v-if="review.tags && review.tags.length > 0">
+						<text 
+							v-for="tag in review.tags" 
+							:key="tag"
+							class="review-tag"
+						>
+							{{ tag }}
+						</text>
+					</view>
+					<text class="review-content" v-if="review.content">{{ review.content }}</text>
+					<view v-if="review.images && review.images.length > 0" class="review-images">
 						<image 
 							v-for="(img, index) in review.images" 
 							:key="index"
 							:src="img" 
 							class="review-image"
 							mode="aspectFill"
+							@click="previewReviewImage(img, review.images)"
 						></image>
 					</view>
 				</view>
+			</view>
+			<view class="empty-reviews" v-else>
+				<text class="empty-text">暂无评价</text>
 			</view>
 		</view>
 
 		<!-- 底部操作栏 -->
 		<view class="bottom-bar">
+			<view class="favorite-btn" @click="toggleFavorite">
+				<text class="favorite-icon">{{ isFavorite ? '❤️' : '🤍' }}</text>
+			</view>
 			<view class="action-buttons">
 				<button class="action-btn secondary" @click="addToCart">
 					<text class="btn-icon">🛒</text>
@@ -207,26 +239,7 @@ const product = reactive({
 	productionDate: '2024-01-15',
 	batchNumber: 'LT20240115001',
 	blockchainHash: '0x1234567890abcdef...',
-	reviews: [
-		{
-			id: 1,
-			name: '张**',
-			avatar: '/static/images/avatar1.jpg',
-			rating: 5,
-			date: '2024-01-20',
-			content: '效果很好，眼睛疲劳明显缓解，会继续购买',
-			images: ['/static/images/review1.jpg']
-		},
-		{
-			id: 2,
-			name: '李**',
-			avatar: '/static/images/avatar2.jpg',
-			rating: 4,
-			date: '2024-01-18',
-			content: '包装很好，质量不错，推荐给朋友了',
-			images: []
-		}
-	]
+	reviews: []
 })
 
 const selectedSpecs = reactive({})
@@ -249,10 +262,70 @@ const decreaseQuantity = () => {
 
 
 const viewAllReviews = () => {
-	uni.showToast({
-		title: '功能开发中',
-		icon: 'none'
+	// 跳转到商品评价列表页面
+	uni.navigateTo({
+		url: `/pages/goods-reviews/goods-reviews?goodsId=${product.id}`
 	})
+}
+
+// 加载商品评价
+const loadProductReviews = async (goodsId) => {
+	try {
+		console.log('加载商品评价, 商品ID:', goodsId)
+		
+		// 调用后端API获取商品评价（只获取前几条，用于商品详情页展示）
+		const response = await api.goods.getReviewsByGoods(goodsId, 1, 5)
+		const reviewsList = response.data || []
+		
+		// 转换为前端需要的格式
+		product.reviews = reviewsList.map(review => ({
+			id: review.id,
+			name: review.userNickname ? review.userNickname.substring(0, 1) + '**' : '用户***',
+			avatar: review.userAvatar || '/static/images/default-avatar.jpg',
+			rating: review.rating || 5,
+			date: formatReviewDate(review.createdTime),
+			content: review.comment || '',
+			tags: review.tags || [],
+			images: review.images || []
+		}))
+		
+		// 更新评价数量
+		product.reviewCount = reviewsList.length
+		
+		console.log('商品评价加载成功:', product.reviews)
+		
+	} catch (error) {
+		console.error('加载商品评价失败:', error)
+		// 加载失败不影响其他功能，只显示空评价列表
+		product.reviews = []
+	}
+}
+
+// 格式化评价日期
+const formatReviewDate = (timeStr) => {
+	if (!timeStr) return ''
+	const date = new Date(timeStr)
+	const year = date.getFullYear()
+	const month = String(date.getMonth() + 1).padStart(2, '0')
+	const day = String(date.getDate()).padStart(2, '0')
+	return `${year}-${month}-${day}`
+}
+
+// 预览评价图片
+const previewReviewImage = (currentImage, images) => {
+	uni.previewImage({
+		urls: images,
+		current: currentImage
+	})
+}
+
+// 处理头像加载错误
+const handleAvatarError = (e) => {
+	console.error('头像加载失败:', e)
+	// 设置默认头像
+	if (e.target) {
+		e.target.src = '/static/images/default-avatar.jpg'
+	}
 }
 
 // 响应式数据
@@ -278,6 +351,9 @@ onMounted(() => {
 // 购物车相关
 const cartCount = ref(0)
 const isInCart = ref(false)
+
+// 收藏相关
+const isFavorite = ref(false)
 
 // 添加到购物车
 const addToCart = async () => {
@@ -348,6 +424,61 @@ const buyNow = async () => {
 	}
 }
 
+// 检查收藏状态
+const checkFavoriteStatus = async () => {
+	try {
+		if (!product.id) {
+			return
+		}
+		
+		const response = await api.goods.checkFavoriteStatus(product.id)
+		isFavorite.value = response.data || false
+		console.log('收藏状态:', isFavorite.value)
+		
+	} catch (error) {
+		console.error('检查收藏状态失败:', error)
+		isFavorite.value = false
+	}
+}
+
+// 切换收藏状态
+const toggleFavorite = async () => {
+	try {
+		if (!product.id) {
+			uni.showToast({
+				title: '商品ID不存在',
+				icon: 'none'
+			})
+			return
+		}
+		
+		if (isFavorite.value) {
+			// 如果已收藏，则取消收藏
+			await api.goods.removeFromFavorites(product.id)
+			isFavorite.value = false
+			uni.showToast({
+				title: '已取消收藏',
+				icon: 'success'
+			})
+		} else {
+			// 如果未收藏，则添加收藏
+			await api.goods.addToFavorites(product.id)
+			isFavorite.value = true
+			uni.showToast({
+				title: '收藏成功',
+				icon: 'success'
+			})
+		}
+		
+	} catch (error) {
+		console.error('切换收藏状态失败:', error)
+		uni.showToast({
+			title: error.message || '操作失败',
+			icon: 'none'
+		})
+	}
+}
+
 // uniApp页面生命周期 - 获取页面参数
 onLoad((options) => {
 	console.log('onLoad获取到的参数:', options)
@@ -366,6 +497,9 @@ onLoad((options) => {
 	
 	// 更新购物车状态
 	updateCartStatus()
+	
+	// 检查收藏状态
+	checkFavoriteStatus()
 })
 
 const loadProductDetail = async (productId) => {
@@ -405,6 +539,13 @@ const loadProductDetail = async (productId) => {
 			}
 			
 			console.log('产品详情加载成功:', product)
+			
+			// 加载商品评价
+			loadProductReviews(product.id)
+			
+			// 检查收藏状态
+			checkFavoriteStatus()
+			
 		} else {
 			throw new Error('产品数据为空')
 		}
@@ -803,13 +944,45 @@ const loadMockProductDetail = (productId) => {
 }
 
 .review-rating {
+	display: flex;
+	align-items: center;
+	gap: 5rpx;
+	margin-top: 5rpx;
+}
+
+.review-rating .star {
+	font-size: 20rpx;
+	opacity: 0.3;
+}
+
+.review-rating .star.active {
+	opacity: 1;
+}
+
+.rating-text {
 	font-size: 22rpx;
 	color: #ff9500;
+	margin-left: 5rpx;
 }
 
 .review-date {
 	font-size: 22rpx;
 	color: #999;
+}
+
+.review-tags {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 15rpx;
+	margin-bottom: 15rpx;
+}
+
+.review-tag {
+	padding: 8rpx 20rpx;
+	background-color: #e8f5e8;
+	color: #27ae60;
+	border-radius: 20rpx;
+	font-size: 24rpx;
 }
 
 .review-content {
@@ -831,6 +1004,16 @@ const loadMockProductDetail = (productId) => {
 	background-color: #f8f9fa;
 }
 
+.empty-reviews {
+	padding: 60rpx 0;
+	text-align: center;
+}
+
+.empty-text {
+	font-size: 26rpx;
+	color: #999;
+}
+
 /* 底部操作栏 */
 .bottom-bar {
 	position: fixed;
@@ -841,9 +1024,28 @@ const loadMockProductDetail = (productId) => {
 	padding: 20rpx 30rpx;
 	border-top: 1rpx solid #eee;
 	z-index: 999;
+	display: flex;
+	align-items: center;
+	gap: 20rpx;
+}
+
+.favorite-btn {
+	width: 80rpx;
+	height: 80rpx;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 40rpx;
+	background-color: #f8f9fa;
+	border: 2rpx solid #eee;
+}
+
+.favorite-icon {
+	font-size: 40rpx;
 }
 
 .action-buttons {
+	flex: 1;
 	display: flex;
 	gap: 20rpx;
 }

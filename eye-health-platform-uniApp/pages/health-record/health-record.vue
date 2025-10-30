@@ -327,27 +327,15 @@ const deleteRecord = async (recordId) => {
 		success: async (res) => {
 			if (res.confirm) {
 				try {
-					await api.health.deleteHealthProfile(recordId)
-					
-					// 从列表中移除
-					const index = healthRecords.value.findIndex(record => record.id === recordId)
-					if (index > -1) {
-						healthRecords.value.splice(index, 1)
-					}
-					
-					// 更新统计数据
-					stats.totalRecords = healthRecords.value.length
-					stats.avgScore = healthRecords.value.length > 0 ? 
-						(healthRecords.value.reduce((sum, record) => sum + record.score, 0) / healthRecords.value.length).toFixed(1) : 8.0
-					
+					// 区块链记录不支持删除传统 health_profile
 					uni.showToast({
-						title: '删除成功',
-						icon: 'success'
+						title: '该记录不支持删除',
+						icon: 'none'
 					})
 				} catch (error) {
-					console.error('删除健康档案失败:', error)
+					console.error('操作失败:', error)
 					uni.showToast({
-						title: '删除失败，请重试',
+						title: '操作失败，请重试',
 						icon: 'none'
 					})
 				}

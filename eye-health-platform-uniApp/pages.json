@@ -74,12 +74,6 @@
 			}
 		},
 		{
-			"path": "pages/health-profile/health-profile",
-			"style": {
-				"navigationBarTitleText": "健康档案"
-			}
-		},
-		{
 			"path": "pages/ai-recommend/ai-recommend",
 			"style": {
 				"navigationBarTitleText": "AI智能推荐"
