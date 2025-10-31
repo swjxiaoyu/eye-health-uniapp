@@ -46,5 +46,17 @@ public interface BlockchainHealthRecordMapper {
      * 根据ID删除记录（软删除）
      */
     int deleteById(@Param("id") Long id);
+
+	/**
+	 * 管理端列表查询：可按类型过滤并分页
+	 */
+	List<BlockchainHealthRecord> selectList(@Param("type") String type,
+	                                       @Param("offset") Integer offset,
+	                                       @Param("size") Integer size);
+
+	/**
+	 * 管理端列表总数
+	 */
+	int count(@Param("type") String type);
 }
 

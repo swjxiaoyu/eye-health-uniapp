@@ -22,15 +22,8 @@ public class WebConfig implements WebMvcConfigurer {
     @Override
     public void addCorsMappings(CorsRegistry registry) {
         registry.addMapping("/**")
-                // 允许的源
-                .allowedOriginPatterns(
-                    "http://localhost:5173",
-                    "http://localhost:3000", 
-                    "http://localhost:8080",
-                    "http://127.0.0.1:5173",
-                    "http://127.0.0.1:3000",
-                    "http://127.0.0.1:8080"
-                )
+                // 放宽允许源以避免开发端口变化导致CORS失败
+                .allowedOriginPatterns("*")
                 // 允许的HTTP方法
                 .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS", "HEAD", "PATCH")
                 // 允许的请求头

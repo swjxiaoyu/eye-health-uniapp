@@ -47,6 +47,11 @@
         </dependency>
         <dependency>
             <groupId>com.eyehealth</groupId>
+            <artifactId>eye-health-coupon</artifactId>
+            <version>1.0.0</version>
+        </dependency>
+        <dependency>
+            <groupId>com.eyehealth</groupId>
             <artifactId>eye-health-wallet</artifactId>
             <version>1.0.0</version>
         </dependency>

@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI智能推荐 - 眼健康平台</title>
+    <link rel="stylesheet" href="common.css">
+    <style>
+        .ai-container {
+            margin-top: 30px;
+        }
+
+        /* AI分析卡片 */
+        .ai-analysis-section {
+            background: white;
+            border-radius: 12px;
+            padding: 40px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            margin-bottom: 30px;
+        }
+
+        .analysis-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .ai-icon-large {
+            font-size: 48px;
+        }
+
+        .analysis-title {
+            font-size: 28px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .analysis-card {
+            background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+
+        .analysis-card-title {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .analysis-content {
+            font-size: 16px;
+            line-height: 1.8;
+            margin-bottom: 20px;
+        }
+
+        .analysis-tags {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        .analysis-tag {
+            padding: 6px 16px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .confidence-section {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .confidence-label {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .confidence-bar {
+            flex: 1;
+            height: 8px;
+            background: rgba(255,255,255,0.3);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            background: white;
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+
+        .confidence-text {
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        /* 推荐产品 */
+        .recommendations-section {
+            background: white;
+            border-radius: 12px;
+            padding: 40px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            margin-bottom: 30px;
+        }
+
+        .section-title {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 30px;
+            color: #333;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .recommendations-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 25px;
+        }
+
+        .recommendation-card {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 25px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            border: 2px solid transparent;
+        }
+
+        .recommendation-card:hover {
+            background: white;
+            border-color: #27ae60;
+            transform: translateY(-4px);
+            box-shadow: 0 4px 16px rgba(39, 174, 96, 0.15);
+        }
+
+        .recommendation-header {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .recommendation-image {
+            width: 100px;
+            height: 100px;
+            border-radius: 8px;
+            background-size: cover;
+            background-position: center;
+            background-color: #e0e0e0;
+            flex-shrink: 0;
+        }
+
+        .recommendation-info {
+            flex: 1;
+        }
+
+        .recommendation-name {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #333;
+        }
+
+        .recommendation-price {
+            font-size: 24px;
+            color: #e74c3c;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .recommendation-reason {
+            font-size: 14px;
+            color: #666;
+            line-height: 1.6;
+            margin-bottom: 15px;
+            padding: 12px;
+            background: white;
+            border-radius: 8px;
+            border-left: 3px solid #27ae60;
+        }
+
+        .recommendation-tags {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .recommendation-tag {
+            padding: 4px 12px;
+            background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
+            color: white;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .recommendation-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .btn-add-cart {
+            flex: 1;
+            padding: 10px;
+            background: linear-gradient(135deg, #f39c12 0%, #e67e22 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-buy {
+            flex: 1;
+            padding: 10px;
+            background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-add-cart:hover,
+        .btn-buy:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(39, 174, 96, 0.3);
+        }
+
+        /* 症状分析 */
+        .symptoms-section {
+            background: white;
+            border-radius: 12px;
+            padding: 40px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            margin-bottom: 30px;
+        }
+
+        .symptoms-list {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .symptom-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+
+        .symptom-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .symptom-icon {
+            font-size: 24px;
+        }
+
+        .symptom-text {
+            font-size: 16px;
+            color: #333;
+        }
+
+        .symptom-severity {
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .severity-low {
+            background: #d4edda;
+            color: #27ae60;
+        }
+
+        .severity-medium {
+            background: #fff3cd;
+            color: #f39c12;
+        }
+
+        .severity-high {
+            background: #f8d7da;
+            color: #e74c3c;
+        }
+
+        @media (max-width: 1200px) {
+            .recommendations-grid {
+                grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 顶部导航 -->
+    <header class="top-header">
+        <div class="header-container">
+            <div class="logo" onclick="navigateTo('首页.html')">
+                <span class="logo-icon">👁️</span>
+                <span>眼健康平台</span>
+            </div>
+            <nav>
+                <ul class="nav-menu">
+                    <li><a href="首页.html">首页</a></li>
+                    <li><a href="商城.html">商城</a></li>
+                    <li><a href="健康档案.html">健康档案</a></li>
+                    <li><a href="产品溯源.html">产品溯源</a></li>
+                    <li><a href="AI智能推荐.html" class="active">AI推荐</a></li>
+                </ul>
+            </nav>
+            <div class="header-actions">
+                <div class="search-box">
+                    <span class="search-icon">🔍</span>
+                    <input type="text" placeholder="搜索护眼产品...">
+                </div>
+                <div class="cart-icon" onclick="navigateTo('购物车.html')">
+                    🛒
+                    <span class="cart-badge" style="display: none;">0</span>
+                </div>
+                <div class="user-menu"></div>
+                <div class="auth-buttons">
+                    <button class="auth-btn" onclick="navigateTo('登录.html')">登录</button>
+                    <button class="auth-btn primary" onclick="navigateTo('注册.html')">注册</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主要内容 -->
+    <main class="main-container">
+        <div class="ai-container">
+            <!-- AI分析卡片 -->
+            <div class="ai-analysis-section">
+                <div class="analysis-header">
+                    <div class="ai-icon-large">🤖</div>
+                    <h2 class="analysis-title">AI智能分析</h2>
+                </div>
+
+                <div class="analysis-card">
+                    <div class="analysis-card-title">
+                        <span>🤖</span>
+                        <span>基于您的健康档案分析</span>
+                    </div>
+                    <div class="analysis-content">
+                        根据您最近的验光数据和用眼习惯，系统分析发现您可能有轻微的眼疲劳症状。建议您减少长时间使用电子设备，适当补充眼部营养。以下是AI为您推荐的个性化产品方案。
+                    </div>
+                    <div class="analysis-tags">
+                        <span class="analysis-tag">眼疲劳</span>
+                        <span class="analysis-tag">干眼症</span>
+                        <span class="analysis-tag">视力下降</span>
+                    </div>
+                    <div class="confidence-section">
+                        <span class="confidence-label">分析置信度</span>
+                        <div class="confidence-bar">
+                            <div class="confidence-fill" style="width: 95%;"></div>
+                        </div>
+                        <span class="confidence-text">95%</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 症状分析 -->
+            <div class="symptoms-section">
+                <h3 class="section-title">症状分析</h3>
+                <div class="symptoms-list">
+                    <div class="symptom-item">
+                        <div class="symptom-info">
+                            <div class="symptom-icon">😴</div>
+                            <div class="symptom-text">眼部疲劳</div>
+                        </div>
+                        <span class="symptom-severity severity-medium">中等</span>
+                    </div>
+                    <div class="symptom-item">
+                        <div class="symptom-info">
+                            <div class="symptom-icon">💧</div>
+                            <div class="symptom-text">眼睛干涩</div>
+                        </div>
+                        <span class="symptom-severity severity-low">轻微</span>
+                    </div>
+                    <div class="symptom-item">
+                        <div class="symptom-info">
+                            <div class="symptom-icon">👓</div>
+                            <div class="symptom-text">视力下降</div>
+                        </div>
+                        <span class="symptom-severity severity-low">轻微</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 推荐产品 -->
+            <div class="recommendations-section">
+                <h3 class="section-title">🤖 AI为您推荐</h3>
+                <div class="recommendations-grid">
+                    <div class="recommendation-card" onclick="navigateTo('产品详情.html')">
+                        <div class="recommendation-header">
+                            <div class="recommendation-image" style="background-image: url('https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=300&h=300&fit=crop');"></div>
+                            <div class="recommendation-info">
+                                <div class="recommendation-name">蓝莓叶黄素软胶囊</div>
+                                <div class="recommendation-price">¥89.00</div>
+                            </div>
+                        </div>
+                        <div class="recommendation-reason">
+                            💡 推荐理由：富含叶黄素和花青素，可以有效缓解眼部疲劳，保护视网膜，特别适合长期使用电脑的人群。
+                        </div>
+                        <div class="recommendation-tags">
+                            <span class="recommendation-tag">高匹配度</span>
+                            <span class="recommendation-tag">营养补充</span>
+                        </div>
+                        <div class="recommendation-actions">
+                            <button class="btn-add-cart" onclick="event.stopPropagation(); addToCart(1, '蓝莓叶黄素软胶囊', 89, '')">加入购物车</button>
+                            <button class="btn-buy" onclick="event.stopPropagation(); navigateTo('产品详情.html')">查看详情</button>
+                        </div>
+                    </div>
+
+                    <div class="recommendation-card" onclick="navigateTo('产品详情.html')">
+                        <div class="recommendation-header">
+                            <div class="recommendation-image" style="background-image: url('https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=300&h=300&fit=crop');"></div>
+                            <div class="recommendation-info">
+                                <div class="recommendation-name">护眼按摩仪</div>
+                                <div class="recommendation-price">¥299.00</div>
+                            </div>
+                        </div>
+                        <div class="recommendation-reason">
+                            💡 推荐理由：通过物理按摩促进眼部血液循环，缓解眼疲劳，还很适合您的用眼习惯。
+                        </div>
+                        <div class="recommendation-tags">
+                            <span class="recommendation-tag">高匹配度</span>
+                            <span class="recommendation-tag">物理治疗</span>
+                        </div>
+                        <div class="recommendation-actions">
+                            <button class="btn-add-cart" onclick="event.stopPropagation(); addToCart(2, '护眼按摩仪', 299, '')">加入购物车</button>
+                            <button class="btn-buy" onclick="event.stopPropagation(); navigateTo('产品详情.html')">查看详情</button>
+                        </div>
+                    </div>
+
+                    <div class="recommendation-card" onclick="navigateTo('产品详情.html')">
+                        <div class="recommendation-header">
+                            <div class="recommendation-image" style="background-image: url('https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=300&h=300&fit=crop');"></div>
+                            <div class="recommendation-info">
+                                <div class="recommendation-name">维生素A护眼片</div>
+                                <div class="recommendation-price">¥45.00</div>
+                            </div>
+                        </div>
+                        <div class="recommendation-reason">
+                            💡 推荐理由：维生素A是眼睛健康必需的营养素，有助于改善夜视能力和缓解干眼症状。
+                        </div>
+                        <div class="recommendation-tags">
+                            <span class="recommendation-tag">高匹配度</span>
+                            <span class="recommendation-tag">干眼症</span>
+                        </div>
+                        <div class="recommendation-actions">
+                            <button class="btn-add-cart" onclick="event.stopPropagation(); addToCart(3, '维生素A护眼片', 45, '')">加入购物车</button>
+                            <button class="btn-buy" onclick="event.stopPropagation(); navigateTo('产品详情.html')">查看详情</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="footer">
+        <div class="footer-container">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <h3>关于我们</h3>
+                    <ul>
+                        <li><a href="#">平台介绍</a></li>
+                        <li><a href="#">联系我们</a></li>
+                        <li><a href="#">加入我们</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h3>客户服务</h3>
+                    <ul>
+                        <li><a href="客服中心.html">客服中心</a></li>
+                        <li><a href="#">常见问题</a></li>
+                        <li><a href="#">售后服务</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h3>帮助中心</h3>
+                    <ul>
+                        <li><a href="#">使用指南</a></li>
+                        <li><a href="#">隐私政策</a></li>
+                        <li><a href="#">用户协议</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h3>关注我们</h3>
+                    <ul>
+                        <li><a href="#">微信公众号</a></li>
+                        <li><a href="#">官方微博</a></li>
+                        <li><a href="#">抖音号</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>© 2024 眼健康平台. 保留所有权利. | 全球去中心化眼健康平台</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="common.js"></script>
+    <script>
+        // 分析置信度动画
+        setTimeout(() => {
+            const fill = document.querySelector('.confidence-fill');
+            if (fill) {
+                fill.style.width = '95%';
+            }
+        }, 500);
+    </script>
+</body>
+</html>
+

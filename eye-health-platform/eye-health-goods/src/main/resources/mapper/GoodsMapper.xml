@@ -67,6 +67,27 @@
         LIMIT #{offset}, #{size}
     </select>
 
+    <!-- 统计商品总数（与列表条件保持一致） -->
+    <select id="countGoods" resultType="int">
+        SELECT COUNT(1) FROM goods_info
+        WHERE deleted = 0
+        <if test="queryDTO.status != null">
+            AND status = #{queryDTO.status}
+        </if>
+        <if test="queryDTO.name != null and queryDTO.name != ''">
+            AND name LIKE CONCAT('%', #{queryDTO.name}, '%')
+        </if>
+        <if test="queryDTO.categoryId != null">
+            AND category_id = #{queryDTO.categoryId}
+        </if>
+        <if test="queryDTO.minPrice != null">
+            AND price &gt;= #{queryDTO.minPrice}
+        </if>
+        <if test="queryDTO.maxPrice != null">
+            AND price &lt;= #{queryDTO.maxPrice}
+        </if>
+    </select>
+
     <!-- 查询推荐商品 -->
     <select id="selectRecommendGoods" resultMap="BaseResultMap">
         SELECT * FROM goods_info 
@@ -113,5 +134,48 @@
         </foreach>
         ORDER BY created_time DESC
     </select>
+
+    <!-- 管理端：全量商品总数 -->
+    <select id="countAll" resultType="int">
+        SELECT COUNT(1) FROM goods_info WHERE deleted = 0
+    </select>
+
+    <!-- 新增商品 -->
+    <insert id="insert" parameterType="com.eyehealth.goods.entity.Goods" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO goods_info (
+            name, category_id, price, original_price, stock, sales,
+            description, images, specifications, usage_method, precautions,
+            trace_code, status, created_time, updated_time, deleted
+        ) VALUES (
+            #{name}, #{categoryId}, #{price}, #{originalPrice}, #{stock}, #{sales},
+            #{description}, #{images}, #{specifications}, #{usageMethod}, #{precautions},
+            #{traceCode}, #{status}, NOW(), NOW(), 0
+        )
+    </insert>
+
+    <!-- 更新商品 -->
+    <update id="updateById" parameterType="com.eyehealth.goods.entity.Goods">
+        UPDATE goods_info
+        SET name = #{name},
+            category_id = #{categoryId},
+            price = #{price},
+            original_price = #{originalPrice},
+            stock = #{stock},
+            sales = #{sales},
+            description = #{description},
+            images = #{images},
+            specifications = #{specifications},
+            usage_method = #{usageMethod},
+            precautions = #{precautions},
+            trace_code = #{traceCode},
+            status = #{status},
+            updated_time = NOW()
+        WHERE id = #{id} AND deleted = 0
+    </update>
+
+    <!-- 逻辑删除商品 -->
+    <update id="deleteById">
+        UPDATE goods_info SET deleted = 1, updated_time = NOW() WHERE id = #{id}
+    </update>
 
 </mapper>

@@ -22,6 +22,11 @@ public class Coupon {
      * 优惠券名称
      */
     private String name;
+
+    /**
+     * 券码（可选）
+     */
+    private String code;
     
     /**
      * 优惠券类型：1-满减券，2-折扣券，3-免邮券

@@ -6,6 +6,7 @@
     <resultMap id="CouponResultMap" type="com.eyehealth.coupon.entity.Coupon">
         <id column="id" property="id" jdbcType="BIGINT"/>
         <result column="name" property="name" jdbcType="VARCHAR"/>
+        <result column="code" property="code" jdbcType="VARCHAR"/>
         <result column="type" property="type" jdbcType="INTEGER"/>
         <result column="discount_amount" property="discountAmount" jdbcType="DECIMAL"/>
         <result column="discount_rate" property="discountRate" jdbcType="DECIMAL"/>
@@ -98,5 +99,75 @@
         SET used_count = used_count + 1
         WHERE id = #{couponId}
     </update>
+
+    <!-- 管理端：分页查询优惠券 -->
+    <select id="selectPage" resultMap="CouponResultMap">
+        SELECT * FROM coupon
+        WHERE deleted = 0
+        <if test="type != null">
+            AND type = #{type}
+        </if>
+        <if test="status != null">
+            AND status = #{status}
+        </if>
+        <if test="keyword != null and keyword != ''">
+            AND (name LIKE CONCAT('%', #{keyword}, '%') OR code LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+        ORDER BY created_time DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="count" resultType="int">
+        SELECT COUNT(1) FROM coupon
+        WHERE deleted = 0
+        <if test="type != null">
+            AND type = #{type}
+        </if>
+        <if test="status != null">
+            AND status = #{status}
+        </if>
+        <if test="keyword != null and keyword != ''">
+            AND (name LIKE CONCAT('%', #{keyword}, '%') OR code LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+    </select>
+
+    <!-- 管理端：CRUD -->
+    <insert id="insert" parameterType="com.eyehealth.coupon.entity.Coupon" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO coupon (
+            name, code, type, discount_amount, discount_rate, min_amount, max_discount,
+            total_count, used_count, valid_start_time, valid_end_time, status,
+            created_time, updated_time, deleted
+        ) VALUES (
+            #{name}, #{code}, #{type}, #{discountAmount}, #{discountRate}, #{minAmount}, #{maxDiscount},
+            #{totalCount}, #{usedCount}, #{validStartTime}, #{validEndTime}, #{status},
+            NOW(), NOW(), 0
+        )
+    </insert>
+
+    <update id="updateById" parameterType="com.eyehealth.coupon.entity.Coupon">
+        UPDATE coupon
+        SET name = #{name},
+            code = #{code},
+            type = #{type},
+            discount_amount = #{discountAmount},
+            discount_rate = #{discountRate},
+            min_amount = #{minAmount},
+            max_discount = #{maxDiscount},
+            total_count = #{totalCount},
+            used_count = #{usedCount},
+            valid_start_time = #{validStartTime},
+            valid_end_time = #{validEndTime},
+            status = #{status},
+            updated_time = NOW()
+        WHERE id = #{id} AND deleted = 0
+    </update>
+
+    <update id="deleteById">
+        UPDATE coupon SET deleted = 1, updated_time = NOW() WHERE id = #{id}
+    </update>
+
+    <select id="selectById" resultMap="CouponResultMap">
+        SELECT * FROM coupon WHERE id = #{id} AND deleted = 0
+    </select>
 
 </mapper>

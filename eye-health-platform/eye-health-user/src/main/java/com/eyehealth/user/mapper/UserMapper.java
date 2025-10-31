@@ -64,5 +64,27 @@ public interface UserMapper {
      * 获取用户优惠券数量
      */
     int getCouponCount(@Param("userId") Long userId);
+
+    /**
+     * 管理端 - 关键字搜索用户（用户名/邮箱/手机号），分页
+     */
+    java.util.List<User> searchUsers(@Param("keyword") String keyword,
+                                     @Param("offset") int offset,
+                                     @Param("size") int size);
+
+    /**
+     * 管理端 - 用户总数（含关键字）
+     */
+    int countUsers(@Param("keyword") String keyword);
+
+    /**
+     * 管理端 - 更新用户状态
+     */
+    int updateStatus(@Param("id") Long id, @Param("status") Integer status);
+
+    /**
+     * 管理端 - 全量用户总数
+     */
+    int countAll();
 }
 

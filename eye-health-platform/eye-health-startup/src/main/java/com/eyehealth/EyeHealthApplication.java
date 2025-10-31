@@ -21,6 +21,7 @@ import org.springframework.context.annotation.ComponentScan;
         "com.eyehealth.coupon",
         "com.eyehealth.ai",
         "com.eyehealth.common", "com.eyehealth.upload",
+        "com.eyehealth.admin",
 })
 public class EyeHealthApplication {
 

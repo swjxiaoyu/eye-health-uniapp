@@ -39,5 +39,39 @@ public interface OrderMapper {
      * 根据订单号查询订单
      */
     Order selectByOrderNo(@Param("orderNo") String orderNo);
+
+    /**
+     * 管理端：按状态分页查询所有订单
+     */
+    List<Order> selectAll(@Param("status") Integer status,
+                          @Param("keyword") String keyword,
+                          @Param("offset") int offset,
+                          @Param("size") int size);
+
+    /**
+     * 管理端：统计订单总数（可按状态）
+     */
+    int countAll(@Param("status") Integer status,
+                 @Param("keyword") String keyword);
+
+    /**
+     * 管理端：总销售额（状态 2/3/4）
+     */
+    java.math.BigDecimal sumRevenue();
+
+    /**
+     * 管理端：最新订单（按创建时间倒序）
+     */
+    java.util.List<Order> selectLatest(@Param("limit") int limit);
+
+    /**
+     * 近N天 订单数量与营收趋势（按天）
+     */
+    java.util.List<java.util.Map<String, Object>> selectDailyOrderStats(@Param("days") int days);
+
+    /**
+     * 订单状态分布
+     */
+    java.util.List<java.util.Map<String, Object>> selectStatusDistribution();
 }
 

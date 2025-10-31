@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>健康档案 - 眼健康平台</title>
+    <link rel="stylesheet" href="common.css">
+    <style>
+        .archive-container {
+            margin-top: 30px;
+        }
+
+        /* 统计卡片 */
+        .stats-section {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+        }
+
+        .stat-icon {
+            font-size: 36px;
+            margin-bottom: 15px;
+        }
+
+        .stat-number {
+            font-size: 32px;
+            font-weight: bold;
+            color: #27ae60;
+            margin-bottom: 8px;
+        }
+
+        .stat-label {
+            font-size: 14px;
+            color: #666;
+        }
+
+        /* 筛选栏 */
+        .filter-section {
+            background: white;
+            padding: 25px 30px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            margin-bottom: 20px;
+        }
+
+        .filter-tabs {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .filter-tab {
+            padding: 10px 24px;
+            background: #f8f9fa;
+            border-radius: 25px;
+            font-size: 14px;
+            color: #666;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+
+        .filter-tab:hover {
+            background: #e9ecef;
+        }
+
+        .filter-tab.active {
+            background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
+            color: white;
+            border-color: #27ae60;
+        }
+
+        .add-record-btn {
+            margin-left: auto;
+            padding: 10px 24px;
+            background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .add-record-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(39, 174, 96, 0.3);
+        }
+
+        /* 档案列表 */
+        .records-section {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            padding: 30px;
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .section-title {
+            font-size: 20px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .records-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 20px;
+        }
+
+        .record-card {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 25px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            border: 2px solid transparent;
+        }
+
+        .record-card:hover {
+            background: white;
+            border-color: #27ae60;
+            transform: translateY(-4px);
+            box-shadow: 0 4px 16px rgba(39, 174, 96, 0.15);
+        }
+
+        .record-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .record-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            flex-shrink: 0;
+        }
+
+        .record-icon.prescription {
+            background: linear-gradient(135deg, #e8f5e8 0%, #d4edda 100%);
+            color: #27ae60;
+        }
+
+        .record-icon.medicine {
+            background: linear-gradient(135deg, #fff3cd 0%, #ffeaa7 100%);
+            color: #f39c12;
+        }
+
+        .record-icon.habit {
+            background: linear-gradient(135deg, #d1ecf1 0%, #bee5eb 100%);
+            color: #17a2b8;
+        }
+
+        .record-icon.examination {
+            background: linear-gradient(135deg, #f8d7da 0%, #f5c6cb 100%);
+            color: #e74c3c;
+        }
+
+        .record-info h3 {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: #333;
+        }
+
+        .record-info p {
+            font-size: 14px;
+            color: #666;
+        }
+
+        .record-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 15px;
+            border-top: 1px solid #e0e0e0;
+            margin-top: 15px;
+        }
+
+        .record-date {
+            font-size: 13px;
+            color: #999;
+        }
+
+        .record-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .action-btn {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 6px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-view {
+            background: #3498db;
+            color: white;
+        }
+
+        .btn-edit {
+            background: #27ae60;
+            color: white;
+        }
+
+        .btn-delete {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .action-btn:hover {
+            opacity: 0.8;
+            transform: translateY(-2px);
+        }
+
+        @media (max-width: 1200px) {
+            .stats-section {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .records-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 顶部导航 -->
+    <header class="top-header">
+        <div class="header-container">
+            <div class="logo" onclick="navigateTo('首页.html')">
+                <span class="logo-icon">👁️</span>
+                <span>眼健康平台</span>
+            </div>
+            <nav>
+                <ul class="nav-menu">
+                    <li><a href="首页.html">首页</a></li>
+                    <li><a href="商城.html">商城</a></li>
+                    <li><a href="健康档案.html" class="active">健康档案</a></li>
+                    <li><a href="产品溯源.html">产品溯源</a></li>
+                    <li><a href="AI智能推荐.html">AI推荐</a></li>
+                </ul>
+            </nav>
+            <div class="header-actions">
+                <div class="search-box">
+                    <span class="search-icon">🔍</span>
+                    <input type="text" placeholder="搜索护眼产品...">
+                </div>
+                <div class="cart-icon" onclick="navigateTo('购物车.html')">
+                    🛒
+                    <span class="cart-badge" style="display: none;">0</span>
+                </div>
+                <div class="user-menu"></div>
+                <div class="auth-buttons">
+                    <button class="auth-btn" onclick="navigateTo('登录.html')">登录</button>
+                    <button class="auth-btn primary" onclick="navigateTo('注册.html')">注册</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主要内容 -->
+    <main class="main-container">
+        <div class="archive-container">
+            <!-- 统计卡片 -->
+            <div class="stats-section">
+                <div class="stat-card">
+                    <div class="stat-icon">📋</div>
+                    <div class="stat-number">12</div>
+                    <div class="stat-label">总档案数</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">📊</div>
+                    <div class="stat-number">5</div>
+                    <div class="stat-label">验光单</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">💊</div>
+                    <div class="stat-number">4</div>
+                    <div class="stat-label">用药记录</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">📱</div>
+                    <div class="stat-number">3</div>
+                    <div class="stat-label">用眼习惯</div>
+                </div>
+            </div>
+
+            <!-- 筛选栏 -->
+            <div class="filter-section">
+                <div style="display: flex; align-items: center; width: 100%;">
+                    <div class="filter-tabs">
+                        <div class="filter-tab active" onclick="filterRecords('all', this)">全部</div>
+                        <div class="filter-tab" onclick="filterRecords('prescription', this)">验光单</div>
+                        <div class="filter-tab" onclick="filterRecords('medicine', this)">用药记录</div>
+                        <div class="filter-tab" onclick="filterRecords('habit', this)">用眼习惯</div>
+                        <div class="filter-tab" onclick="filterRecords('examination', this)">健康检查</div>
+                    </div>
+                    <button class="add-record-btn" onclick="addRecord()">+ 添加档案</button>
+                </div>
+            </div>
+
+            <!-- 档案列表 -->
+            <div class="records-section">
+                <div class="section-header">
+                    <h2 class="section-title">我的健康档案</h2>
+                </div>
+
+                <div class="records-grid" id="recordsGrid">
+                    <!-- 档案卡片 -->
+                    <div class="record-card" data-type="prescription">
+                        <div class="record-header">
+                            <div class="record-icon prescription">📋</div>
+                            <div class="record-info">
+                                <h3>2024年度验光单</h3>
+                                <p>左眼：-2.50D 右眼：-2.75D</p>
+                            </div>
+                        </div>
+                        <div class="record-meta">
+                            <span class="record-date">2024-03-15</span>
+                            <div class="record-actions">
+                                <button class="action-btn btn-view">查看</button>
+                                <button class="action-btn btn-edit">编辑</button>
+                                <button class="action-btn btn-delete">删除</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="record-card" data-type="medicine">
+                        <div class="record-header">
+                            <div class="record-icon medicine">💊</div>
+                            <div class="record-info">
+                                <h3>维生素A服用记录</h3>
+                                <p>每日1粒，连续30天</p>
+                            </div>
+                        </div>
+                        <div class="record-meta">
+                            <span class="record-date">2024-03-14</span>
+                            <div class="record-actions">
+                                <button class="action-btn btn-view">查看</button>
+                                <button class="action-btn btn-edit">编辑</button>
+                                <button class="action-btn btn-delete">删除</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="record-card" data-type="habit">
+                        <div class="record-header">
+                            <div class="record-icon habit">📱</div>
+                            <div class="record-info">
+                                <h3>日使用电脑时长</h3>
+                                <p>平均每日8小时，建议减少2小时</p>
+                            </div>
+                        </div>
+                        <div class="record-meta">
+                            <span class="record-date">2024-03-13</span>
+                            <div class="record-actions">
+                                <button class="action-btn btn-view">查看</button>
+                                <button class="action-btn btn-edit">编辑</button>
+                                <button class="action-btn btn-delete">删除</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="record-card" data-type="examination">
+                        <div class="record-header">
+                            <div class="record-icon examination">🔬</div>
+                            <div class="record-info">
+                                <h3>眼底检查报告</h3>
+                                <p>检查结果正常，建议定期复查</p>
+                            </div>
+                        </div>
+                        <div class="record-meta">
+                            <span class="record-date">2024-03-12</span>
+                            <div class="record-actions">
+                                <button class="action-btn btn-view">查看</button>
+                                <button class="action-btn btn-edit">编辑</button>
+                                <button class="action-btn btn-delete">删除</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="record-card" data-type="prescription">
+                        <div class="record-header">
+                            <div class="record-icon prescription">📋</div>
+                            <div class="record-info">
+                                <h3>2023年度验光单</h3>
+                                <p>左眼：-2.00D 右眼：-2.25D</p>
+                            </div>
+                        </div>
+                        <div class="record-meta">
+                            <span class="record-date">2023-12-15</span>
+                            <div class="record-actions">
+                                <button class="action-btn btn-view">查看</button>
+                                <button class="action-btn btn-edit">编辑</button>
+                                <button class="action-btn btn-delete">删除</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="footer">
+        <div class="footer-container">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <h3>关于我们</h3>
+                    <ul>
+                        <li><a href="#">平台介绍</a></li>
+                        <li><a href="#">联系我们</a></li>
+                        <li><a href="#">加入我们</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h3>客户服务</h3>
+                    <ul>
+                        <li><a href="客服中心.html">客服中心</a></li>
+                        <li><a href="#">常见问题</a></li>
+                        <li><a href="#">售后服务</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h3>帮助中心</h3>
+                    <ul>
+                        <li><a href="#">使用指南</a></li>
+                        <li><a href="#">隐私政策</a></li>
+                        <li><a href="#">用户协议</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h3>关注我们</h3>
+                    <ul>
+                        <li><a href="#">微信公众号</a></li>
+                        <li><a href="#">官方微博</a></li>
+                        <li><a href="#">抖音号</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>© 2024 眼健康平台. 保留所有权利. | 全球去中心化眼健康平台</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="common.js"></script>
+    <script>
+        function filterRecords(type, tab) {
+            document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+            tab.classList.add('active');
+
+            const cards = document.querySelectorAll('.record-card');
+            if (type === 'all') {
+                cards.forEach(card => card.style.display = 'block');
+            } else {
+                cards.forEach(card => {
+                    if (card.dataset.type === type) {
+                        card.style.display = 'block';
+                    } else {
+                        card.style.display = 'none';
+                    }
+                });
+            }
+        }
+
+        function addRecord() {
+            alert('打开添加档案对话框');
+        }
+    </script>
+</body>
+</html>
+
+

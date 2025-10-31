@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>产品溯源 - 眼健康平台</title>
+    <link rel="stylesheet" href="common.css">
+    <style>
+        .trace-container {
+            margin-top: 30px;
+            max-width: 1200px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        /* 扫码区域 */
+        .scan-section {
+            background: white;
+            border-radius: 12px;
+            padding: 50px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .scan-title {
+            font-size: 28px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .scan-subtitle {
+            font-size: 16px;
+            color: #666;
+            margin-bottom: 40px;
+        }
+
+        .scan-box-container {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            align-items: flex-start;
+            margin-bottom: 30px;
+        }
+
+        .scan-box {
+            width: 300px;
+            height: 300px;
+            border: 3px dashed #27ae60;
+            border-radius: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: #f8f9fa;
+            transition: all 0.3s ease;
+        }
+
+        .scan-box:hover {
+            border-color: #229954;
+            background: #e8f5e8;
+        }
+
+        .scan-icon {
+            font-size: 80px;
+            color: #27ae60;
+            margin-bottom: 20px;
+        }
+
+        .scan-text {
+            font-size: 16px;
+            color: #666;
+            margin-bottom: 20px;
+        }
+
+        .scan-btn {
+            padding: 12px 32px;
+            background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .scan-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(39, 174, 96, 0.3);
+        }
+
+        /* 手动输入区域 */
+        .manual-input-section {
+            background: white;
+            border-radius: 12px;
+            padding: 40px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            margin-bottom: 30px;
+        }
+
+        .input-title {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .input-subtitle {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 30px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .input-field {
+            flex: 1;
+            padding: 14px 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        .input-field:focus {
+            outline: none;
+            border-color: #27ae60;
+        }
+
+        .trace-btn {
+            padding: 14px 32px;
+            background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .trace-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(39, 174, 96, 0.3);
+        }
+
+        /* 溯源结果 */
+        .trace-result {
+            background: white;
+            border-radius: 12px;
+            padding: 40px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            display: none;
+        }
+
+        .trace-result.show {
+            display: block;
+        }
+
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .result-title {
+            font-size: 24px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .result-status {
+            padding: 8px 20px;
+            background: #d4edda;
+            color: #27ae60;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .result-status.fake {
+            background: #f8d7da;
+            color: #e74c3c;
+        }
+
+        .timeline {
+            position: relative;
+            padding-left: 40px;
+        }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 15px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background-color: #e0e0e0;
+        }
+
+        .timeline-item {
+            position: relative;
+            margin-bottom: 30px;
+            padding-left: 30px;
+        }
+
+        .timeline-dot {
+            position: absolute;
+            left: -25px;
+            top: 5px;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #27ae60;
+            border: 3px solid white;
+            box-shadow: 0 0 0 3px #e0e0e0;
+        }
+
+        .timeline-content {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+        }
+
+        .timeline-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #333;
+        }
+
+        .timeline-desc {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 8px;
+        }
+
+        .timeline-date {
+            font-size: 12px;
+            color: #999;
+        }
+
+        .product-info {
+            display: grid;
+            grid-template-columns: 200px 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+            padding: 25px;
+            background: #f8f9fa;
+            border-radius: 12px;
+        }
+
+        .product-image {
+            width: 200px;
+            height: 200px;
+            border-radius: 8px;
+            background-size: cover;
+            background-position: center;
+            background-color: #e0e0e0;
+        }
+
+        .product-details h3 {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .product-details p {
+            font-size: 14px;
+            color: #666;
+            line-height: 1.8;
+            margin-bottom: 10px;
+        }
+
+        .info-label {
+            font-weight: 600;
+            color: #333;
+        }
+
+        @media (max-width: 768px) {
+            .scan-box-container {
+                flex-direction: column;
+            }
+
+            .product-info {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 顶部导航 -->
+    <header class="top-header">
+        <div class="header-container">
+            <div class="logo" onclick="navigateTo('首页.html')">
+                <span class="logo-icon">👁️</span>
+                <span>眼健康平台</span>
+            </div>
+            <nav>
+                <ul class="nav-menu">
+                    <li><a href="首页.html">首页</a></li>
+                    <li><a href="商城.html">商城</a></li>
+                    <li><a href="健康档案.html">健康档案</a></li>
+                    <li><a href="产品溯源.html" class="active">产品溯源</a></li>
+                    <li><a href="AI智能推荐.html">AI推荐</a></li>
+                </ul>
+            </nav>
+            <div class="header-actions">
+                <div class="search-box">
+                    <span class="search-icon">🔍</span>
+                    <input type="text" placeholder="搜索护眼产品...">
+                </div>
+                <div class="cart-icon" onclick="navigateTo('购物车.html')">
+                    🛒
+                    <span class="cart-badge" style="display: none;">0</span>
+                </div>
+                <div class="user-menu"></div>
+                <div class="auth-buttons">
+                    <button class="auth-btn" onclick="navigateTo('登录.html')">登录</button>
+                    <button class="auth-btn primary" onclick="navigateTo('注册.html')">注册</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主要内容 -->
+    <main class="main-container">
+        <div class="trace-container">
+            <!-- 扫码区域 -->
+            <div class="scan-section">
+                <h2 class="scan-title">产品溯源查询</h2>
+                <p class="scan-subtitle">扫码或输入产品编号，查看产品从生产到销售的完整链路</p>
+                
+                <div class="scan-box-container">
+                    <div class="scan-box">
+                        <div class="scan-icon">📷</div>
+                        <div class="scan-text">扫描二维码</div>
+                        <button class="scan-btn" onclick="startScan()">开始扫描</button>
+                    </div>
+                    <div class="scan-box">
+                        <div class="scan-icon">📝</div>
+                        <div class="scan-text">手动输入编号</div>
+                        <button class="scan-btn" onclick="toggleManualInput()">输入编号</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 手动输入区域 -->
+            <div class="manual-input-section" id="manualInput" style="display: none;">
+                <h3 class="input-title">输入产品信息</h3>
+                <p class="input-subtitle">请输入产品编号或批次号进行查询</p>
+                
+                <div class="input-group">
+                    <input type="text" class="input-field" id="productCode" placeholder="请输入产品编号或批次号">
+                </div>
+                <button class="trace-btn" onclick="queryTrace()">开始查询</button>
+            </div>
+
+            <!-- 溯源结果 -->
+            <div class="trace-result" id="traceResult">
+                <div class="result-header">
+                    <h2 class="result-title">溯源结果</h2>
+                    <span class="result-status" id="resultStatus">正品验证</span>
+                </div>
+
+                <div class="product-info">
+                    <div class="product-image" style="background-image: url('https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=400&h=400&fit=crop');"></div>
+                    <div class="product-details">
+                        <h3>蓝莓叶黄素软胶囊</h3>
+                        <p><span class="info-label">产品编号：</span>SP20240315001</p>
+                        <p><span class="info-label">生产批次：</span>B2024031501</p>
+                        <p><span class="info-label">生产日期：</span>2024-03-15</p>
+                        <p><span class="info-label">有效期至：</span>2026-03-15</p>
+                        <p><span class="info-label">生产企业：</span>某某制药有限公司</p>
+                        <p><span class="info-label">区块链哈希：</span>0x7a3f9b2c8d1e4f6a...</p>
+                    </div>
+                </div>
+
+                <h3 style="font-size: 20px; font-weight: bold; margin-bottom: 25px; color: #333;">溯源时间线</h3>
+                <div class="timeline">
+                    <div class="timeline-item">
+                        <div class="timeline-dot"></div>
+                        <div class="timeline-content">
+                            <div class="timeline-title">产品出库</div>
+                            <div class="timeline-desc">产品已从仓库发出，准备配送</div>
+                            <div class="timeline-date">2024-03-18 14:30:25</div>
+                        </div>
+                    </div>
+
+                    <div class="timeline-item">
+                        <div class="timeline-dot"></div>
+                        <div class="timeline-content">
+                            <div class="timeline-title">质量检测</div>
+                            <div class="timeline-desc">产品质量检测通过，符合标准</div>
+                            <div class="timeline-date">2024-03-17 10:15:12</div>
+                        </div>
+                    </div>
+
+                    <div class="timeline-item">
+                        <div class="timeline-dot"></div>
+                        <div class="timeline-content">
+                            <div class="timeline-title">包装完成</div>
+                            <div class="timeline-desc">产品包装完成，等待质检</div>
+                            <div class="timeline-date">2024-03-16 16:45:30</div>
+                        </div>
+                    </div>
+
+                    <div class="timeline-item">
+                        <div class="timeline-dot"></div>
+                        <div class="timeline-content">
+                            <div class="timeline-title">生产完成</div>
+                            <div class="timeline-desc">产品生产完成，已录入区块链系统</div>
+                            <div class="timeline-date">2024-03-15 09:20:15</div>
+                        </div>
+                    </div>
+
+                    <div class="timeline-item">
+                        <div class="timeline-dot"></div>
+                        <div class="timeline-content">
+                            <div class="timeline-title">原料采购</div>
+                            <div class="timeline-desc">原料采购完成，已通过质量认证</div>
+                            <div class="timeline-date">2024-03-10 11:30:00</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="footer">
+        <div class="footer-container">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <h3>关于我们</h3>
+                    <ul>
+                        <li><a href="#">平台介绍</a></li>
+                        <li><a href="#">联系我们</a></li>
+                        <li><a href="#">加入我们</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h3>客户服务</h3>
+                    <ul>
+                        <li><a href="客服中心.html">客服中心</a></li>
+                        <li><a href="#">常见问题</a></li>
+                        <li><a href="#">售后服务</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h3>帮助中心</h3>
+                    <ul>
+                        <li><a href="#">使用指南</a></li>
+                        <li><a href="#">隐私政策</a></li>
+                        <li><a href="#">用户协议</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h3>关注我们</h3>
+                    <ul>
+                        <li><a href="#">微信公众号</a></li>
+                        <li><a href="#">官方微博</a></li>
+                        <li><a href="#">抖音号</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>© 2024 眼健康平台. 保留所有权利. | 全球去中心化眼健康平台</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="common.js"></script>
+    <script>
+        function startScan() {
+            alert('打开摄像头扫描功能');
+        }
+
+        function toggleManualInput() {
+            const manualInput = document.getElementById('manualInput');
+            manualInput.style.display = manualInput.style.display === 'none' ? 'block' : 'none';
+        }
+
+        function queryTrace() {
+            const code = document.getElementById('productCode').value;
+            if (!code) {
+                alert('请输入产品编号');
+                return;
+            }
+            
+            // 显示溯源结果
+            document.getElementById('traceResult').classList.add('show');
+            document.getElementById('traceResult').scrollIntoView({ behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>
+

@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>产品详情 - 眼健康平台</title>
+    <link rel="stylesheet" href="common.css">
+    <style>
+        .product-detail-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            margin-top: 30px;
+        }
+
+        /* 产品图片区域 */
+        .product-images {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+
+        .main-image {
+            width: 100%;
+            height: 500px;
+            background-size: cover;
+            background-position: center;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            background-color: #f0f0f0;
+        }
+
+        .thumbnail-images {
+            display: flex;
+            gap: 15px;
+            overflow-x: auto;
+        }
+
+        .thumbnail {
+            width: 100px;
+            height: 100px;
+            border-radius: 8px;
+            background-size: cover;
+            background-position: center;
+            cursor: pointer;
+            border: 3px solid transparent;
+            transition: all 0.3s ease;
+        }
+
+        .thumbnail:hover,
+        .thumbnail.active {
+            border-color: #27ae60;
+        }
+
+        /* 产品信息区域 */
+        .product-info {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+
+        .product-title {
+            font-size: 28px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #333;
+            line-height: 1.4;
+        }
+
+        .product-subtitle {
+            font-size: 16px;
+            color: #666;
+            margin-bottom: 20px;
+        }
+
+        .price-section {
+            padding: 20px;
+            background: linear-gradient(135deg, #fff5f5 0%, #ffe8e8 100%);
+            border-radius: 12px;
+            margin-bottom: 25px;
+        }
+
+        .price-row {
+            display: flex;
+            align-items: baseline;
+            gap: 15px;
+            margin-bottom: 10px;
+        }
+
+        .current-price {
+            font-size: 36px;
+            color: #e74c3c;
+            font-weight: bold;
+        }
+
+        .original-price {
+            font-size: 18px;
+            color: #999;
+            text-decoration: line-through;
+        }
+
+        .discount-tag {
+            background: #e74c3c;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .rating-section {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+            padding: 15px 0;
+            border-top: 1px solid #e0e0e0;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .rating {
+            font-size: 18px;
+            color: #f39c12;
+        }
+
+        .rating-text {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .tags {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+
+        .tag {
+            padding: 6px 16px;
+            background: linear-gradient(135deg, #e8f5e8 0%, #d4edda 100%);
+            color: #27ae60;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        /* 规格选择 */
+        .spec-section {
+            margin-bottom: 25px;
+        }
+
+        .spec-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .spec-options {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .spec-option {
+            padding: 10px 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 14px;
+            background: white;
+        }
+
+        .spec-option:hover {
+            border-color: #27ae60;
+            color: #27ae60;
+        }
+
+        .spec-option.active {
+            border-color: #27ae60;
+            background: #27ae60;
+            color: white;
+        }
+
+        /* 数量选择 */
+        .quantity-section {
+            margin-bottom: 25px;
+        }
+
+        .quantity-control {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .quantity-btn {
+            width: 40px;
+            height: 40px;
+            border: 2px solid #e0e0e0;
+            background: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .quantity-btn:hover {
+            border-color: #27ae60;
+            color: #27ae60;
+        }
+
+        .quantity-input {
+            width: 80px;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 16px;
+        }
+
+        /* 操作按钮 */
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        .btn-cart {
+            flex: 1;
+            padding: 16px;
+            background: linear-gradient(135deg, #f39c12 0%, #e67e22 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-cart:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(243, 156, 18, 0.3);
+        }
+
+        .btn-buy {
+            flex: 1;
+            padding: 16px;
+            background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-buy:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(39, 174, 96, 0.3);
+        }
+
+        /* 详情标签页 */
+        .detail-tabs {
+            margin-top: 50px;
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+
+        .tabs-header {
+            display: flex;
+            gap: 30px;
+            border-bottom: 2px solid #e0e0e0;
+            margin-bottom: 30px;
+        }
+
+        .tab-item {
+            padding: 15px 0;
+            font-size: 16px;
+            font-weight: 500;
+            color: #666;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s ease;
+            margin-bottom: -2px;
+        }
+
+        .tab-item:hover,
+        .tab-item.active {
+            color: #27ae60;
+            border-bottom-color: #27ae60;
+        }
+
+        .tab-content {
+            line-height: 1.8;
+            color: #666;
+        }
+
+        .tab-content h3 {
+            font-size: 20px;
+            color: #333;
+            margin: 20px 0 15px;
+        }
+
+        .tab-content p {
+            margin-bottom: 15px;
+        }
+
+        .tab-content ul {
+            margin-left: 20px;
+            margin-bottom: 15px;
+        }
+
+        .tab-content li {
+            margin-bottom: 10px;
+        }
+
+        .product-features {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .feature-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+
+        .feature-icon {
+            font-size: 24px;
+        }
+
+        @media (max-width: 1200px) {
+            .product-detail-container {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 顶部导航 -->
+    <header class="top-header">
+        <div class="header-container">
+            <div class="logo" onclick="navigateTo('首页.html')">
+                <span class="logo-icon">👁️</span>
+                <span>眼健康平台</span>
+            </div>
+            <nav>
+                <ul class="nav-menu">
+                    <li><a href="首页.html">首页</a></li>
+                    <li><a href="商城.html" class="active">商城</a></li>
+                    <li><a href="健康档案.html">健康档案</a></li>
+                    <li><a href="产品溯源.html">产品溯源</a></li>
+                    <li><a href="AI智能推荐.html">AI推荐</a></li>
+                </ul>
+            </nav>
+            <div class="header-actions">
+                <div class="search-box">
+                    <span class="search-icon">🔍</span>
+                    <input type="text" placeholder="搜索护眼产品...">
+                </div>
+                <div class="cart-icon" onclick="navigateTo('购物车.html')">
+                    🛒
+                    <span class="cart-badge" style="display: none;">0</span>
+                </div>
+                <div class="user-menu"></div>
+                <div class="auth-buttons">
+                    <button class="auth-btn" onclick="navigateTo('登录.html')">登录</button>
+                    <button class="auth-btn primary" onclick="navigateTo('注册.html')">注册</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主要内容 -->
+    <main class="main-container">
+        <div class="product-detail-container">
+            <!-- 产品图片 -->
+            <div class="product-images">
+                <div class="main-image" id="mainImage" style="background-image: url('https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=800&h=800&fit=crop');"></div>
+                <div class="thumbnail-images">
+                    <div class="thumbnail active" style="background-image: url('https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=200&h=200&fit=crop');" onclick="changeImage(this)"></div>
+                    <div class="thumbnail" style="background-image: url('https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=200&h=200&fit=crop');" onclick="changeImage(this)"></div>
+                    <div class="thumbnail" style="background-image: url('https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=200&h=200&fit=crop');" onclick="changeImage(this)"></div>
+                    <div class="thumbnail" style="background-image: url('https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=200&h=200&fit=crop');" onclick="changeImage(this)"></div>
+                </div>
+            </div>
+
+            <!-- 产品信息 -->
+            <div class="product-info">
+                <h1 class="product-title">蓝莓叶黄素软胶囊</h1>
+                <p class="product-subtitle">护眼营养补充剂，保护视力健康，缓解眼疲劳</p>
+
+                <div class="price-section">
+                    <div class="price-row">
+                        <span class="current-price">¥89.00</span>
+                        <span class="original-price">¥128.00</span>
+                        <span class="discount-tag">限时优惠</span>
+                    </div>
+                </div>
+
+                <div class="rating-section">
+                    <span class="rating">⭐⭐⭐⭐⭐</span>
+                    <span class="rating-text">4.8分 (1,234条评价)</span>
+                </div>
+
+                <div class="tags">
+                    <span class="tag">热销商品</span>
+                    <span class="tag">正品保证</span>
+                    <span class="tag">区块链溯源</span>
+                    <span class="tag">7天无理由退货</span>
+                </div>
+
+                <!-- 规格选择 -->
+                <div class="spec-section">
+                    <div class="spec-title">选择规格：</div>
+                    <div class="spec-options">
+                        <div class="spec-option active" onclick="selectSpec(this)">30粒/盒</div>
+                        <div class="spec-option" onclick="selectSpec(this)">60粒/盒</div>
+                        <div class="spec-option" onclick="selectSpec(this)">90粒/盒（推荐）</div>
+                    </div>
+                </div>
+
+                <!-- 数量选择 -->
+                <div class="quantity-section">
+                    <div class="spec-title">购买数量：</div>
+                    <div class="quantity-control">
+                        <button class="quantity-btn" onclick="changeQuantity(-1)">-</button>
+                        <input type="number" class="quantity-input" value="1" min="1" id="quantity">
+                        <button class="quantity-btn" onclick="changeQuantity(1)">+</button>
+                        <span style="color: #666; margin-left: 20px;">库存：150件</span>
+                    </div>
+                </div>
+
+                <!-- 操作按钮 -->
+                <div class="action-buttons">
+                    <button class="btn-cart" onclick="addToCart()">加入购物车</button>
+                    <button class="btn-buy" onclick="buyNow()">立即购买</button>
+                </div>
+
+                <!-- 服务保障 -->
+                <div class="product-features" style="margin-top: 30px;">
+                    <div class="feature-item">
+                        <span class="feature-icon">✓</span>
+                        <span>正品保证</span>
+                    </div>
+                    <div class="feature-item">
+                        <span class="feature-icon">🚚</span>
+                        <span>快速发货</span>
+                    </div>
+                    <div class="feature-item">
+                        <span class="feature-icon">↩️</span>
+                        <span>7天退货</span>
+                    </div>
+                    <div class="feature-item">
+                        <span class="feature-icon">🔒</span>
+                        <span>区块链溯源</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 详情标签页 -->
+        <div class="detail-tabs">
+            <div class="tabs-header">
+                <div class="tab-item active" onclick="switchTab(this, 'details')">商品详情</div>
+                <div class="tab-item" onclick="switchTab(this, 'specs')">规格参数</div>
+                <div class="tab-item" onclick="switchTab(this, 'reviews')">用户评价</div>
+                <div class="tab-item" onclick="switchTab(this, 'trace')">产品溯源</div>
+            </div>
+
+            <div class="tab-content" id="tabContent">
+                <div id="details">
+                    <h3>产品介绍</h3>
+                    <p>蓝莓叶黄素软胶囊是一款专为保护眼部健康设计的营养补充剂。产品采用天然蓝莓提取物和叶黄素为主要成分，经过科学配比，能够有效保护视网膜，缓解眼疲劳，改善视力。</p>
+                    
+                    <h3>主要功效</h3>
+                    <ul>
+                        <li>保护视网膜，减少蓝光伤害</li>
+                        <li>缓解长时间用眼导致的眼疲劳</li>
+                        <li>改善视力，预防视力下降</li>
+                        <li>抗氧化，延缓眼部老化</li>
+                    </ul>
+
+                    <h3>适用人群</h3>
+                    <p>适合长期使用电脑、手机等电子设备的人群，以及需要保护视力的中老年人和学生。</p>
+
+                    <h3>使用方法</h3>
+                    <p>每日2次，每次1粒，餐后服用效果更佳。建议连续服用3个月以上以获得最佳效果。</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="footer">
+        <div class="footer-container">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <h3>关于我们</h3>
+                    <ul>
+                        <li><a href="#">平台介绍</a></li>
+                        <li><a href="#">联系我们</a></li>
+                        <li><a href="#">加入我们</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h3>客户服务</h3>
+                    <ul>
+                        <li><a href="客服中心.html">客服中心</a></li>
+                        <li><a href="#">常见问题</a></li>
+                        <li><a href="#">售后服务</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h3>帮助中心</h3>
+                    <ul>
+                        <li><a href="#">使用指南</a></li>
+                        <li><a href="#">隐私政策</a></li>
+                        <li><a href="#">用户协议</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h3>关注我们</h3>
+                    <ul>
+                        <li><a href="#">微信公众号</a></li>
+                        <li><a href="#">官方微博</a></li>
+                        <li><a href="#">抖音号</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>© 2024 眼健康平台. 保留所有权利. | 全球去中心化眼健康平台</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="common.js"></script>
+    <script>
+        function changeImage(thumb) {
+            document.querySelectorAll('.thumbnail').forEach(t => t.classList.remove('active'));
+            thumb.classList.add('active');
+            const bgImage = thumb.style.backgroundImage;
+            document.getElementById('mainImage').style.backgroundImage = bgImage.replace('w=200&h=200', 'w=800&h=800');
+        }
+
+        function selectSpec(el) {
+            document.querySelectorAll('.spec-option').forEach(o => o.classList.remove('active'));
+            el.classList.add('active');
+        }
+
+        function changeQuantity(delta) {
+            const input = document.getElementById('quantity');
+            let value = parseInt(input.value) || 1;
+            value = Math.max(1, value + delta);
+            input.value = value;
+        }
+
+        function addToCart() {
+            const quantity = parseInt(document.getElementById('quantity').value) || 1;
+            if (typeof addToCart === 'function') {
+                // 使用common.js中的addToCart函数
+                window.parent.addToCart?.(1, '蓝莓叶黄素软胶囊', 89, '');
+            }
+            alert('商品已添加到购物车！');
+        }
+
+        function buyNow() {
+            const quantity = parseInt(document.getElementById('quantity').value) || 1;
+            window.location.href = '订单确认.html?productId=1&quantity=' + quantity;
+        }
+
+        function switchTab(el, tab) {
+            document.querySelectorAll('.tab-item').forEach(t => t.classList.remove('active'));
+            el.classList.add('active');
+            
+            const contents = {
+                details: '<h3>产品介绍</h3><p>蓝莓叶黄素软胶囊是一款专为保护眼部健康设计的营养补充剂...</p>',
+                specs: '<h3>规格参数</h3><p>规格：30粒/盒，60粒/盒，90粒/盒</p>',
+                reviews: '<h3>用户评价</h3><p>评价内容...</p>',
+                trace: '<h3>产品溯源</h3><p>区块链溯源信息...</p>'
+            };
+            
+            document.getElementById('tabContent').innerHTML = '<div id="' + tab + '">' + (contents[tab] || '') + '</div>';
+        }
+    </script>
+</body>
+</html>
+
+

@@ -52,4 +52,24 @@ public interface CouponMapper {
      * 更新优惠券已使用数量
      */
     int updateUsedCount(@Param("couponId") Long couponId);
+
+    /**
+     * 管理端：分页查询优惠券
+     */
+    List<Coupon> selectPage(@Param("type") Integer type,
+                            @Param("status") Integer status,
+                            @Param("keyword") String keyword,
+                            @Param("offset") int offset,
+                            @Param("size") int size);
+
+    /**
+     * 管理端：统计总数
+     */
+    int count(@Param("type") Integer type, @Param("status") Integer status, @Param("keyword") String keyword);
+
+    /** 管理端：新增/更新/删除/详情 */
+    int insert(Coupon coupon);
+    int updateById(Coupon coupon);
+    int deleteById(@Param("id") Long id);
+    Coupon selectById(@Param("id") Long id);
 }

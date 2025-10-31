@@ -106,4 +106,41 @@
         WHERE user_id = #{userId} AND deleted = 0
     </select>
 
+    <!-- 管理端：关键字搜索 + 分页 -->
+    <select id="searchUsers" resultMap="BaseResultMap">
+        SELECT * FROM user_info
+        WHERE deleted = 0
+        <if test="keyword != null and keyword != ''">
+            AND (
+                username LIKE CONCAT('%', #{keyword}, '%')
+                OR email LIKE CONCAT('%', #{keyword}, '%')
+                OR phone LIKE CONCAT('%', #{keyword}, '%')
+            )
+        </if>
+        ORDER BY id DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countUsers" resultType="int">
+        SELECT COUNT(1) FROM user_info
+        WHERE deleted = 0
+        <if test="keyword != null and keyword != ''">
+            AND (
+                username LIKE CONCAT('%', #{keyword}, '%')
+                OR email LIKE CONCAT('%', #{keyword}, '%')
+                OR phone LIKE CONCAT('%', #{keyword}, '%')
+            )
+        </if>
+    </select>
+
+    <update id="updateStatus">
+        UPDATE user_info SET status = #{status}, updated_time = NOW()
+        WHERE id = #{id} AND deleted = 0
+    </update>
+
+    <!-- 管理端：全量用户总数 -->
+    <select id="countAll" resultType="int">
+        SELECT COUNT(1) FROM user_info WHERE deleted = 0
+    </select>
+
 </mapper>

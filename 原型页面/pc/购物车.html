@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>购物车 - 眼健康平台</title>
+    <link rel="stylesheet" href="common.css">
+    <style>
+        .cart-container {
+            margin-top: 30px;
+        }
+
+        .cart-header {
+            background: white;
+            padding: 20px 30px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .cart-title {
+            font-size: 24px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .select-all-bar {
+            background: white;
+            padding: 20px 30px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .select-all-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .checkbox {
+            width: 20px;
+            height: 20px;
+            border: 2px solid #ddd;
+            border-radius: 4px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .checkbox.checked {
+            background: #27ae60;
+            border-color: #27ae60;
+            color: white;
+        }
+
+        .checkbox.checked::after {
+            content: '✓';
+            font-size: 14px;
+        }
+
+        .select-text {
+            font-size: 16px;
+            color: #333;
+        }
+
+        .delete-selected {
+            padding: 10px 20px;
+            background: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        .delete-selected:hover {
+            background: #c0392b;
+        }
+
+        .cart-items {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            overflow: hidden;
+        }
+
+        .cart-item {
+            display: flex;
+            align-items: center;
+            padding: 25px 30px;
+            border-bottom: 1px solid #f0f0f0;
+            transition: all 0.3s ease;
+        }
+
+        .cart-item:hover {
+            background: #f8f9fa;
+        }
+
+        .cart-item:last-child {
+            border-bottom: none;
+        }
+
+        .item-checkbox {
+            width: 20px;
+            height: 20px;
+            border: 2px solid #ddd;
+            border-radius: 4px;
+            margin-right: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .item-checkbox.checked {
+            background: #27ae60;
+            border-color: #27ae60;
+        }
+
+        .item-checkbox.checked::after {
+            content: '✓';
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+        }
+
+        .item-image {
+            width: 120px;
+            height: 120px;
+            border-radius: 8px;
+            background-size: cover;
+            background-position: center;
+            margin-right: 20px;
+            background-color: #f0f0f0;
+        }
+
+        .item-info {
+            flex: 1;
+        }
+
+        .item-name {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .item-spec {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 15px;
+        }
+
+        .item-price {
+            font-size: 20px;
+            color: #e74c3c;
+            font-weight: bold;
+        }
+
+        .item-actions {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 15px;
+        }
+
+        .quantity-control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .quantity-btn {
+            width: 32px;
+            height: 32px;
+            border: 1px solid #e0e0e0;
+            background: white;
+            border-radius: 6px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .quantity-btn:hover {
+            border-color: #27ae60;
+            color: #27ae60;
+        }
+
+        .quantity-input {
+            width: 60px;
+            padding: 6px;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            text-align: center;
+            font-size: 14px;
+        }
+
+        .delete-item {
+            padding: 6px 12px;
+            background: #f5f5f5;
+            color: #666;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .delete-item:hover {
+            background: #e74c3c;
+            color: white;
+        }
+
+        /* 结算栏 */
+        .cart-summary {
+            position: sticky;
+            bottom: 0;
+            background: white;
+            padding: 25px 30px;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+            border-radius: 12px 12px 0 0;
+            margin-top: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .summary-left {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .summary-info {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .summary-text {
+            font-size: 14px;
+            color: #666;
+        }
+
+        .summary-price {
+            font-size: 28px;
+            color: #e74c3c;
+            font-weight: bold;
+        }
+
+        .checkout-btn {
+            padding: 16px 48px;
+            background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .checkout-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(39, 174, 96, 0.3);
+        }
+
+        .checkout-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .empty-cart {
+            text-align: center;
+            padding: 100px 20px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+
+        .empty-icon {
+            font-size: 80px;
+            margin-bottom: 20px;
+        }
+
+        .empty-text {
+            font-size: 18px;
+            color: #666;
+            margin-bottom: 30px;
+        }
+
+        .continue-shopping {
+            padding: 14px 32px;
+            background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            transition: all 0.3s ease;
+        }
+
+        .continue-shopping:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(39, 174, 96, 0.3);
+        }
+    </style>
+</head>
+<body>
+    <!-- 顶部导航 -->
+    <header class="top-header">
+        <div class="header-container">
+            <div class="logo" onclick="navigateTo('首页.html')">
+                <span class="logo-icon">👁️</span>
+                <span>眼健康平台</span>
+            </div>
+            <nav>
+                <ul class="nav-menu">
+                    <li><a href="首页.html">首页</a></li>
+                    <li><a href="商城.html" class="active">商城</a></li>
+                    <li><a href="健康档案.html">健康档案</a></li>
+                    <li><a href="产品溯源.html">产品溯源</a></li>
+                    <li><a href="AI智能推荐.html">AI推荐</a></li>
+                </ul>
+            </nav>
+            <div class="header-actions">
+                <div class="search-box">
+                    <span class="search-icon">🔍</span>
+                    <input type="text" placeholder="搜索护眼产品...">
+                </div>
+                <div class="cart-icon" onclick="navigateTo('购物车.html')">
+                    🛒
+                    <span class="cart-badge">2</span>
+                </div>
+                <div class="user-menu"></div>
+                <div class="auth-buttons">
+                    <button class="auth-btn" onclick="navigateTo('登录.html')">登录</button>
+                    <button class="auth-btn primary" onclick="navigateTo('注册.html')">注册</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主要内容 -->
+    <main class="main-container">
+        <div class="cart-container">
+            <div class="cart-header">
+                <h2 class="cart-title">我的购物车</h2>
+                <span style="color: #666;">共 <span id="totalItems">2</span> 件商品</span>
+            </div>
+
+            <div class="select-all-bar">
+                <div class="select-all-left">
+                    <div class="checkbox" id="selectAll" onclick="toggleSelectAll()"></div>
+                    <span class="select-text">全选</span>
+                </div>
+                <button class="delete-selected" onclick="deleteSelected()">删除选中</button>
+            </div>
+
+            <div class="cart-items" id="cartItems">
+                <!-- 购物车商品项 -->
+                <div class="cart-item">
+                    <div class="item-checkbox checked" onclick="toggleItem(this)"></div>
+                    <div class="item-image" style="background-image: url('https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=300&h=300&fit=crop');"></div>
+                    <div class="item-info">
+                        <div class="item-name">蓝莓叶黄素软胶囊</div>
+                        <div class="item-spec">规格：60粒/盒</div>
+                        <div class="item-price">¥89.00</div>
+                    </div>
+                    <div class="item-actions">
+                        <div class="quantity-control">
+                            <button class="quantity-btn" onclick="changeQuantity(this, -1)">-</button>
+                            <input type="number" class="quantity-input" value="2" min="1" onchange="updatePrice()">
+                            <button class="quantity-btn" onclick="changeQuantity(this, 1)">+</button>
+                        </div>
+                        <button class="delete-item" onclick="deleteItem(this)">删除</button>
+                    </div>
+                </div>
+
+                <div class="cart-item">
+                    <div class="item-checkbox checked" onclick="toggleItem(this)"></div>
+                    <div class="item-image" style="background-image: url('https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=300&h=300&fit=crop');"></div>
+                    <div class="item-info">
+                        <div class="item-name">护眼按摩仪</div>
+                        <div class="item-spec">规格：标准版</div>
+                        <div class="item-price">¥299.00</div>
+                    </div>
+                    <div class="item-actions">
+                        <div class="quantity-control">
+                            <button class="quantity-btn" onclick="changeQuantity(this, -1)">-</button>
+                            <input type="number" class="quantity-input" value="1" min="1" onchange="updatePrice()">
+                            <button class="quantity-btn" onclick="changeQuantity(this, 1)">+</button>
+                        </div>
+                        <button class="delete-item" onclick="deleteItem(this)">删除</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 结算栏 -->
+            <div class="cart-summary">
+                <div class="summary-left">
+                    <div class="checkbox checked" id="summarySelectAll" onclick="toggleSelectAll()"></div>
+                    <div class="summary-info">
+                        <span class="summary-text">已选择 <span id="selectedCount">2</span> 件商品</span>
+                        <span class="summary-price">合计：¥<span id="totalPrice">477.00</span></span>
+                    </div>
+                </div>
+                <button class="checkout-btn" onclick="checkout()">去结算</button>
+            </div>
+        </div>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="footer">
+        <div class="footer-container">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <h3>关于我们</h3>
+                    <ul>
+                        <li><a href="#">平台介绍</a></li>
+                        <li><a href="#">联系我们</a></li>
+                        <li><a href="#">加入我们</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h3>客户服务</h3>
+                    <ul>
+                        <li><a href="客服中心.html">客服中心</a></li>
+                        <li><a href="#">常见问题</a></li>
+                        <li><a href="#">售后服务</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h3>帮助中心</h3>
+                    <ul>
+                        <li><a href="#">使用指南</a></li>
+                        <li><a href="#">隐私政策</a></li>
+                        <li><a href="#">用户协议</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h3>关注我们</h3>
+                    <ul>
+                        <li><a href="#">微信公众号</a></li>
+                        <li><a href="#">官方微博</a></li>
+                        <li><a href="#">抖音号</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>© 2024 眼健康平台. 保留所有权利. | 全球去中心化眼健康平台</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="common.js"></script>
+    <script>
+        function toggleSelectAll() {
+            const selectAll = document.getElementById('selectAll');
+            const checked = selectAll.classList.toggle('checked');
+            document.querySelectorAll('.item-checkbox').forEach(cb => {
+                if (checked) {
+                    cb.classList.add('checked');
+                } else {
+                    cb.classList.remove('checked');
+                }
+            });
+            document.getElementById('summarySelectAll').className = selectAll.className;
+            updatePrice();
+        }
+
+        function toggleItem(checkbox) {
+            checkbox.classList.toggle('checked');
+            updateSelectAll();
+            updatePrice();
+        }
+
+        function updateSelectAll() {
+            const items = document.querySelectorAll('.item-checkbox');
+            const checked = document.querySelectorAll('.item-checkbox.checked');
+            const selectAll = document.getElementById('selectAll');
+            if (items.length === checked.length) {
+                selectAll.classList.add('checked');
+            } else {
+                selectAll.classList.remove('checked');
+            }
+            document.getElementById('summarySelectAll').className = selectAll.className;
+        }
+
+        function changeQuantity(btn, delta) {
+            const control = btn.parentElement;
+            const input = control.querySelector('.quantity-input');
+            let value = parseInt(input.value) || 1;
+            value = Math.max(1, value + delta);
+            input.value = value;
+            updatePrice();
+        }
+
+        function updatePrice() {
+            const items = document.querySelectorAll('.cart-item');
+            let total = 0;
+            let count = 0;
+            let selectedCount = 0;
+
+            items.forEach(item => {
+                const checkbox = item.querySelector('.item-checkbox');
+                const priceText = item.querySelector('.item-price').textContent;
+                const quantity = parseInt(item.querySelector('.quantity-input').value) || 1;
+                const price = parseFloat(priceText.replace('¥', ''));
+
+                count += quantity;
+                if (checkbox.classList.contains('checked')) {
+                    total += price * quantity;
+                    selectedCount += quantity;
+                }
+            });
+
+            document.getElementById('totalItems').textContent = count;
+            document.getElementById('selectedCount').textContent = selectedCount;
+            document.getElementById('totalPrice').textContent = total.toFixed(2);
+        }
+
+        function deleteItem(btn) {
+            if (confirm('确定要删除这个商品吗？')) {
+                btn.closest('.cart-item').remove();
+                updatePrice();
+            }
+        }
+
+        function deleteSelected() {
+            const checked = document.querySelectorAll('.item-checkbox.checked');
+            if (checked.length === 0) {
+                alert('请先选择要删除的商品');
+                return;
+            }
+            if (confirm(`确定要删除选中的 ${checked.length} 件商品吗？`)) {
+                checked.forEach(cb => {
+                    cb.closest('.cart-item').remove();
+                });
+                updatePrice();
+            }
+        }
+
+        function checkout() {
+            const selectedCount = document.getElementById('selectedCount').textContent;
+            if (selectedCount === '0') {
+                alert('请先选择要结算的商品');
+                return;
+            }
+            window.location.href = '订单确认.html';
+        }
+
+        // 初始化
+        updatePrice();
+    </script>
+</body>
+</html>
+
+

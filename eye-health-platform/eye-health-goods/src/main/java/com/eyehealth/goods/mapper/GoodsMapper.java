@@ -24,6 +24,11 @@ public interface GoodsMapper {
     List<Goods> selectGoodsList(@Param("queryDTO") GoodsQueryDTO queryDTO, 
                                @Param("offset") int offset, 
                                @Param("size") int size);
+
+    /**
+     * 统计商品数量（与 selectGoodsList 过滤条件一致）
+     */
+    int countGoods(@Param("queryDTO") GoodsQueryDTO queryDTO);
     
     /**
      * 查询推荐商品
@@ -53,5 +58,25 @@ public interface GoodsMapper {
      * 根据ID列表查询商品
      */
     List<Goods> selectByIds(@Param("ids") List<Long> ids);
+
+    /**
+     * 管理端 - 全量商品总数
+     */
+    int countAll();
+
+    /**
+     * 新增商品
+     */
+    int insert(Goods goods);
+
+    /**
+     * 更新商品
+     */
+    int updateById(Goods goods);
+
+    /**
+     * 逻辑删除商品
+     */
+    int deleteById(@Param("id") Long id);
 }
 
