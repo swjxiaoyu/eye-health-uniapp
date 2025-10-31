@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>系统设置 - 后台管理</title>
+    <link rel="stylesheet" href="common.css">
+    <style>
+        .settings-container {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 20px;
+        }
+
+        .settings-menu {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            padding: 20px;
+        }
+
+        .menu-category {
+            margin-bottom: 30px;
+        }
+
+        .category-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #666;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+        }
+
+        .menu-link {
+            display: block;
+            padding: 12px 16px;
+            margin-bottom: 6px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: #333;
+            font-size: 14px;
+            text-decoration: none;
+        }
+
+        .menu-link:hover {
+            background-color: #f5f7fa;
+            color: #27ae60;
+        }
+
+        .menu-link.active {
+            background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
+            color: white;
+        }
+
+        .settings-content {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            padding: 30px;
+        }
+
+        .form-section {
+            margin-bottom: 35px;
+            padding-bottom: 30px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .form-section:last-child {
+            border-bottom: none;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .form-input,
+        .form-textarea {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            background-color: #f8f9fa;
+        }
+
+        .form-input:focus,
+        .form-textarea:focus {
+            outline: none;
+            border-color: #27ae60;
+            background-color: white;
+        }
+
+        .form-textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 26px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 26px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 20px;
+            width: 20px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: #27ae60;
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(24px);
+        }
+
+        .switch-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+        }
+
+        .switch-label {
+            font-size: 14px;
+            color: #333;
+        }
+
+        .save-button {
+            padding: 12px 32px;
+            background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            float: right;
+        }
+
+        .save-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(39, 174, 96, 0.3);
+        }
+
+        .help-text {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 侧边栏 -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h1>眼健康平台</h1>
+                <p>后台管理系统</p>
+            </div>
+            <div class="sidebar-menu">
+                <div class="menu-item" onclick="loadPage('dashboard.html')">
+                    <div class="menu-icon">📊</div>
+                    <div class="menu-text">数据概览</div>
+                </div>
+                <div class="menu-item" onclick="loadPage('user-management.html')">
+                    <div class="menu-icon">👥</div>
+                    <div class="menu-text">用户管理</div>
+                </div>
+                <div class="menu-item" onclick="loadPage('product-management.html')">
+                    <div class="menu-icon">🛍️</div>
+                    <div class="menu-text">商品管理</div>
+                </div>
+                <div class="menu-item" onclick="loadPage('order-management.html')">
+                    <div class="menu-icon">📦</div>
+                    <div class="menu-text">订单管理</div>
+                </div>
+                <div class="menu-item" onclick="loadPage('health-archive.html')">
+                    <div class="menu-icon">📋</div>
+                    <div class="menu-text">健康档案</div>
+                </div>
+                <div class="menu-item" onclick="loadPage('coupon-management.html')">
+                    <div class="menu-icon">🎟️</div>
+                    <div class="menu-text">优惠券管理</div>
+                </div>
+                <div class="menu-item" onclick="loadPage('analytics.html')">
+                    <div class="menu-icon">📈</div>
+                    <div class="menu-text">数据分析</div>
+                </div>
+                <div class="menu-item active" onclick="loadPage('settings.html')">
+                    <div class="menu-icon">⚙️</div>
+                    <div class="menu-text">系统设置</div>
+                </div>
+                <div class="menu-item" onclick="logout()">
+                    <div class="menu-icon">🚪</div>
+                    <div class="menu-text">退出登录</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 主内容区 -->
+        <div class="main-content">
+            <!-- 顶部导航 -->
+            <div class="top-nav">
+                <div class="top-nav-left">
+                    <h2>系统设置</h2>
+                    <p>配置系统参数和选项</p>
+                </div>
+                <div class="top-nav-right">
+                    <div class="notifications">
+                        <div class="icon">🔔</div>
+                        <div class="notif-badge">5</div>
+                    </div>
+                    <div class="user-info">
+                        <div class="user-avatar">👤</div>
+                        <div class="user-details">
+                            <div class="user-name">管理员</div>
+                            <div class="user-role">系统管理员</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 内容区域 -->
+            <div class="content-area">
+                <div class="settings-container">
+                    <!-- 设置菜单 -->
+                    <div class="settings-menu">
+                        <div class="menu-category">
+                            <div class="category-title">基本信息</div>
+                            <a href="#site" class="menu-link active">站点设置</a>
+                            <a href="#logo" class="menu-link">LOGO设置</a>
+                            <a href="#contact" class="menu-link">联系信息</a>
+                        </div>
+                        <div class="menu-category">
+                            <div class="category-title">功能设置</div>
+                            <a href="#payment" class="menu-link">支付设置</a>
+                            <a href="#notification" class="menu-link">通知设置</a>
+                            <a href="#security" class="menu-link">安全设置</a>
+                        </div>
+                        <div class="menu-category">
+                            <div class="category-title">高级设置</div>
+                            <a href="#api" class="menu-link">API设置</a>
+                            <a href="#backup" class="menu-link">备份设置</a>
+                            <a href="#log" class="menu-link">日志管理</a>
+                        </div>
+                    </div>
+
+                    <!-- 设置内容 -->
+                    <div class="settings-content">
+                        <!-- 站点设置 -->
+                        <div id="site" class="form-section">
+                            <h3 class="section-title">站点设置</h3>
+                            
+                            <div class="form-group">
+                                <label class="form-label" for="siteName">站点名称</label>
+                                <input type="text" id="siteName" class="form-input" value="眼健康平台">
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label" for="siteUrl">站点URL</label>
+                                <input type="url" id="siteUrl" class="form-input" value="https://eyehealth.example.com">
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label" for="siteDescription">站点描述</label>
+                                <textarea id="siteDescription" class="form-textarea" placeholder="描述您的站点...">全球去中心化眼健康平台，守护您的眼健康</textarea>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label" for="keywords">关键词</label>
+                                <input type="text" id="keywords" class="form-input" value="眼健康,护眼,眼部护理,健康平台">
+                                <div class="help-text">多个关键词用逗号分隔</div>
+                            </div>
+
+                            <button class="save-button">保存设置</button>
+                            <div style="clear: both;"></div>
+                        </div>
+
+                        <!-- 通知设置 -->
+                        <div id="notification" class="form-section">
+                            <h3 class="section-title">通知设置</h3>
+                            
+                            <div class="switch-container">
+                                <div class="switch-label">
+                                    <strong>邮件通知</strong>
+                                    <div class="help-text">启用邮件通知功能</div>
+                                </div>
+                                <label class="switch">
+                                    <input type="checkbox" checked>
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+
+                            <div class="switch-container">
+                                <div class="switch-label">
+                                    <strong>短信通知</strong>
+                                    <div class="help-text">启用短信通知功能</div>
+                                </div>
+                                <label class="switch">
+                                    <input type="checkbox">
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+
+                            <div class="switch-container">
+                                <div class="switch-label">
+                                    <strong>推送通知</strong>
+                                    <div class="help-text">启用系统推送通知</div>
+                                </div>
+                                <label class="switch">
+                                    <input type="checkbox" checked>
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+
+                            <div class="form-group" style="margin-top: 20px;">
+                                <label class="form-label" for="adminEmail">管理员邮箱</label>
+                                <input type="email" id="adminEmail" class="form-input" value="admin@example.com">
+                            </div>
+
+                            <button class="save-button">保存设置</button>
+                            <div style="clear: both;"></div>
+                        </div>
+
+                        <!-- 安全设置 -->
+                        <div id="security" class="form-section">
+                            <h3 class="section-title">安全设置</h3>
+                            
+                            <div class="switch-container">
+                                <div class="switch-label">
+                                    <strong>强制HTTPS</strong>
+                                    <div class="help-text">所有访问强制使用HTTPS协议</div>
+                                </div>
+                                <label class="switch">
+                                    <input type="checkbox" checked>
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+
+                            <div class="switch-container">
+                                <div class="switch-label">
+                                    <strong>双因素认证</strong>
+                                    <div class="help-text">要求管理员启用双因素认证</div>
+                                </div>
+                                <label class="switch">
+                                    <input type="checkbox">
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+
+                            <div class="form-group" style="margin-top: 20px;">
+                                <label class="form-label" for="sessionTimeout">会话超时时间（分钟）</label>
+                                <input type="number" id="sessionTimeout" class="form-input" value="30">
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label" for="maxLoginAttempts">最大登录尝试次数</label>
+                                <input type="number" id="maxLoginAttempts" class="form-input" value="5">
+                                <div class="help-text">超过此次数将锁定账户</div>
+                            </div>
+
+                            <button class="save-button">保存设置</button>
+                            <div style="clear: both;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="common.js"></script>
+    <script>
+        // 菜单项点击切换
+        document.querySelectorAll('.menu-link').forEach(link => {
+            link.addEventListener('click', function(e) {
+                e.preventDefault();
+                document.querySelectorAll('.menu-link').forEach(l => l.classList.remove('active'));
+                this.classList.add('active');
+            });
+        });
+    </script>
+</body>
+</html>
+
+

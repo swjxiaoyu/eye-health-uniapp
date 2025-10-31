@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数据分析 - 后台管理</title>
+    <link rel="stylesheet" href="common.css">
+    <style>
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+        }
+
+        .stat-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+        }
+
+        .stat-icon.user {
+            background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);
+            color: white;
+        }
+
+        .stat-icon.order {
+            background: linear-gradient(135deg, #9b59b6 0%, #8e44ad 100%);
+            color: white;
+        }
+
+        .stat-icon.revenue {
+            background: linear-gradient(135deg, #27ae60 0%, #229954 100%);
+            color: white;
+        }
+
+        .stat-icon.product {
+            background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+            color: white;
+        }
+
+        .stat-info h3 {
+            font-size: 28px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .stat-info p {
+            font-size: 14px;
+            color: #666;
+        }
+
+        .stat-trend {
+            font-size: 12px;
+            margin-top: 5px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .trend-up {
+            color: #27ae60;
+        }
+
+        .trend-down {
+            color: #e74c3c;
+        }
+
+        .charts-container {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .chart-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            padding: 25px;
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .chart-header h3 {
+            font-size: 18px;
+            color: #333;
+        }
+
+        .chart-placeholder {
+            height: 300px;
+            background: linear-gradient(135deg, #f5f7fa 0%, #e9ecef 100%);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #999;
+            font-size: 14px;
+        }
+
+        .filter-bar {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            margin-bottom: 20px;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .date-select {
+            padding: 10px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            background: white;
+        }
+
+        .export-btn {
+            padding: 10px 24px;
+            background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            margin-left: auto;
+        }
+
+        .table-section {
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 侧边栏 -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h1>眼健康平台</h1>
+                <p>后台管理系统</p>
+            </div>
+            <div class="sidebar-menu">
+                <div class="menu-item" onclick="loadPage('dashboard.html')">
+                    <div class="menu-icon">📊</div>
+                    <div class="menu-text">数据概览</div>
+                </div>
+                <div class="menu-item" onclick="loadPage('user-management.html')">
+                    <div class="menu-icon">👥</div>
+                    <div class="menu-text">用户管理</div>
+                </div>
+                <div class="menu-item" onclick="loadPage('product-management.html')">
+                    <div class="menu-icon">🛍️</div>
+                    <div class="menu-text">商品管理</div>
+                </div>
+                <div class="menu-item" onclick="loadPage('order-management.html')">
+                    <div class="menu-icon">📦</div>
+                    <div class="menu-text">订单管理</div>
+                </div>
+                <div class="menu-item" onclick="loadPage('health-archive.html')">
+                    <div class="menu-icon">📋</div>
+                    <div class="menu-text">健康档案</div>
+                </div>
+                <div class="menu-item" onclick="loadPage('coupon-management.html')">
+                    <div class="menu-icon">🎟️</div>
+                    <div class="menu-text">优惠券管理</div>
+                </div>
+                <div class="menu-item active" onclick="loadPage('analytics.html')">
+                    <div class="menu-icon">📈</div>
+                    <div class="menu-text">数据分析</div>
+                </div>
+                <div class="menu-item" onclick="loadPage('settings.html')">
+                    <div class="menu-icon">⚙️</div>
+                    <div class="menu-text">系统设置</div>
+                </div>
+                <div class="menu-item" onclick="logout()">
+                    <div class="menu-icon">🚪</div>
+                    <div class="menu-text">退出登录</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 主内容区 -->
+        <div class="main-content">
+            <!-- 顶部导航 -->
+            <div class="top-nav">
+                <div class="top-nav-left">
+                    <h2>数据分析</h2>
+                    <p>平台数据统计分析</p>
+                </div>
+                <div class="top-nav-right">
+                    <div class="notifications">
+                        <div class="icon">🔔</div>
+                        <div class="notif-badge">5</div>
+                    </div>
+                    <div class="user-info">
+                        <div class="user-avatar">👤</div>
+                        <div class="user-details">
+                            <div class="user-name">管理员</div>
+                            <div class="user-role">系统管理员</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 内容区域 -->
+            <div class="content-area">
+                <!-- 统计卡片 -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon user">👥</div>
+                        <div class="stat-info">
+                            <h3>12,548</h3>
+                            <p>总用户数</p>
+                            <div class="stat-trend trend-up">↑ 12.5% 较上月</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon order">📦</div>
+                        <div class="stat-info">
+                            <h3>5,678</h3>
+                            <p>订单总数</p>
+                            <div class="stat-trend trend-up">↑ 15.7% 较上月</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon revenue">💰</div>
+                        <div class="stat-info">
+                            <h3>¥856,234</h3>
+                            <p>总销售额</p>
+                            <div class="stat-trend trend-up">↑ 22.4% 较上月</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon product">🛍️</div>
+                        <div class="stat-info">
+                            <h3>1,234</h3>
+                            <p>商品总数</p>
+                            <div class="stat-trend trend-up">↑ 8.3% 较上月</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 筛选栏 -->
+                <div class="filter-bar">
+                    <select class="date-select">
+                        <option value="today">今天</option>
+                        <option value="week">本周</option>
+                        <option value="month" selected>本月</option>
+                        <option value="quarter">本季度</option>
+                        <option value="year">本年</option>
+                    </select>
+                    <input type="date" class="date-select" value="2024-03-01">
+                    <span>至</span>
+                    <input type="date" class="date-select" value="2024-03-31">
+                    <button class="export-btn">导出报表</button>
+                </div>
+
+                <!-- 图表区域 -->
+                <div class="charts-container">
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <h3>销售趋势分析</h3>
+                        </div>
+                        <div class="chart-placeholder">销售趋势折线图（可集成ECharts）</div>
+                    </div>
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <h3>商品分类占比</h3>
+                        </div>
+                        <div class="chart-placeholder">分类占比饼图（可集成ECharts）</div>
+                    </div>
+                </div>
+
+                <div class="charts-container">
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <h3>用户增长趋势</h3>
+                        </div>
+                        <div class="chart-placeholder">用户增长曲线图（可集成ECharts）</div>
+                    </div>
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <h3>订单状态分布</h3>
+                        </div>
+                        <div class="chart-placeholder">订单状态环形图（可集成ECharts）</div>
+                    </div>
+                </div>
+
+                <!-- 数据表格 -->
+                <div class="table-section">
+                    <div class="table-header">
+                        <h3>热销商品TOP10</h3>
+                        <div class="table-header-right">
+                            <button class="btn btn-secondary">导出Excel</button>
+                        </div>
+                    </div>
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>排名</th>
+                                <th>商品名称</th>
+                                <th>分类</th>
+                                <th>销量</th>
+                                <th>销售额</th>
+                                <th>增长率</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><span style="font-weight: bold; color: #27ae60;">1</span></td>
+                                <td>维生素A</td>
+                                <td>营养补充剂</td>
+                                <td>2,567</td>
+                                <td>¥115,515</td>
+                                <td class="trend-up">↑ 25.3%</td>
+                            </tr>
+                            <tr>
+                                <td><span style="font-weight: bold; color: #3498db;">2</span></td>
+                                <td>眼药水</td>
+                                <td>眼药水</td>
+                                <td>3,456</td>
+                                <td>¥96,768</td>
+                                <td class="trend-up">↑ 18.7%</td>
+                            </tr>
+                            <tr>
+                                <td><span style="font-weight: bold; color: #9b59b6;">3</span></td>
+                                <td>蓝莓叶黄素</td>
+                                <td>营养补充剂</td>
+                                <td>1,234</td>
+                                <td>¥109,826</td>
+                                <td class="trend-up">↑ 32.1%</td>
+                            </tr>
+                            <tr>
+                                <td>4</td>
+                                <td>护眼仪</td>
+                                <td>护眼设备</td>
+                                <td>856</td>
+                                <td>¥255,944</td>
+                                <td class="trend-up">↑ 15.2%</td>
+                            </tr>
+                            <tr>
+                                <td>5</td>
+                                <td>护眼贴</td>
+                                <td>护眼设备</td>
+                                <td>1,789</td>
+                                <td>¥105,551</td>
+                                <td class="trend-up">↑ 12.8%</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="common.js"></script>
+</body>
+</html>
+
+

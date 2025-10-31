@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>用户管理 - 后台管理</title>
+    <link rel="stylesheet" href="common.css">
+    <style>
+        .search-filter-bar {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            margin-bottom: 20px;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .search-input {
+            flex: 1;
+            padding: 10px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            min-width: 200px;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: #27ae60;
+        }
+
+        .filter-select {
+            padding: 10px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            background: white;
+        }
+
+        .btn-search {
+            padding: 10px 24px;
+            background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .btn-search:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(39, 174, 96, 0.3);
+        }
+
+        .user-avatar-small {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 16px;
+        }
+
+        .badge-vip {
+            background: linear-gradient(135deg, #f39c12 0%, #e67e22 100%);
+            color: white;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+
+        .badge-normal {
+            background: #e9ecef;
+            color: #666;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+        }
+
+        .action-btn {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            margin-right: 5px;
+            transition: all 0.3s ease;
+        }
+
+        .btn-view {
+            background: #3498db;
+            color: white;
+        }
+
+        .btn-edit {
+            background: #27ae60;
+            color: white;
+        }
+
+        .btn-disable {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .btn-enable {
+            background: #f39c12;
+            color: white;
+        }
+
+        .action-btn:hover {
+            transform: translateY(-2px);
+            opacity: 0.9;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 侧边栏 -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h1>眼健康平台</h1>
+                <p>后台管理系统</p>
+            </div>
+            <div class="sidebar-menu">
+                <div class="menu-item" onclick="loadPage('dashboard.html')">
+                    <div class="menu-icon">📊</div>
+                    <div class="menu-text">数据概览</div>
+                </div>
+                <div class="menu-item active" onclick="loadPage('user-management.html')">
+                    <div class="menu-icon">👥</div>
+                    <div class="menu-text">用户管理</div>
+                </div>
+                <div class="menu-item" onclick="loadPage('product-management.html')">
+                    <div class="menu-icon">🛍️</div>
+                    <div class="menu-text">商品管理</div>
+                </div>
+                <div class="menu-item" onclick="loadPage('order-management.html')">
+                    <div class="menu-icon">📦</div>
+                    <div class="menu-text">订单管理</div>
+                </div>
+                <div class="menu-item" onclick="loadPage('health-archive.html')">
+                    <div class="menu-icon">📋</div>
+                    <div class="menu-text">健康档案</div>
+                </div>
+                <div class="menu-item" onclick="loadPage('coupon-management.html')">
+                    <div class="menu-icon">🎟️</div>
+                    <div class="menu-text">优惠券管理</div>
+                </div>
+                <div class="menu-item" onclick="loadPage('analytics.html')">
+                    <div class="menu-icon">📈</div>
+                    <div class="menu-text">数据分析</div>
+                </div>
+                <div class="menu-item" onclick="loadPage('settings.html')">
+                    <div class="menu-icon">⚙️</div>
+                    <div class="menu-text">系统设置</div>
+                </div>
+                <div class="menu-item" onclick="logout()">
+                    <div class="menu-icon">🚪</div>
+                    <div class="menu-text">退出登录</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 主内容区 -->
+        <div class="main-content">
+            <!-- 顶部导航 -->
+            <div class="top-nav">
+                <div class="top-nav-left">
+                    <h2>用户管理</h2>
+                    <p>管理平台用户信息</p>
+                </div>
+                <div class="top-nav-right">
+                    <div class="notifications">
+                        <div class="icon">🔔</div>
+                        <div class="notif-badge">5</div>
+                    </div>
+                    <div class="user-info">
+                        <div class="user-avatar">👤</div>
+                        <div class="user-details">
+                            <div class="user-name">管理员</div>
+                            <div class="user-role">系统管理员</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 内容区域 -->
+            <div class="content-area">
+                <!-- 搜索筛选栏 -->
+                <div class="search-filter-bar">
+                    <input type="text" class="search-input" placeholder="搜索用户名、手机号、邮箱...">
+                    <select class="filter-select">
+                        <option value="">全部会员等级</option>
+                        <option value="vip">VIP会员</option>
+                        <option value="normal">普通会员</option>
+                    </select>
+                    <select class="filter-select">
+                        <option value="">全部状态</option>
+                        <option value="active">正常</option>
+                        <option value="disabled">已禁用</option>
+                    </select>
+                    <button class="btn-search">搜索</button>
+                    <button class="btn btn-primary">+ 添加用户</button>
+                </div>
+
+                <!-- 用户列表 -->
+                <div class="table-section">
+                    <div class="table-header">
+                        <h3>用户列表</h3>
+                        <div class="table-header-right">
+                            <button class="btn btn-secondary">导出Excel</button>
+                            <button class="btn btn-primary">批量操作</button>
+                        </div>
+                    </div>
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th><input type="checkbox"></th>
+                                <th>用户信息</th>
+                                <th>手机号</th>
+                                <th>邮箱</th>
+                                <th>会员等级</th>
+                                <th>注册时间</th>
+                                <th>最后登录</th>
+                                <th>状态</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><input type="checkbox"></td>
+                                <td>
+                                    <div style="display: flex; align-items: center; gap: 10px;">
+                                        <div class="user-avatar-small">张</div>
+                                        <span>张三</span>
+                                    </div>
+                                </td>
+                                <td>138****5678</td>
+                                <td>zhang@example.com</td>
+                                <td><span class="badge-vip">VIP</span></td>
+                                <td>2024-01-15</td>
+                                <td>2024-03-15 10:30</td>
+                                <td><span class="status-badge status-paid">正常</span></td>
+                                <td>
+                                    <button class="action-btn btn-view">查看</button>
+                                    <button class="action-btn btn-edit">编辑</button>
+                                    <button class="action-btn btn-disable">禁用</button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><input type="checkbox"></td>
+                                <td>
+                                    <div style="display: flex; align-items: center; gap: 10px;">
+                                        <div class="user-avatar-small">李</div>
+                                        <span>李四</span>
+                                    </div>
+                                </td>
+                                <td>139****1234</td>
+                                <td>li@example.com</td>
+                                <td><span class="badge-normal">普通</span></td>
+                                <td>2024-02-20</td>
+                                <td>2024-03-14 15:20</td>
+                                <td><span class="status-badge status-paid">正常</span></td>
+                                <td>
+                                    <button class="action-btn btn-view">查看</button>
+                                    <button class="action-btn btn-edit">编辑</button>
+                                    <button class="action-btn btn-disable">禁用</button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><input type="checkbox"></td>
+                                <td>
+                                    <div style="display: flex; align-items: center; gap: 10px;">
+                                        <div class="user-avatar-small">王</div>
+                                        <span>王五</span>
+                                    </div>
+                                </td>
+                                <td>158****9876</td>
+                                <td>wang@example.com</td>
+                                <td><span class="badge-vip">VIP</span></td>
+                                <td>2024-01-08</td>
+                                <td>2024-03-14 09:45</td>
+                                <td><span class="status-badge status-paid">正常</span></td>
+                                <td>
+                                    <button class="action-btn btn-view">查看</button>
+                                    <button class="action-btn btn-edit">编辑</button>
+                                    <button class="action-btn btn-disable">禁用</button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><input type="checkbox"></td>
+                                <td>
+                                    <div style="display: flex; align-items: center; gap: 10px;">
+                                        <div class="user-avatar-small">赵</div>
+                                        <span>赵六</span>
+                                    </div>
+                                </td>
+                                <td>186****5432</td>
+                                <td>zhao@example.com</td>
+                                <td><span class="badge-normal">普通</span></td>
+                                <td>2024-03-01</td>
+                                <td>2024-03-13 16:10</td>
+                                <td><span class="status-badge status-cancelled">已禁用</span></td>
+                                <td>
+                                    <button class="action-btn btn-view">查看</button>
+                                    <button class="action-btn btn-edit">编辑</button>
+                                    <button class="action-btn btn-enable">启用</button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><input type="checkbox"></td>
+                                <td>
+                                    <div style="display: flex; align-items: center; gap: 10px;">
+                                        <div class="user-avatar-small">孙</div>
+                                        <span>孙七</span>
+                                    </div>
+                                </td>
+                                <td>177****7777</td>
+                                <td>sun@example.com</td>
+                                <td><span class="badge-vip">VIP</span></td>
+                                <td>2024-02-28</td>
+                                <td>2024-03-12 11:30</td>
+                                <td><span class="status-badge status-paid">正常</span></td>
+                                <td>
+                                    <button class="action-btn btn-view">查看</button>
+                                    <button class="action-btn btn-edit">编辑</button>
+                                    <button class="action-btn btn-disable">禁用</button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <!-- 分页 -->
+                    <div style="padding: 20px; text-align: center; border-top: 1px solid #e0e0e0;">
+                        <button class="btn btn-secondary">上一页</button>
+                        <span style="margin: 0 20px; color: #666;">第 1 页 / 共 10 页</span>
+                        <button class="btn btn-secondary">下一页</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="common.js"></script>
+</body>
+</html>
+
+

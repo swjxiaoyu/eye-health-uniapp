@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>商品管理 - 后台管理</title>
+    <link rel="stylesheet" href="common.css">
+    <style>
+        .search-filter-bar {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            margin-bottom: 20px;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .search-input {
+            flex: 1;
+            padding: 10px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            min-width: 200px;
+        }
+
+        .filter-select {
+            padding: 10px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            background: white;
+        }
+
+        .btn-search {
+            padding: 10px 24px;
+            background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .action-btn {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            margin-right: 5px;
+            transition: all 0.3s ease;
+        }
+
+        .btn-view { background: #3498db; color: white; }
+        .btn-edit { background: #27ae60; color: white; }
+        .btn-delete { background: #e74c3c; color: white; }
+        .btn-stock { background: #f39c12; color: white; }
+
+        .action-btn:hover {
+            transform: translateY(-2px);
+            opacity: 0.9;
+        }
+
+        .product-image {
+            width: 60px;
+            height: 60px;
+            border-radius: 8px;
+            object-fit: cover;
+        }
+
+        .stock-bar {
+            width: 80px;
+            height: 6px;
+            background: #e0e0e0;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .stock-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #27ae60 0%, #2ecc71 100%);
+            transition: width 0.3s ease;
+        }
+
+        .rating {
+            color: #f39c12;
+            font-size: 14px;
+        }
+
+        .price {
+            color: #e74c3c;
+            font-weight: bold;
+            font-size: 16px;
+        }
+
+        .category-badge {
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 500;
+            background: #e3f2fd;
+            color: #1976d2;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 侧边栏 -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h1>眼健康平台</h1>
+                <p>后台管理系统</p>
+            </div>
+            <div class="sidebar-menu">
+                <div class="menu-item" onclick="loadPage('dashboard.html')">
+                    <div class="menu-icon">📊</div>
+                    <div class="menu-text">数据概览</div>
+                </div>
+                <div class="menu-item" onclick="loadPage('user-management.html')">
+                    <div class="menu-icon">👥</div>
+                    <div class="menu-text">用户管理</div>
+                </div>
+                <div class="menu-item active" onclick="loadPage('product-management.html')">
+                    <div class="menu-icon">🛍️</div>
+                    <div class="menu-text">商品管理</div>
+                </div>
+                <div class="menu-item" onclick="loadPage('order-management.html')">
+                    <div class="menu-icon">📦</div>
+                    <div class="menu-text">订单管理</div>
+                </div>
+                <div class="menu-item" onclick="loadPage('health-archive.html')">
+                    <div class="menu-icon">📋</div>
+                    <div class="menu-text">健康档案</div>
+                </div>
+                <div class="menu-item" onclick="loadPage('coupon-management.html')">
+                    <div class="menu-icon">🎟️</div>
+                    <div class="menu-text">优惠券管理</div>
+                </div>
+                <div class="menu-item" onclick="loadPage('analytics.html')">
+                    <div class="menu-icon">📈</div>
+                    <div class="menu-text">数据分析</div>
+                </div>
+                <div class="menu-item" onclick="loadPage('settings.html')">
+                    <div class="menu-icon">⚙️</div>
+                    <div class="menu-text">系统设置</div>
+                </div>
+                <div class="menu-item" onclick="logout()">
+                    <div class="menu-icon">🚪</div>
+                    <div class="menu-text">退出登录</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 主内容区 -->
+        <div class="main-content">
+            <!-- 顶部导航 -->
+            <div class="top-nav">
+                <div class="top-nav-left">
+                    <h2>商品管理</h2>
+                    <p>管理平台商品信息</p>
+                </div>
+                <div class="top-nav-right">
+                    <div class="notifications">
+                        <div class="icon">🔔</div>
+                        <div class="notif-badge">5</div>
+                    </div>
+                    <div class="user-info">
+                        <div class="user-avatar">👤</div>
+                        <div class="user-details">
+                            <div class="user-name">管理员</div>
+                            <div class="user-role">系统管理员</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 内容区域 -->
+            <div class="content-area">
+                <!-- 搜索筛选栏 -->
+                <div class="search-filter-bar">
+                    <input type="text" class="search-input" placeholder="搜索商品名称、编号...">
+                    <select class="filter-select">
+                        <option value="">全部分类</option>
+                        <option value="supplement">营养补充剂</option>
+                        <option value="equipment">护眼设备</option>
+                        <option value="medicine">眼药水</option>
+                    </select>
+                    <select class="filter-select">
+                        <option value="">全部状态</option>
+                        <option value="on">上架中</option>
+                        <option value="off">已下架</option>
+                        <option value="out">缺货</option>
+                    </select>
+                    <button class="btn-search">搜索</button>
+                    <button class="btn btn-primary">+ 添加商品</button>
+                </div>
+
+                <!-- 商品列表 -->
+                <div class="table-section">
+                    <div class="table-header">
+                        <h3>商品列表</h3>
+                        <div class="table-header-right">
+                            <button class="btn btn-secondary">导出Excel</button>
+                            <button class="btn btn-primary">批量上架</button>
+                        </div>
+                    </div>
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th><input type="checkbox"></th>
+                                <th>商品信息</th>
+                                <th>分类</th>
+                                <th>价格</th>
+                                <th>评分</th>
+                                <th>库存</th>
+                                <th>销量</th>
+                                <th>状态</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><input type="checkbox"></td>
+                                <td>
+                                    <div style="display: flex; align-items: center; gap: 10px;">
+                                        <img src="https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=100&h=100&fit=crop" class="product-image">
+                                        <div>
+                                            <div style="font-weight: 600;">蓝莓叶黄素</div>
+                                            <div style="font-size: 12px; color: #666;">#SP001</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td><span class="category-badge">营养补充剂</span></td>
+                                <td class="price">¥89.00</td>
+                                <td><span class="rating">⭐⭐⭐⭐⭐ 4.8</span></td>
+                                <td>
+                                    <div style="display: flex; align-items: center; gap: 8px;">
+                                        <div class="stock-bar">
+                                            <div class="stock-fill" style="width: 75%;"></div>
+                                        </div>
+                                        <span>150</span>
+                                    </div>
+                                </td>
+                                <td>1,234</td>
+                                <td><span class="status-badge status-paid">上架中</span></td>
+                                <td>
+                                    <button class="action-btn btn-view">查看</button>
+                                    <button class="action-btn btn-edit">编辑</button>
+                                    <button class="action-btn btn-stock">库存</button>
+                                    <button class="action-btn btn-delete">删除</button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><input type="checkbox"></td>
+                                <td>
+                                    <div style="display: flex; align-items: center; gap: 10px;">
+                                        <img src="https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=100&h=100&fit=crop" class="product-image">
+                                        <div>
+                                            <div style="font-weight: 600;">护眼仪</div>
+                                            <div style="font-size: 12px; color: #666;">#SP002</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td><span class="category-badge">护眼设备</span></td>
+                                <td class="price">¥299.00</td>
+                                <td><span class="rating">⭐⭐⭐⭐⭐ 4.9</span></td>
+                                <td>
+                                    <div style="display: flex; align-items: center; gap: 8px;">
+                                        <div class="stock-bar">
+                                            <div class="stock-fill" style="width: 45%;"></div>
+                                        </div>
+                                        <span>45</span>
+                                    </div>
+                                </td>
+                                <td>856</td>
+                                <td><span class="status-badge status-paid">上架中</span></td>
+                                <td>
+                                    <button class="action-btn btn-view">查看</button>
+                                    <button class="action-btn btn-edit">编辑</button>
+                                    <button class="action-btn btn-stock">库存</button>
+                                    <button class="action-btn btn-delete">删除</button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><input type="checkbox"></td>
+                                <td>
+                                    <div style="display: flex; align-items: center; gap: 10px;">
+                                        <img src="https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=100&h=100&fit=crop" class="product-image">
+                                        <div>
+                                            <div style="font-weight: 600;">维生素A</div>
+                                            <div style="font-size: 12px; color: #666;">#SP003</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td><span class="category-badge">营养补充剂</span></td>
+                                <td class="price">¥45.00</td>
+                                <td><span class="rating">⭐⭐⭐⭐ 4.6</span></td>
+                                <td>
+                                    <div style="display: flex; align-items: center; gap: 8px;">
+                                        <div class="stock-bar">
+                                            <div class="stock-fill" style="width: 90%;"></div>
+                                        </div>
+                                        <span>320</span>
+                                    </div>
+                                </td>
+                                <td>2,567</td>
+                                <td><span class="status-badge status-paid">上架中</span></td>
+                                <td>
+                                    <button class="action-btn btn-view">查看</button>
+                                    <button class="action-btn btn-edit">编辑</button>
+                                    <button class="action-btn btn-stock">库存</button>
+                                    <button class="action-btn btn-delete">删除</button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><input type="checkbox"></td>
+                                <td>
+                                    <div style="display: flex; align-items: center; gap: 10px;">
+                                        <img src="https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=100&h=100&fit=crop" class="product-image">
+                                        <div>
+                                            <div style="font-weight: 600;">眼药水</div>
+                                            <div style="font-size: 12px; color: #666;">#SP004</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td><span class="category-badge">眼药水</span></td>
+                                <td class="price">¥28.00</td>
+                                <td><span class="rating">⭐⭐⭐⭐ 4.5</span></td>
+                                <td>
+                                    <div style="display: flex; align-items: center; gap: 8px;">
+                                        <div class="stock-bar">
+                                            <div class="stock-fill" style="width: 10%;"></div>
+                                        </div>
+                                        <span>8</span>
+                                    </div>
+                                </td>
+                                <td>3,456</td>
+                                <td><span class="status-badge status-pending">缺货</span></td>
+                                <td>
+                                    <button class="action-btn btn-view">查看</button>
+                                    <button class="action-btn btn-edit">编辑</button>
+                                    <button class="action-btn btn-stock">库存</button>
+                                    <button class="action-btn btn-delete">删除</button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><input type="checkbox"></td>
+                                <td>
+                                    <div style="display: flex; align-items: center; gap: 10px;">
+                                        <img src="https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=100&h=100&fit=crop" class="product-image">
+                                        <div>
+                                            <div style="font-weight: 600;">护眼贴</div>
+                                            <div style="font-size: 12px; color: #666;">#SP005</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td><span class="category-badge">护眼设备</span></td>
+                                <td class="price">¥59.00</td>
+                                <td><span class="rating">⭐⭐⭐⭐⭐ 4.7</span></td>
+                                <td>
+                                    <div style="display: flex; align-items: center; gap: 8px;">
+                                        <div class="stock-bar">
+                                            <div class="stock-fill" style="width: 65%;"></div>
+                                        </div>
+                                        <span>195</span>
+                                    </div>
+                                </td>
+                                <td>1,789</td>
+                                <td><span class="status-badge status-cancelled">已下架</span></td>
+                                <td>
+                                    <button class="action-btn btn-view">查看</button>
+                                    <button class="action-btn btn-edit">编辑</button>
+                                    <button class="action-btn btn-stock">库存</button>
+                                    <button class="action-btn btn-delete">删除</button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <!-- 分页 -->
+                    <div style="padding: 20px; text-align: center; border-top: 1px solid #e0e0e0;">
+                        <button class="btn btn-secondary">上一页</button>
+                        <span style="margin: 0 20px; color: #666;">第 1 页 / 共 15 页</span>
+                        <button class="btn btn-secondary">下一页</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="common.js"></script>
+</body>
+</html>
+
+

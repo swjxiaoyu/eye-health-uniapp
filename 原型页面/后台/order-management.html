@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>订单管理 - 后台管理</title>
+    <link rel="stylesheet" href="common.css">
+    <style>
+        .search-filter-bar {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            margin-bottom: 20px;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .search-input {
+            flex: 1;
+            padding: 10px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            min-width: 200px;
+        }
+
+        .filter-select {
+            padding: 10px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            background: white;
+        }
+
+        .btn-search {
+            padding: 10px 24px;
+            background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .action-btn {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            margin-right: 5px;
+            transition: all 0.3s ease;
+        }
+
+        .btn-view { background: #3498db; color: white; }
+        .btn-process { background: #27ae60; color: white; }
+        .btn-cancel { background: #e74c3c; color: white; }
+        .btn-export { background: #f39c12; color: white; }
+
+        .action-btn:hover {
+            transform: translateY(-2px);
+            opacity: 0.9;
+        }
+
+        .order-id {
+            font-family: monospace;
+            color: #666;
+            font-size: 13px;
+        }
+
+        .order-amount {
+            color: #e74c3c;
+            font-weight: bold;
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 侧边栏 -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h1>眼健康平台</h1>
+                <p>后台管理系统</p>
+            </div>
+            <div class="sidebar-menu">
+                <div class="menu-item" onclick="loadPage('dashboard.html')">
+                    <div class="menu-icon">📊</div>
+                    <div class="menu-text">数据概览</div>
+                </div>
+                <div class="menu-item" onclick="loadPage('user-management.html')">
+                    <div class="menu-icon">👥</div>
+                    <div class="menu-text">用户管理</div>
+                </div>
+                <div class="menu-item" onclick="loadPage('product-management.html')">
+                    <div class="menu-icon">🛍️</div>
+                    <div class="menu-text">商品管理</div>
+                </div>
+                <div class="menu-item active" onclick="loadPage('order-management.html')">
+                    <div class="menu-icon">📦</div>
+                    <div class="menu-text">订单管理</div>
+                </div>
+                <div class="menu-item" onclick="loadPage('health-archive.html')">
+                    <div class="menu-icon">📋</div>
+                    <div class="menu-text">健康档案</div>
+                </div>
+                <div class="menu-item" onclick="loadPage('coupon-management.html')">
+                    <div class="menu-icon">🎟️</div>
+                    <div class="menu-text">优惠券管理</div>
+                </div>
+                <div class="menu-item" onclick="loadPage('analytics.html')">
+                    <div class="menu-icon">📈</div>
+                    <div class="menu-text">数据分析</div>
+                </div>
+                <div class="menu-item" onclick="loadPage('settings.html')">
+                    <div class="menu-icon">⚙️</div>
+                    <div class="menu-text">系统设置</div>
+                </div>
+                <div class="menu-item" onclick="logout()">
+                    <div class="menu-icon">🚪</div>
+                    <div class="menu-text">退出登录</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 主内容区 -->
+        <div class="main-content">
+            <!-- 顶部导航 -->
+            <div class="top-nav">
+                <div class="top-nav-left">
+                    <h2>订单管理</h2>
+                    <p>管理平台订单信息</p>
+                </div>
+                <div class="top-nav-right">
+                    <div class="notifications">
+                        <div class="icon">🔔</div>
+                        <div class="notif-badge">5</div>
+                    </div>
+                    <div class="user-info">
+                        <div class="user-avatar">👤</div>
+                        <div class="user-details">
+                            <div class="user-name">管理员</div>
+                            <div class="user-role">系统管理员</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 内容区域 -->
+            <div class="content-area">
+                <!-- 搜索筛选栏 -->
+                <div class="search-filter-bar">
+                    <input type="text" class="search-input" placeholder="搜索订单编号、用户名...">
+                    <select class="filter-select">
+                        <option value="">全部状态</option>
+                        <option value="pending">待支付</option>
+                        <option value="paid">已支付</option>
+                        <option value="shipped">已发货</option>
+                        <option value="completed">已完成</option>
+                        <option value="cancelled">已取消</option>
+                    </select>
+                    <select class="filter-select">
+                        <option value="">全部支付方式</option>
+                        <option value="alipay">支付宝</option>
+                        <option value="wechat">微信支付</option>
+                        <option value="wallet">钱包支付</option>
+                    </select>
+                    <button class="btn-search">搜索</button>
+                    <button class="btn btn-primary">导出订单</button>
+                </div>
+
+                <!-- 订单列表 -->
+                <div class="table-section">
+                    <div class="table-header">
+                        <h3>订单列表</h3>
+                        <div class="table-header-right">
+                            <button class="btn btn-secondary">批量发货</button>
+                            <button class="btn btn-primary">导出Excel</button>
+                        </div>
+                    </div>
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th><input type="checkbox"></th>
+                                <th>订单信息</th>
+                                <th>用户</th>
+                                <th>商品</th>
+                                <th>金额</th>
+                                <th>支付方式</th>
+                                <th>状态</th>
+                                <th>下单时间</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><input type="checkbox"></td>
+                                <td>
+                                    <div class="order-id">#20240315001</div>
+                                    <div style="font-size: 12px; color: #666;">张三 / 138****5678</div>
+                                </td>
+                                <td>张三</td>
+                                <td>
+                                    <div>蓝莓叶黄素 x1</div>
+                                    <div style="font-size: 12px; color: #666;">维生素A x2</div>
+                                </td>
+                                <td class="order-amount">¥179.00</td>
+                                <td>支付宝</td>
+                                <td><span class="status-badge status-paid">已支付</span></td>
+                                <td>2024-03-15 10:30</td>
+                                <td>
+                                    <button class="action-btn btn-view">详情</button>
+                                    <button class="action-btn btn-process">发货</button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><input type="checkbox"></td>
+                                <td>
+                                    <div class="order-id">#20240315002</div>
+                                    <div style="font-size: 12px; color: #666;">李四 / 139****1234</div>
+                                </td>
+                                <td>李四</td>
+                                <td>护眼仪 x1</td>
+                                <td class="order-amount">¥299.00</td>
+                                <td>微信支付</td>
+                                <td><span class="status-badge status-pending">待支付</span></td>
+                                <td>2024-03-15 09:45</td>
+                                <td>
+                                    <button class="action-btn btn-view">详情</button>
+                                    <button class="action-btn btn-cancel">取消</button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><input type="checkbox"></td>
+                                <td>
+                                    <div class="order-id">#20240315003</div>
+                                    <div style="font-size: 12px; color: #666;">王五 / 158****9876</div>
+                                </td>
+                                <td>王五</td>
+                                <td>维生素A x3</td>
+                                <td class="order-amount">¥135.00</td>
+                                <td>支付宝</td>
+                                <td><span class="status-badge status-paid">已发货</span></td>
+                                <td>2024-03-15 08:20</td>
+                                <td>
+                                    <button class="action-btn btn-view">详情</button>
+                                    <button class="action-btn btn-export">物流</button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><input type="checkbox"></td>
+                                <td>
+                                    <div class="order-id">#20240314001</div>
+                                    <div style="font-size: 12px; color: #666;">赵六 / 186****5432</div>
+                                </td>
+                                <td>赵六</td>
+                                <td>眼药水 x2</td>
+                                <td class="order-amount">¥56.00</td>
+                                <td>钱包支付</td>
+                                <td><span class="status-badge status-cancelled">已取消</span></td>
+                                <td>2024-03-14 16:10</td>
+                                <td>
+                                    <button class="action-btn btn-view">详情</button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><input type="checkbox"></td>
+                                <td>
+                                    <div class="order-id">#20240314002</div>
+                                    <div style="font-size: 12px; color: #666;">孙七 / 177****7777</div>
+                                </td>
+                                <td>孙七</td>
+                                <td>
+                                    <div>护眼贴 x2</div>
+                                    <div style="font-size: 12px; color: #666;">维生素A x1</div>
+                                </td>
+                                <td class="order-amount">¥177.00</td>
+                                <td>支付宝</td>
+                                <td><span class="status-badge status-paid">已完成</span></td>
+                                <td>2024-03-14 14:30</td>
+                                <td>
+                                    <button class="action-btn btn-view">详情</button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <!-- 分页 -->
+                    <div style="padding: 20px; text-align: center; border-top: 1px solid #e0e0e0;">
+                        <button class="btn btn-secondary">上一页</button>
+                        <span style="margin: 0 20px; color: #666;">第 1 页 / 共 25 页</span>
+                        <button class="btn btn-secondary">下一页</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="common.js"></script>
+</body>
+</html>
+
+
