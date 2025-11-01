@@ -78,5 +78,20 @@ public interface GoodsMapper {
      * 逻辑删除商品
      */
     int deleteById(@Param("id") Long id);
+    
+    /**
+     * 库存预警商品数（库存小于指定数量）
+     */
+    int countLowStock(@Param("threshold") int threshold);
+    
+    /**
+     * 热门商品TOP N（按销量）
+     */
+    List<Goods> selectTopSalesGoods(@Param("limit") int limit);
+    
+    /**
+     * 商品分类销售统计
+     */
+    java.util.List<java.util.Map<String, Object>> selectCategorySalesStats();
 }
 

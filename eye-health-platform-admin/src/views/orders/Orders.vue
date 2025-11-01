@@ -1,5 +1,6 @@
 <script setup>
 import { ref, onMounted } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import * as api from '../../apis/order'
 const list = ref([])
 const loading = ref(false)
@@ -34,6 +35,19 @@ const fetchData = async () => {
   } finally { loading.value = false }
 }
 onMounted(fetchData)
+const handleShip = async (row) => {
+  try {
+    await ElMessageBox.confirm(`确定要发货订单「${row.id}」吗？`, '确认发货', { type: 'warning' })
+    await api.shipOrder(row._raw.id)
+    ElMessage.success('发货成功')
+    await fetchData()
+  } catch (e) {
+    if (e !== 'cancel') {
+      const msg = e.response?.data?.message || e.message || '发货失败'
+      ElMessage.error(msg)
+    }
+  }
+}
 </script>
 
 <template>
@@ -51,6 +65,7 @@ onMounted(fetchData)
       <el-button type="primary" @click="fetchData">搜索</el-button>
     </div>
     <el-table :data="list" v-loading="loading">
+      <el-table-column  type="index" label="序号" width="80" />
       <el-table-column prop="id" label="订单编号" width="220" />
       <el-table-column prop="userName" label="用户" width="140" />
       <el-table-column label="金额" width="120">
@@ -59,10 +74,12 @@ onMounted(fetchData)
       <el-table-column prop="paymentMethod" label="支付方式" width="120" />
       <el-table-column prop="statusText" label="状态" width="120" />
       <el-table-column prop="createdAt" label="下单时间" width="180" />
-      <el-table-column label="操作" width="160">
+      <el-table-column label="操作" width="180">
         <template #default="{ row }">
           <el-button link type="primary" @click="detail = row._raw; detailVisible = true">详情</el-button>
-          <el-button link type="success">发货</el-button>
+          <el-button 
+            v-if="row.status === 'paid' || row._raw.status === 2"
+            link type="success" @click="handleShip(row)">发货</el-button>
         </template>
       </el-table-column>
     </el-table>

@@ -86,5 +86,15 @@ public interface UserMapper {
      * 管理端 - 全量用户总数
      */
     int countAll();
+    
+    /**
+     * 今日新增用户数
+     */
+    int countTodayUsers();
+    
+    /**
+     * 用户增长趋势（近N天）
+     */
+    java.util.List<java.util.Map<String, Object>> selectDailyUserStats(@Param("days") int days);
 }
 

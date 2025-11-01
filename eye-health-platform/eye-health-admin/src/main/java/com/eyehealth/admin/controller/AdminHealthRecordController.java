@@ -19,6 +19,7 @@ public class AdminHealthRecordController {
 
     @GetMapping
 	public ResultVO<Map<String, Object>> list(@RequestParam(required = false) String type,
+												@RequestParam(required = false) String keyword,
 												@RequestParam(defaultValue = "1") Integer page,
 												@RequestParam(defaultValue = "10") Integer size) {
 		if (page == null || page < 1) {
@@ -29,13 +30,24 @@ public class AdminHealthRecordController {
 		}
 		int offset = (page - 1) * size;
 
-		int total = recordMapper.count(type);
-		List<BlockchainHealthRecord> records = recordMapper.selectList(type, offset, size);
+		int total = recordMapper.count(type, keyword);
+		List<BlockchainHealthRecord> records = recordMapper.selectList(type, keyword, offset, size);
 
 		Map<String, Object> data = new HashMap<>();
 		data.put("records", records);
 		data.put("total", total);
 		return ResultVO.success(data);
+	}
+
+	@GetMapping("/{id}")
+	public ResultVO<BlockchainHealthRecord> detail(@PathVariable Long id) {
+		return ResultVO.success(recordMapper.selectById(id));
+	}
+
+	@DeleteMapping("/{id}")
+	public ResultVO<Void> delete(@PathVariable Long id) {
+		recordMapper.deleteById(id);
+		return ResultVO.success("删除成功");
 	}
 }
 

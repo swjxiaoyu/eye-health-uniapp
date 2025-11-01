@@ -41,13 +41,15 @@ public class WebConfig implements WebMvcConfigurer {
      */
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
+        // 通用JWT拦截器（用于前台用户）
         registry.addInterceptor(jwtInterceptor)
                 .addPathPatterns("/**") // 拦截所有请求
                 .excludePathPatterns(
-                    "/user/login",      // 排除登录接口
-                    "/user/register",   // 排除注册接口
-                    "/error",           // 排除错误页面
-                    "/favicon.ico"      // 排除favicon
+                    "/api/admin/**",     // 排除后台管理接口（由AdminInterceptor处理）
+                    "/user/login",       // 排除登录接口
+                    "/user/register",    // 排除注册接口
+                    "/error",            // 排除错误页面
+                    "/favicon.ico"       // 排除favicon
                 );
     }
 }

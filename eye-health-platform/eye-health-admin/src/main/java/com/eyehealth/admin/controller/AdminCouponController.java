@@ -52,17 +52,113 @@ public class AdminCouponController {
 
     @PostMapping
     public ResultVO<Coupon> create(@RequestBody Coupon coupon) {
-        int rows = couponMapper.insert(coupon);
-        Coupon saved = coupon.getId() != null ? couponMapper.selectById(coupon.getId()) : null;
-        return ResultVO.success(rows > 0 ? "创建成功" : "创建失败", saved != null ? saved : coupon);
+        try {
+            // 必填字段校验
+            if (coupon.getName() == null || coupon.getName().trim().isEmpty()) {
+                return ResultVO.error("优惠券名称不能为空");
+            }
+        if (coupon.getType() == null) {
+            return ResultVO.error("优惠券类型不能为空");
+        }
+        if (coupon.getStatus() == null) {
+            return ResultVO.error("优惠券状态不能为空");
+        }
+        if (coupon.getTotalCount() == null || coupon.getTotalCount() < 0) {
+            return ResultVO.error("总数量不能为空且必须大于等于0");
+        }
+        if (coupon.getValidStartTime() == null) {
+            return ResultVO.error("有效期开始时间不能为空");
+        }
+        if (coupon.getValidEndTime() == null) {
+            return ResultVO.error("有效期结束时间不能为空");
+        }
+        if (coupon.getValidStartTime().isAfter(coupon.getValidEndTime())) {
+            return ResultVO.error("开始时间不能晚于结束时间");
+        }
+        // 根据类型校验金额或折扣率
+        if (coupon.getType() == 1 || coupon.getType() == 3) {
+            // 满减券或现金券需要优惠金额
+            if (coupon.getDiscountAmount() == null || coupon.getDiscountAmount().compareTo(java.math.BigDecimal.ZERO) <= 0) {
+                return ResultVO.error("优惠金额必须大于0");
+            }
+        } else if (coupon.getType() == 2) {
+            // 折扣券需要折扣率
+            if (coupon.getDiscountRate() == null || coupon.getDiscountRate().compareTo(java.math.BigDecimal.ZERO) <= 0 
+                || coupon.getDiscountRate().compareTo(java.math.BigDecimal.ONE) >= 0) {
+                return ResultVO.error("折扣率必须在0-1之间");
+            }
+        }
+        
+        if (coupon.getUsedCount() == null) {
+            coupon.setUsedCount(0);
+        }
+        if (coupon.getCode() != null && coupon.getCode().trim().isEmpty()) {
+            coupon.setCode(null);
+        }
+        
+            int rows = couponMapper.insert(coupon);
+            Coupon saved = coupon.getId() != null ? couponMapper.selectById(coupon.getId()) : null;
+            return ResultVO.success(rows > 0 ? "创建成功" : "创建失败", saved != null ? saved : coupon);
+        } catch (org.springframework.jdbc.BadSqlGrammarException e) {
+            String errorMsg = e.getMessage();
+            if (errorMsg != null && errorMsg.contains("Unknown column")) {
+                return ResultVO.error("数据库字段错误，请检查表结构是否正确");
+            }
+            return ResultVO.error("数据库操作失败：" + (e.getCause() != null ? e.getCause().getMessage() : e.getMessage()));
+        } catch (Exception e) {
+            return ResultVO.error("创建失败：" + (e.getMessage() != null ? e.getMessage() : "未知错误"));
+        }
     }
 
     @PutMapping("/{id}")
     public ResultVO<Coupon> update(@PathVariable Long id, @RequestBody Coupon coupon) {
-        coupon.setId(id);
-        int rows = couponMapper.updateById(coupon);
-        Coupon saved = couponMapper.selectById(id);
-        return ResultVO.success(rows > 0 ? "更新成功" : "更新失败", saved != null ? saved : coupon);
+        try {
+            // 必填字段校验
+            if (coupon.getName() == null || coupon.getName().trim().isEmpty()) {
+                return ResultVO.error("优惠券名称不能为空");
+            }
+        if (coupon.getType() == null) {
+            return ResultVO.error("优惠券类型不能为空");
+        }
+        if (coupon.getStatus() == null) {
+            return ResultVO.error("优惠券状态不能为空");
+        }
+        if (coupon.getTotalCount() == null || coupon.getTotalCount() < 0) {
+            return ResultVO.error("总数量不能为空且必须大于等于0");
+        }
+        if (coupon.getValidStartTime() != null && coupon.getValidEndTime() != null 
+            && coupon.getValidStartTime().isAfter(coupon.getValidEndTime())) {
+            return ResultVO.error("开始时间不能晚于结束时间");
+        }
+        // 根据类型校验金额或折扣率
+        if (coupon.getType() == 1 || coupon.getType() == 3) {
+            if (coupon.getDiscountAmount() != null && coupon.getDiscountAmount().compareTo(java.math.BigDecimal.ZERO) <= 0) {
+                return ResultVO.error("优惠金额必须大于0");
+            }
+        } else if (coupon.getType() == 2) {
+            if (coupon.getDiscountRate() != null && (coupon.getDiscountRate().compareTo(java.math.BigDecimal.ZERO) <= 0 
+                || coupon.getDiscountRate().compareTo(java.math.BigDecimal.ONE) >= 0)) {
+                return ResultVO.error("折扣率必须在0-1之间");
+            }
+        }
+        
+        if (coupon.getCode() != null && coupon.getCode().trim().isEmpty()) {
+            coupon.setCode(null);
+        }
+        
+            coupon.setId(id);
+            int rows = couponMapper.updateById(coupon);
+            Coupon saved = couponMapper.selectById(id);
+            return ResultVO.success(rows > 0 ? "更新成功" : "更新失败", saved != null ? saved : coupon);
+        } catch (org.springframework.jdbc.BadSqlGrammarException e) {
+            String errorMsg = e.getMessage();
+            if (errorMsg != null && errorMsg.contains("Unknown column")) {
+                return ResultVO.error("数据库字段错误，请检查表结构是否正确");
+            }
+            return ResultVO.error("数据库操作失败：" + (e.getCause() != null ? e.getCause().getMessage() : e.getMessage()));
+        } catch (Exception e) {
+            return ResultVO.error("更新失败：" + (e.getMessage() != null ? e.getMessage() : "未知错误"));
+        }
     }
 
     @DeleteMapping("/{id}")

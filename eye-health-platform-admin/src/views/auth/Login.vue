@@ -1,19 +1,39 @@
 <script setup>
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
 import { loginAdmin } from '../../apis/auth'
+
 const router = useRouter()
 const form = ref({ username: '', password: '' })
 const loading = ref(false)
+
 const onSubmit = async () => {
-  if (!form.value.username || !form.value.password) return
+  if (!form.value.username || !form.value.password) {
+    ElMessage.warning('请输入用户名和密码')
+    return
+  }
+  
   loading.value = true
   try {
-    // 调后端登录接口，示例：/admin/auth/login
     const res = await loginAdmin(form.value)
-    const token = res?.data?.token || 'demo-token'
-    localStorage.setItem('admin_token', token)
-    router.push('/')
+    
+    if (res.code === 200 && res.data) {
+      const token = res.data.token
+      if (token) {
+        localStorage.setItem('admin_token', token)
+        ElMessage.success('登录成功')
+        router.push('/')
+      } else {
+        ElMessage.error('登录失败：未获取到token')
+      }
+    } else {
+      ElMessage.error(res.message || '登录失败')
+    }
+  } catch (error) {
+    console.error('登录错误:', error)
+    const errorMsg = error.response?.data?.message || error.message || '登录失败，请检查网络连接'
+    ElMessage.error(errorMsg)
   } finally {
     loading.value = false
   }
@@ -33,6 +53,12 @@ const onSubmit = async () => {
         </el-form-item>
         <el-form-item>
           <el-button type="primary" :loading="loading" style="width:100%;" @click="onSubmit">登录</el-button>
+        </el-form-item>
+        <el-form-item>
+          <div style="text-align:center; color:#666; font-size:14px;">
+            还没有账号？
+            <el-link type="primary" @click="router.push({name:'register'})" style="text-decoration:none;">立即注册</el-link>
+          </div>
         </el-form-item>
       </el-form>
     </div>

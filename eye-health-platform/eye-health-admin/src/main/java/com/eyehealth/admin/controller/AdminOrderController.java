@@ -49,6 +49,24 @@ public class AdminOrderController {
     public ResultVO<Order> detail(@PathVariable Long id){
         return ResultVO.success(orderMapper.selectById(id));
     }
+
+    @PostMapping("/{id}/ship")
+    public ResultVO<Order> ship(@PathVariable Long id){
+        Order order = orderMapper.selectById(id);
+        if (order == null) {
+            return ResultVO.error("订单不存在");
+        }
+        if (order.getStatus() != 2) {
+            return ResultVO.error("订单状态错误，只有已支付的订单可以发货");
+        }
+        int rows = orderMapper.shipOrder(id);
+        if (rows > 0) {
+            Order updated = orderMapper.selectById(id);
+            return ResultVO.success("发货成功", updated);
+        } else {
+            return ResultVO.error("发货失败");
+        }
+    }
 }
 
 

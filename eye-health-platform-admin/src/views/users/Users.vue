@@ -87,7 +87,7 @@ const handleDisable = async (row) => {
       <el-button type="primary" @click="fetchData">搜索</el-button>
     </div>
     <el-table :data="list" v-loading="loading">
-      <el-table-column prop="id" label="ID" width="80" />
+      <el-table-column  type="index" label="序号" width="80" />
       <el-table-column label="头像" width="90">
         <template #default="{ row }">
           <el-avatar :size="40" :src="row.avatar" />

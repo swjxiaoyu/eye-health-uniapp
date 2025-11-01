@@ -143,4 +143,23 @@
         SELECT COUNT(1) FROM user_info WHERE deleted = 0
     </select>
 
+    <!-- 今日新增用户数 -->
+    <select id="countTodayUsers" resultType="int">
+        SELECT COUNT(1) FROM user_info
+        WHERE deleted = 0
+          AND DATE(created_time) = CURDATE()
+    </select>
+
+    <!-- 用户增长趋势（近N天） -->
+    <select id="selectDailyUserStats" resultType="java.util.HashMap">
+        SELECT 
+            DATE_FORMAT(created_time, '%Y-%m-%d') AS day,
+            COUNT(1) AS users
+        FROM user_info
+        WHERE deleted = 0
+          AND created_time >= DATE_SUB(CURDATE(), INTERVAL #{days}-1 DAY)
+        GROUP BY DATE_FORMAT(created_time, '%Y-%m-%d')
+        ORDER BY day ASC
+    </select>
+
 </mapper>

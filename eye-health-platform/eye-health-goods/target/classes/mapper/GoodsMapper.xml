@@ -178,4 +178,38 @@
         UPDATE goods_info SET deleted = 1, updated_time = NOW() WHERE id = #{id}
     </update>
 
+    <!-- 库存预警商品数（库存小于指定数量） -->
+    <select id="countLowStock" resultType="int">
+        SELECT COUNT(1) FROM goods_info
+        WHERE deleted = 0
+          AND status = 1
+          AND stock &lt; #{threshold}
+    </select>
+
+    <!-- 热门商品TOP N（按销量） -->
+    <select id="selectTopSalesGoods" resultMap="BaseResultMap">
+        SELECT * FROM goods_info
+        WHERE deleted = 0 AND status = 1
+        ORDER BY sales DESC
+        LIMIT #{limit}
+    </select>
+
+    <!-- 商品分类销售统计 -->
+    <select id="selectCategorySalesStats" resultType="java.util.HashMap">
+        SELECT 
+            g.category_id as categoryId,
+            COALESCE(gc.name, CONCAT('分类', g.category_id)) as categoryName,
+            COUNT(DISTINCT g.id) as goodsCount,
+            COALESCE(SUM(g.sales), 0) as totalSales,
+            COALESCE(SUM(og.total_price), 0) as totalRevenue
+        FROM goods_info g
+        LEFT JOIN goods_category gc ON g.category_id = gc.id AND gc.deleted = 0
+        LEFT JOIN order_goods og ON g.id = og.goods_id 
+            AND og.order_id IN (SELECT id FROM order_info WHERE status IN (2,3,4) AND deleted = 0)
+        WHERE g.deleted = 0 AND g.status = 1
+        GROUP BY g.category_id, gc.name
+        HAVING totalSales > 0 OR totalRevenue > 0 OR goodsCount > 0
+        ORDER BY totalSales DESC, totalRevenue DESC
+    </select>
+
 </mapper>

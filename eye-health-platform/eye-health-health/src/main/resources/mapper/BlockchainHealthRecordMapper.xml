@@ -85,6 +85,16 @@
         <if test="type != null and type != ''">
             AND network = #{type}
         </if>
+        <if test="keyword != null and keyword != ''">
+            AND (
+                CAST(user_id AS CHAR) LIKE CONCAT('%', #{keyword}, '%')
+                OR wallet_address LIKE CONCAT('%', #{keyword}, '%')
+                OR eye_exam_data LIKE CONCAT('%', #{keyword}, '%')
+                OR daily_habits LIKE CONCAT('%', #{keyword}, '%')
+                OR medication_record LIKE CONCAT('%', #{keyword}, '%')
+                OR transaction_hash LIKE CONCAT('%', #{keyword}, '%')
+            )
+        </if>
         ORDER BY created_time DESC
         <if test="offset != null and size != null">
             LIMIT #{size} OFFSET #{offset}
@@ -99,6 +109,23 @@
         <if test="type != null and type != ''">
             AND network = #{type}
         </if>
+        <if test="keyword != null and keyword != ''">
+            AND (
+                CAST(user_id AS CHAR) LIKE CONCAT('%', #{keyword}, '%')
+                OR wallet_address LIKE CONCAT('%', #{keyword}, '%')
+                OR eye_exam_data LIKE CONCAT('%', #{keyword}, '%')
+                OR daily_habits LIKE CONCAT('%', #{keyword}, '%')
+                OR medication_record LIKE CONCAT('%', #{keyword}, '%')
+                OR transaction_hash LIKE CONCAT('%', #{keyword}, '%')
+            )
+        </if>
+    </select>
+
+    <!-- 今日新增健康档案数 -->
+    <select id="countTodayRecords" resultType="int">
+        SELECT COUNT(*) FROM blockchain_health_record
+        WHERE deleted = 0
+          AND DATE(created_time) = CURDATE()
     </select>
 
 </mapper>

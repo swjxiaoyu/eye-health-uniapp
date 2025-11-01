@@ -51,12 +51,18 @@ public interface BlockchainHealthRecordMapper {
 	 * 管理端列表查询：可按类型过滤并分页
 	 */
 	List<BlockchainHealthRecord> selectList(@Param("type") String type,
+	                                       @Param("keyword") String keyword,
 	                                       @Param("offset") Integer offset,
 	                                       @Param("size") Integer size);
 
 	/**
 	 * 管理端列表总数
 	 */
-	int count(@Param("type") String type);
+	int count(@Param("type") String type, @Param("keyword") String keyword);
+	
+	/**
+	 * 今日新增健康档案数
+	 */
+	int countTodayRecords();
 }
 

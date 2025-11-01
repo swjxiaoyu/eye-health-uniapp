@@ -1,7 +1,22 @@
-import http from './http'
+import http from './httpReal'
 
 export function loginAdmin(data) {
-  // 假设后端提供 /admin/auth/login → { token }
-  return http.post('/admin/auth/login', data)
+  return http.post('/api/admin/auth/login', data)
+}
+
+export function registerAdmin(data) {
+  return http.post('/api/admin/auth/register', data)
+}
+
+export function getAdminInfo() {
+  return http.get('/api/admin/auth/info')
+}
+
+export function updateAdminInfo(data) {
+  return http.put('/api/admin/auth/info', data)
+}
+
+export function logoutAdmin() {
+  return http.post('/api/admin/auth/logout')
 }
 

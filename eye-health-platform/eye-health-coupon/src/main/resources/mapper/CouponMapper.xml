@@ -111,7 +111,7 @@
             AND status = #{status}
         </if>
         <if test="keyword != null and keyword != ''">
-            AND (name LIKE CONCAT('%', #{keyword}, '%') OR code LIKE CONCAT('%', #{keyword}, '%'))
+            AND name LIKE CONCAT('%', #{keyword}, '%')
         </if>
         ORDER BY created_time DESC
         LIMIT #{offset}, #{size}
@@ -127,18 +127,22 @@
             AND status = #{status}
         </if>
         <if test="keyword != null and keyword != ''">
-            AND (name LIKE CONCAT('%', #{keyword}, '%') OR code LIKE CONCAT('%', #{keyword}, '%'))
+            AND name LIKE CONCAT('%', #{keyword}, '%')
         </if>
     </select>
 
     <!-- 管理端：CRUD -->
     <insert id="insert" parameterType="com.eyehealth.coupon.entity.Coupon" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
         INSERT INTO coupon (
-            name, code, type, discount_amount, discount_rate, min_amount, max_discount,
+            name
+            <if test="code != null">, code</if>
+            , type, discount_amount, discount_rate, min_amount, max_discount,
             total_count, used_count, valid_start_time, valid_end_time, status,
             created_time, updated_time, deleted
         ) VALUES (
-            #{name}, #{code}, #{type}, #{discountAmount}, #{discountRate}, #{minAmount}, #{maxDiscount},
+            #{name}
+            <if test="code != null">, #{code}</if>
+            , #{type}, #{discountAmount}, #{discountRate}, #{minAmount}, #{maxDiscount},
             #{totalCount}, #{usedCount}, #{validStartTime}, #{validEndTime}, #{status},
             NOW(), NOW(), 0
         )
@@ -146,9 +150,9 @@
 
     <update id="updateById" parameterType="com.eyehealth.coupon.entity.Coupon">
         UPDATE coupon
-        SET name = #{name},
-            code = #{code},
-            type = #{type},
+        SET name = #{name}
+            <if test="code != null">, code = #{code}</if>
+            , type = #{type},
             discount_amount = #{discountAmount},
             discount_rate = #{discountRate},
             min_amount = #{minAmount},
@@ -168,6 +172,12 @@
 
     <select id="selectById" resultMap="CouponResultMap">
         SELECT * FROM coupon WHERE id = #{id} AND deleted = 0
+    </select>
+
+    <!-- 今日发放的优惠券数（用户领取数） -->
+    <select id="countTodayIssued" resultType="int">
+        SELECT COUNT(1) FROM user_coupon
+        WHERE DATE(created_time) = CURDATE()
     </select>
 
 </mapper>

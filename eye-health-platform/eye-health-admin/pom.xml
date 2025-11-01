@@ -24,6 +24,13 @@
             <version>1.0.0</version>
         </dependency>
         
+        <!-- Lombok -->
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <optional>true</optional>
+        </dependency>
+        
         <!-- 所有业务模块 -->
         <dependency>
             <groupId>com.eyehealth</groupId>
@@ -48,6 +55,11 @@
         <dependency>
             <groupId>com.eyehealth</groupId>
             <artifactId>eye-health-coupon</artifactId>
+            <version>1.0.0</version>
+        </dependency>
+        <dependency>
+            <groupId>com.eyehealth</groupId>
+            <artifactId>eye-health-ai</artifactId>
             <version>1.0.0</version>
         </dependency>
         <dependency>

@@ -72,4 +72,9 @@ public interface CouponMapper {
     int updateById(Coupon coupon);
     int deleteById(@Param("id") Long id);
     Coupon selectById(@Param("id") Long id);
+    
+    /**
+     * 今日发放的优惠券数（用户领取数）
+     */
+    int countTodayIssued();
 }

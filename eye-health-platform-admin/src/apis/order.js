@@ -5,3 +5,8 @@ export function listOrders(params) {
   return http.get('/api/admin/orders', { params })
 }
 
+export function shipOrder(id) {
+  // 对应后端：POST /api/admin/orders/{id}/ship
+  return http.post(`/api/admin/orders/${id}/ship`)
+}
+

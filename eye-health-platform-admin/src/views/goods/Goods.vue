@@ -133,7 +133,8 @@ onMounted(fetchData)
       <el-button type="success" @click="openCreate">新增商品</el-button>
     </div>
     <el-table :data="list" v-loading="loading">
-      <el-table-column prop="id" label="ID" width="80" />
+      <el-table-column  type="index" label="序号" width="80" />
+
       <el-table-column label="图片" width="220">
         <template #default="{ row }">
           <div style="display:flex; gap:6px; align-items:center;">

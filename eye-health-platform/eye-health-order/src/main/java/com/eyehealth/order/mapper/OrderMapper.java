@@ -73,5 +73,20 @@ public interface OrderMapper {
      * 订单状态分布
      */
     java.util.List<java.util.Map<String, Object>> selectStatusDistribution();
+
+    /**
+     * 管理端：订单发货（更新状态为已发货，设置发货时间）
+     */
+    int shipOrder(@Param("id") Long id);
+    
+    /**
+     * 今日订单数
+     */
+    int countTodayOrders();
+    
+    /**
+     * 今日营收
+     */
+    java.math.BigDecimal sumTodayRevenue();
 }
 

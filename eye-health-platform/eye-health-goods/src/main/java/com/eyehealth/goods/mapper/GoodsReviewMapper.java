@@ -51,5 +51,23 @@ public interface GoodsReviewMapper {
      * 删除评价
      */
     int deleteById(@Param("id") Long id);
+    
+    /**
+     * 后台管理：分页查询评价列表
+     */
+    List<GoodsReview> selectList(@Param("keyword") String keyword,
+                                 @Param("goodsId") Long goodsId,
+                                 @Param("userId") Long userId,
+                                 @Param("rating") Integer rating,
+                                 @Param("offset") Integer offset,
+                                 @Param("size") Integer size);
+    
+    /**
+     * 后台管理：统计评价数量
+     */
+    int count(@Param("keyword") String keyword,
+              @Param("goodsId") Long goodsId,
+              @Param("userId") Long userId,
+              @Param("rating") Integer rating);
 }
 
