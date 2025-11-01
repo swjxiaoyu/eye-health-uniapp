@@ -31,9 +31,10 @@ public class AdminInterceptor implements HandlerInterceptor {
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
         String path = request.getRequestURI();
         
-        // 排除登录和注册接口
+        // 排除登录、注册和钱包登录接口
         if (path.equals("/api/admin/auth/login") || path.startsWith("/api/admin/auth/login") ||
-            path.equals("/api/admin/auth/register") || path.startsWith("/api/admin/auth/register")) {
+            path.equals("/api/admin/auth/register") || path.startsWith("/api/admin/auth/register") ||
+            path.equals("/api/admin/auth/wallet-login") || path.startsWith("/api/admin/auth/wallet-login")) {
             return true;
         }
         

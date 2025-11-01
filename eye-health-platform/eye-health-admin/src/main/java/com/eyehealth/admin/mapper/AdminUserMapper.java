@@ -28,5 +28,10 @@ public interface AdminUserMapper {
      * 更新管理员
      */
     int updateById(AdminUser user);
+    
+    /**
+     * 根据钱包地址查询管理员
+     */
+    AdminUser selectByWalletAddress(String walletAddress);
 }
 

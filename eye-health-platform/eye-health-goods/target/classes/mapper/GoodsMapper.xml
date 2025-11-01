@@ -18,6 +18,13 @@
         <result column="precautions" property="precautions" jdbcType="VARCHAR"/>
         <result column="trace_code" property="traceCode" jdbcType="VARCHAR"/>
         <result column="status" property="status" jdbcType="INTEGER"/>
+        <result column="product_id" property="productId" jdbcType="VARCHAR"/>
+        <result column="manufacturer" property="manufacturer" jdbcType="VARCHAR"/>
+        <result column="batch_number" property="batchNumber" jdbcType="VARCHAR"/>
+        <result column="production_date" property="productionDate" jdbcType="BIGINT"/>
+        <result column="expiry_date" property="expiryDate" jdbcType="BIGINT"/>
+        <result column="blockchain_tx_hash" property="blockchainTxHash" jdbcType="VARCHAR"/>
+        <result column="blockchain_registered" property="blockchainRegistered" jdbcType="INTEGER"/>
         <result column="created_time" property="createdTime" jdbcType="TIMESTAMP"/>
         <result column="updated_time" property="updatedTime" jdbcType="TIMESTAMP"/>
         <result column="deleted" property="deleted" jdbcType="INTEGER"/>
@@ -27,6 +34,13 @@
     <select id="selectById" parameterType="java.lang.Long" resultMap="BaseResultMap">
         SELECT * FROM goods_info 
         WHERE id = #{id} AND deleted = 0
+    </select>
+    
+    <!-- 根据产品ID（区块链产品ID）查询商品 -->
+    <select id="selectByProductId" parameterType="java.lang.String" resultMap="BaseResultMap">
+        SELECT * FROM goods_info 
+        WHERE product_id = #{productId} AND deleted = 0
+        LIMIT 1
     </select>
 
     <!-- 分页查询商品列表 -->
@@ -145,31 +159,56 @@
         INSERT INTO goods_info (
             name, category_id, price, original_price, stock, sales,
             description, images, specifications, usage_method, precautions,
-            trace_code, status, created_time, updated_time, deleted
+            trace_code, status
+            <if test="productId != null">, product_id</if>
+            <if test="manufacturer != null">, manufacturer</if>
+            <if test="batchNumber != null">, batch_number</if>
+            <if test="productionDate != null">, production_date</if>
+            <if test="expiryDate != null">, expiry_date</if>
+            <if test="blockchainTxHash != null">, blockchain_tx_hash</if>
+            <if test="blockchainRegistered != null">, blockchain_registered</if>
+            , created_time, updated_time, deleted
         ) VALUES (
             #{name}, #{categoryId}, #{price}, #{originalPrice}, #{stock}, #{sales},
             #{description}, #{images}, #{specifications}, #{usageMethod}, #{precautions},
-            #{traceCode}, #{status}, NOW(), NOW(), 0
+            #{traceCode}, #{status}
+            <if test="productId != null">, #{productId}</if>
+            <if test="manufacturer != null">, #{manufacturer}</if>
+            <if test="batchNumber != null">, #{batchNumber}</if>
+            <if test="productionDate != null">, #{productionDate}</if>
+            <if test="expiryDate != null">, #{expiryDate}</if>
+            <if test="blockchainTxHash != null">, #{blockchainTxHash}</if>
+            <if test="blockchainRegistered != null">, #{blockchainRegistered}</if>
+            , NOW(), NOW(), 0
         )
     </insert>
 
     <!-- 更新商品 -->
     <update id="updateById" parameterType="com.eyehealth.goods.entity.Goods">
         UPDATE goods_info
-        SET name = #{name},
-            category_id = #{categoryId},
-            price = #{price},
-            original_price = #{originalPrice},
-            stock = #{stock},
-            sales = #{sales},
-            description = #{description},
-            images = #{images},
-            specifications = #{specifications},
-            usage_method = #{usageMethod},
-            precautions = #{precautions},
-            trace_code = #{traceCode},
-            status = #{status},
+        <set>
+            <if test="name != null">name = #{name},</if>
+            <if test="categoryId != null">category_id = #{categoryId},</if>
+            <if test="price != null">price = #{price},</if>
+            <if test="originalPrice != null">original_price = #{originalPrice},</if>
+            <if test="stock != null">stock = #{stock},</if>
+            <if test="sales != null">sales = #{sales},</if>
+            <if test="description != null">description = #{description},</if>
+            <if test="images != null">images = #{images},</if>
+            <if test="specifications != null">specifications = #{specifications},</if>
+            <if test="usageMethod != null">usage_method = #{usageMethod},</if>
+            <if test="precautions != null">precautions = #{precautions},</if>
+            <if test="traceCode != null">trace_code = #{traceCode},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="productId != null">product_id = #{productId},</if>
+            <if test="manufacturer != null">manufacturer = #{manufacturer},</if>
+            <if test="batchNumber != null">batch_number = #{batchNumber},</if>
+            <if test="productionDate != null">production_date = #{productionDate},</if>
+            <if test="expiryDate != null">expiry_date = #{expiryDate},</if>
+            <if test="blockchainTxHash != null">blockchain_tx_hash = #{blockchainTxHash},</if>
+            <if test="blockchainRegistered != null">blockchain_registered = #{blockchainRegistered},</if>
             updated_time = NOW()
+        </set>
         WHERE id = #{id} AND deleted = 0
     </update>
 

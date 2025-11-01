@@ -237,6 +237,98 @@ public class AdminAuthController {
     }
     
     /**
+     * 钱包登录
+     */
+    @PostMapping("/wallet-login")
+    public ResultVO<Map<String, Object>> walletLogin(@RequestBody Map<String, Object> walletLoginData) {
+        String walletAddress = (String) walletLoginData.get("walletAddress");
+        Integer loginType = walletLoginData.get("loginType") != null ? 
+            (walletLoginData.get("loginType") instanceof Integer ? 
+                (Integer) walletLoginData.get("loginType") : 
+                Integer.valueOf(walletLoginData.get("loginType").toString())) : 
+            null;
+        String nickname = (String) walletLoginData.get("nickname");
+        
+        // 验证钱包地址
+        if (walletAddress == null || walletAddress.trim().isEmpty()) {
+            return ResultVO.error("钱包地址不能为空");
+        }
+        
+        // 验证钱包地址格式（0x开头的42位十六进制字符串）
+        if (!walletAddress.matches("^0x[a-fA-F0-9]{40}$")) {
+            return ResultVO.error("钱包地址格式不正确");
+        }
+        
+        // 验证登录类型（1-MetaMask, 2-WalletConnect）
+        if (loginType == null || (loginType != 1 && loginType != 2)) {
+            return ResultVO.error("登录类型不正确（1-MetaMask, 2-WalletConnect）");
+        }
+        
+        // 转换为小写（钱包地址统一使用小写）
+        walletAddress = walletAddress.toLowerCase();
+        
+        // 查询管理员是否存在
+        AdminUser admin = adminUserMapper.selectByWalletAddress(walletAddress);
+        
+        // 如果管理员不存在，自动创建
+        if (admin == null) {
+            admin = new AdminUser();
+            // 生成唯一用户名（使用钱包地址的后10位）
+            String username = "admin_wallet_" + walletAddress.substring(walletAddress.length() - 10);
+            
+            // 检查用户名是否已存在（理论上不会，但防止冲突）
+            AdminUser existingAdmin = adminUserMapper.selectByUsername(username);
+            if (existingAdmin != null) {
+                // 如果用户名已存在，使用钱包地址的哈希值
+                username = "admin_wallet_" + walletAddress.substring(walletAddress.length() - 8);
+            }
+            
+            admin.setUsername(username);
+            admin.setPassword(""); // 钱包登录用户不使用密码
+            admin.setNickname(nickname != null && !nickname.trim().isEmpty() ? 
+                nickname.trim() : "钱包管理员");
+            admin.setWalletAddress(walletAddress);
+            admin.setLoginType(loginType);
+            admin.setStatus(1); // 默认启用
+            
+            // 插入数据库
+            int result = adminUserMapper.insert(admin);
+            if (result <= 0) {
+                return ResultVO.error("创建管理员账户失败，请稍后重试");
+            }
+        } else {
+            // 如果管理员已存在，检查状态
+            if (admin.getStatus() == null || admin.getStatus() == 0) {
+                return ResultVO.error("账户已被禁用");
+            }
+            
+            // 更新登录类型和最后登录时间
+            admin.setLoginType(loginType);
+            adminUserMapper.updateById(admin);
+        }
+        
+        // 生成JWT token
+        String token = jwtUtil.generateToken(admin.getId(), admin.getUsername());
+        
+        // 返回数据（不返回密码）
+        Map<String, Object> userInfo = new HashMap<>();
+        userInfo.put("id", admin.getId());
+        userInfo.put("username", admin.getUsername());
+        userInfo.put("nickname", admin.getNickname());
+        userInfo.put("avatar", admin.getAvatar());
+        userInfo.put("email", admin.getEmail());
+        userInfo.put("phone", admin.getPhone());
+        userInfo.put("walletAddress", admin.getWalletAddress());
+        userInfo.put("loginType", admin.getLoginType());
+        
+        Map<String, Object> data = new HashMap<>();
+        data.put("token", token);
+        data.put("user", userInfo);
+        
+        return ResultVO.success("登录成功", data);
+    }
+    
+    /**
      * 退出登录（前端删除token即可）
      */
     @PostMapping("/logout")

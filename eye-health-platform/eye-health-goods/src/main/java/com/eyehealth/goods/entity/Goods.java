@@ -79,5 +79,40 @@ public class Goods extends BaseEntity {
      * 状态 0-下架 1-上架
      */
     private Integer status;
+    
+    /**
+     * 区块链产品ID（用于区块链注册）
+     */
+    private String productId;
+    
+    /**
+     * 制造商
+     */
+    private String manufacturer;
+    
+    /**
+     * 批次号
+     */
+    private String batchNumber;
+    
+    /**
+     * 生产日期（Unix时间戳）
+     */
+    private Long productionDate;
+    
+    /**
+     * 过期日期（Unix时间戳）
+     */
+    private Long expiryDate;
+    
+    /**
+     * 区块链交易哈希
+     */
+    private String blockchainTxHash;
+    
+    /**
+     * 是否已注册到区块链 0-否 1-是
+     */
+    private Integer blockchainRegistered;
 }
 

@@ -20,3 +20,8 @@ export function logoutAdmin() {
   return http.post('/api/admin/auth/logout')
 }
 
+// 钱包登录
+export function walletLoginAdmin(data) {
+  return http.post('/api/admin/auth/wallet-login', data)
+}
+

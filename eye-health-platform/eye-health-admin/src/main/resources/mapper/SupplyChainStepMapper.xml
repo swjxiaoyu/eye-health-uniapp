@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.eyehealth.admin.mapper.SupplyChainStepMapper">
+
+    <!-- 结果映射 -->
+    <resultMap id="BaseResultMap" type="com.eyehealth.admin.entity.SupplyChainStep">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="product_id" property="productId" jdbcType="VARCHAR"/>
+        <result column="goods_id" property="goodsId" jdbcType="BIGINT"/>
+        <result column="step_name" property="stepName" jdbcType="VARCHAR"/>
+        <result column="location" property="location" jdbcType="VARCHAR"/>
+        <result column="operator" property="operator" jdbcType="VARCHAR"/>
+        <result column="notes" property="notes" jdbcType="VARCHAR"/>
+        <result column="blockchain_tx_hash" property="blockchainTxHash" jdbcType="VARCHAR"/>
+        <result column="blockchain_registered" property="blockchainRegistered" jdbcType="INTEGER"/>
+        <result column="step_order" property="stepOrder" jdbcType="INTEGER"/>
+        <result column="created_time" property="createdTime" jdbcType="TIMESTAMP"/>
+        <result column="updated_time" property="updatedTime" jdbcType="TIMESTAMP"/>
+        <result column="deleted" property="deleted" jdbcType="INTEGER"/>
+    </resultMap>
+
+    <!-- 根据ID查询 -->
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT * FROM supply_chain_step 
+        WHERE id = #{id} AND deleted = 0
+    </select>
+
+    <!-- 根据产品ID查询 -->
+    <select id="selectByProductId" resultMap="BaseResultMap">
+        SELECT * FROM supply_chain_step 
+        WHERE product_id = #{productId} AND deleted = 0
+        ORDER BY step_order ASC, created_time ASC
+    </select>
+
+    <!-- 根据商品ID查询 -->
+    <select id="selectByGoodsId" resultMap="BaseResultMap">
+        SELECT * FROM supply_chain_step 
+        WHERE goods_id = #{goodsId} AND deleted = 0
+        ORDER BY step_order ASC, created_time ASC
+    </select>
+
+    <!-- 新增供应链环节 -->
+    <insert id="insert" parameterType="com.eyehealth.admin.entity.SupplyChainStep" 
+            useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO supply_chain_step (
+            product_id, goods_id, step_name, location, operator, notes,
+            blockchain_tx_hash, blockchain_registered, step_order,
+            created_time, updated_time, deleted
+        ) VALUES (
+            #{productId}, #{goodsId}, #{stepName}, #{location}, #{operator}, #{notes},
+            #{blockchainTxHash}, #{blockchainRegistered}, #{stepOrder},
+            NOW(), NOW(), 0
+        )
+    </insert>
+
+    <!-- 更新供应链环节 -->
+    <update id="updateById" parameterType="com.eyehealth.admin.entity.SupplyChainStep">
+        UPDATE supply_chain_step
+        <set>
+            <if test="stepName != null">step_name = #{stepName},</if>
+            <if test="location != null">location = #{location},</if>
+            <if test="operator != null">operator = #{operator},</if>
+            <if test="notes != null">notes = #{notes},</if>
+            <if test="blockchainTxHash != null">blockchain_tx_hash = #{blockchainTxHash},</if>
+            <if test="blockchainRegistered != null">blockchain_registered = #{blockchainRegistered},</if>
+            <if test="stepOrder != null">step_order = #{stepOrder},</if>
+            updated_time = NOW()
+        </set>
+        WHERE id = #{id} AND deleted = 0
+    </update>
+
+    <!-- 逻辑删除 -->
+    <update id="deleteById">
+        UPDATE supply_chain_step SET deleted = 1, updated_time = NOW() WHERE id = #{id}
+    </update>
+
+    <!-- 统计环节数量 -->
+    <select id="countByProductId" resultType="int">
+        SELECT COUNT(1) FROM supply_chain_step 
+        WHERE product_id = #{productId} AND deleted = 0
+    </select>
+
+</mapper>
+

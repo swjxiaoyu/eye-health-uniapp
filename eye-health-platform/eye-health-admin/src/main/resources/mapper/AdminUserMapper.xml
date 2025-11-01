@@ -13,6 +13,8 @@
         <result column="email" property="email" jdbcType="VARCHAR"/>
         <result column="phone" property="phone" jdbcType="VARCHAR"/>
         <result column="status" property="status" jdbcType="INTEGER"/>
+        <result column="wallet_address" property="walletAddress" jdbcType="VARCHAR"/>
+        <result column="login_type" property="loginType" jdbcType="INTEGER"/>
         <result column="created_time" property="createdTime" jdbcType="TIMESTAMP"/>
         <result column="updated_time" property="updatedTime" jdbcType="TIMESTAMP"/>
         <result column="deleted" property="deleted" jdbcType="INTEGER"/>
@@ -30,11 +32,17 @@
         WHERE username = #{username} AND deleted = 0
     </select>
     
+    <!-- 根据钱包地址查询管理员 -->
+    <select id="selectByWalletAddress" resultMap="BaseResultMap">
+        SELECT * FROM admin_user 
+        WHERE wallet_address = #{walletAddress} AND deleted = 0
+    </select>
+    
     <!-- 插入管理员 -->
     <insert id="insert" parameterType="com.eyehealth.admin.entity.AdminUser" 
             useGeneratedKeys="true" keyProperty="id" keyColumn="id">
-        INSERT INTO admin_user (username, password, nickname, avatar, email, phone, status, created_time, updated_time, deleted)
-        VALUES (#{username}, #{password}, #{nickname}, #{avatar}, #{email}, #{phone}, #{status}, NOW(), NOW(), 0)
+        INSERT INTO admin_user (username, password, nickname, avatar, email, phone, status, wallet_address, login_type, created_time, updated_time, deleted)
+        VALUES (#{username}, #{password}, #{nickname}, #{avatar}, #{email}, #{phone}, #{status}, #{walletAddress}, #{loginType}, NOW(), NOW(), 0)
     </insert>
     
     <!-- 更新管理员 -->
@@ -47,6 +55,8 @@
             <if test="email != null">email = #{email},</if>
             <if test="phone != null">phone = #{phone},</if>
             <if test="status != null">status = #{status},</if>
+            <if test="walletAddress != null">wallet_address = #{walletAddress},</if>
+            <if test="loginType != null">login_type = #{loginType},</if>
             updated_time = NOW()
         </set>
         WHERE id = #{id} AND deleted = 0

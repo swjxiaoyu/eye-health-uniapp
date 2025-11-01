@@ -93,5 +93,10 @@ public interface GoodsMapper {
      * 商品分类销售统计
      */
     java.util.List<java.util.Map<String, Object>> selectCategorySalesStats();
+    
+    /**
+     * 根据产品ID（区块链产品ID）查询商品
+     */
+    Goods selectByProductId(@Param("productId") String productId);
 }
 

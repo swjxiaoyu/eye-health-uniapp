@@ -193,6 +193,7 @@ onMounted(() => {
           <el-menu-item index="goods" @click="menuClick('/goods')">🛍️ 商品管理</el-menu-item>
           <el-menu-item index="goods-reviews" @click="menuClick('/goods/reviews')">⭐ 商品评价</el-menu-item>
           <el-menu-item index="goods-categories" @click="menuClick('/goods/categories')">📂 商品分类</el-menu-item>
+          <el-menu-item index="supply-chain" @click="menuClick('/goods/supply-chain')">🔗 添加溯源环节</el-menu-item>
           <el-menu-item index="orders" @click="menuClick('/orders')">📦 订单管理</el-menu-item>
           <el-menu-item index="coupons" @click="menuClick('/coupons')">🎟️ 优惠券管理</el-menu-item>
           <el-menu-item index="health" @click="menuClick('/health')">📋 健康档案</el-menu-item>

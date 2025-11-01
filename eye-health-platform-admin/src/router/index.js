@@ -12,6 +12,7 @@ const HealthArchives = () => import('../views/health/HealthArchives.vue')
 const Settings = () => import('../views/settings/Settings.vue')
 const GoodsReviews = () => import('../views/goods/GoodsReviews.vue')
 const GoodsCategories = () => import('../views/goods/GoodsCategories.vue')
+const SupplyChain = () => import('../views/goods/SupplyChain.vue')
 const ChatHistory = () => import('../views/ai/ChatHistory.vue')
 
 const router = createRouter({
@@ -31,6 +32,7 @@ const router = createRouter({
         { path: 'health', name: 'health', component: HealthArchives, meta: { title: '健康档案' } },
         { path: 'goods/reviews', name: 'goods-reviews', component: GoodsReviews, meta: { title: '商品评价' } },
         { path: 'goods/categories', name: 'goods-categories', component: GoodsCategories, meta: { title: '商品分类' } },
+        { path: 'goods/supply-chain', name: 'supply-chain', component: SupplyChain, meta: { title: '添加溯源环节' } },
         { path: 'ai/chat', name: 'chat-history', component: ChatHistory, meta: { title: 'AI聊天记录' } },
         { path: 'settings', name: 'settings', component: Settings, meta: { title: '系统设置' } },
       ],
