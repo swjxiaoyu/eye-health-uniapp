@@ -1,6 +1,7 @@
 package com.eyehealth.health.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
+import com.eyehealth.common.context.UserContext;
 import com.eyehealth.health.entity.BlockchainDataAuthorization;
 import com.eyehealth.health.mapper.BlockchainDataAuthorizationMapper;
 import com.eyehealth.health.service.BlockchainDataAuthorizationService;
@@ -49,16 +50,24 @@ public class BlockchainDataAuthorizationServiceImpl implements BlockchainDataAut
     
     @Override
     public boolean revokeAuthorization(String authorizedAddress, String transactionHash) {
-        // 查询授权记录
-        BlockchainDataAuthorization authorization = authorizationMapper.selectByAuthorizedAddress(authorizedAddress)
-            .stream()
-            .filter(auth -> auth.getStatus() == 1) // 只撤销有效的授权
+        // 查询授权记录（根据被授权地址和当前用户ID）
+        Long userId = UserContext.getUserId();
+        if (userId == null) {
+            return false;
+        }
+        
+        // 查询该用户的所有授权记录，找到匹配的地址且状态为有效的
+        List<BlockchainDataAuthorization> authorizations = authorizationMapper.selectByOwnerId(userId);
+        BlockchainDataAuthorization authorization = authorizations.stream()
+            .filter(auth -> auth.getAuthorizedAddress().equalsIgnoreCase(authorizedAddress) 
+                         && auth.getStatus() == 1) // 只撤销有效的授权
             .findFirst()
             .orElse(null);
         
         if (authorization != null) {
-            // 更新状态为已撤销
+            // 更新状态为已撤销，并软删除记录
             authorization.setStatus(0);
+            authorization.setDeleted(1); // 软删除
             authorization.setTransactionHash(transactionHash);
             authorization.setUpdatedTime(LocalDateTime.now());
             authorizationMapper.updateById(authorization);

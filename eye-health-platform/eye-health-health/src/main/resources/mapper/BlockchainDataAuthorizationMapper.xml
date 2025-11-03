@@ -65,14 +65,15 @@
     <!-- 根据ID更新授权记录 -->
     <update id="updateById" parameterType="com.eyehealth.health.entity.BlockchainDataAuthorization">
         UPDATE blockchain_data_authorization SET
-            authorized_address = #{authorizedAddress},
-            duration = #{duration},
-            expire_time = #{expireTime},
-            status = #{status},
-            transaction_hash = #{transactionHash},
-            block_number = #{blockNumber},
+            <if test="authorizedAddress != null">authorized_address = #{authorizedAddress},</if>
+            <if test="duration != null">duration = #{duration},</if>
+            <if test="expireTime != null">expire_time = #{expireTime},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="transactionHash != null">transaction_hash = #{transactionHash},</if>
+            <if test="blockNumber != null">block_number = #{blockNumber},</if>
+            <if test="deleted != null">deleted = #{deleted},</if>
             updated_time = #{updatedTime}
-        WHERE id = #{id} AND deleted = 0
+        WHERE id = #{id}
     </update>
 
     <!-- 根据ID删除授权记录（软删除） -->

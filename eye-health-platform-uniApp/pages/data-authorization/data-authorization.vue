@@ -89,7 +89,7 @@
             
             <view class="item-info">
               <text class="info-label">到期时间</text>
-              <text class="info-value">{{ safeFormatTimestamp(item.expiry) }}</text>
+              <text class="info-value">{{ item.expiryTime || safeFormatTimestamp(item.expiry) }}</text>
             </view>
 
             <view class="item-actions">
@@ -123,7 +123,8 @@ import {
   grantHealthDataAccess,
   revokeHealthDataAccess,
   checkAccessPermission,
-  isWeb3Supported
+  isWeb3Supported,
+  saveAuthorizedAddress
 } from '../../utils/blockchain'
 import { api } from '../../utils/api.js'
 
@@ -161,16 +162,15 @@ const safeFormatTimestamp = (timestamp) => {
   }
   
   try {
-    // 如果是字符串日期格式（如 "2024-01-01T00:00:00Z"）
-    const date = new Date(timestamp)
-    
-    // 检查日期是否有效
-    if (isNaN(date.getTime())) {
-      return '未知'
+    // 如果已经是格式化的字符串（从区块链返回的expiryTime）
+    if (typeof timestamp === 'string' && timestamp.includes('/')) {
+      return timestamp
     }
     
-    // 如果是有效日期，直接格式化
-    if (typeof timestamp === 'string' && timestamp.includes('-')) {
+    // 如果是Unix时间戳（秒）
+    const num = Number(timestamp)
+    if (!isNaN(num) && num > 0) {
+      const date = new Date(num * 1000)
       return date.toLocaleString('zh-CN', {
         year: 'numeric',
         month: '2-digit',
@@ -180,12 +180,19 @@ const safeFormatTimestamp = (timestamp) => {
       })
     }
     
-    // 如果是数字时间戳，先转换
-    const num = Number(timestamp)
-    if (isNaN(num) || num <= 0) {
-      return '未知'
+    // 如果是字符串日期格式（如 "2024-01-01T00:00:00Z"）
+    const date = new Date(timestamp)
+    if (!isNaN(date.getTime())) {
+      return date.toLocaleString('zh-CN', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit'
+      })
     }
-    return formatTimestamp(timestamp)
+    
+    return '未知'
   } catch (error) {
     console.error('格式化时间戳失败:', error)
     return '未知'
@@ -309,18 +316,62 @@ const handleGrant = async () => {
       durationSeconds
     )
 
+    uni.showLoading({ title: '保存到数据库...' })
+
+    // 区块链成功后，保存授权记录到数据库
+    try {
+      // 计算过期时间
+      const now = Math.floor(Date.now() / 1000)
+      const expiryTimestamp = now + durationSeconds
+      const expireTime = new Date(expiryTimestamp * 1000).toISOString()
+      
+      // 保存到数据库
+      const dbResult = await api.health.addBlockchainAuthorization({
+        ownerWalletAddress: currentAddress.value,
+        authorizedAddress: authorizeAddress.value.trim(),
+        authorizationType: 'health_data',
+        duration: durationSeconds,
+        expireTime: expireTime,
+        transactionHash: result.transactionHash,
+        blockNumber: result.blockNumber || null,
+        status: 1 // 有效
+      })
+      
+      console.log('授权记录已保存到数据库:', dbResult)
+      
+      if (dbResult.code !== 200) {
+        console.warn('数据库保存返回非200状态:', dbResult)
+        // 不抛出错误，因为区块链授权已经成功
+      }
+    } catch (dbError) {
+      // 数据库保存失败不影响区块链授权成功
+      console.error('保存授权记录到数据库失败:', dbError)
+      uni.showToast({
+        title: '授权成功，但数据库保存失败',
+        icon: 'none',
+        duration: 3000
+      })
+    }
+
     uni.hideLoading()
 
     uni.showToast({
       title: '授权成功',
-      icon: 'success'
+      icon: 'success',
+      duration: 2000
     })
+
+    // 保存授权地址到本地存储（grantHealthDataAccess内部已保存，这里再次确保）
+    saveAuthorizedAddress(currentAddress.value, authorizeAddress.value.trim())
 
     // 清空表单
     authorizeAddress.value = ''
     errors.value.address = ''
 
-    // 刷新授权列表
+    // 等待一下，确保数据库保存完成
+    await new Promise(resolve => setTimeout(resolve, 500))
+
+    // 刷新授权列表（从区块链获取最新状态）
     await loadAuthorizedList()
 
   } catch (error) {
@@ -374,6 +425,33 @@ const handleGrant = async () => {
 
 // 撤销授权
 const handleRevoke = (address) => {
+  // 先检查该地址是否在授权列表中
+  const authItem = authorizedList.value.find(item => 
+    item.address.toLowerCase() === address.toLowerCase()
+  )
+  
+  if (!authItem) {
+    uni.showToast({
+      title: '未找到该授权记录',
+      icon: 'none'
+    })
+    return
+  }
+  
+  // 如果是已过期的授权，提示用户
+  if (authItem.isExpired) {
+    uni.showModal({
+      title: '提示',
+      content: '该授权已过期，仍要撤销吗？',
+      success: async (res) => {
+        if (res.confirm) {
+          await revokeAuthorization(address)
+        }
+      }
+    })
+    return
+  }
+  
   uni.showModal({
     title: '确认撤销',
     content: `确定要撤销对 ${formatAddress(address)} 的授权吗？`,
@@ -411,32 +489,32 @@ const revokeAuthorization = async (address) => {
     
     console.log('区块链撤销成功，交易哈希:', result.transactionHash)
     
-    // 2. 更新后端数据库（标记为已撤销）
-    if (result && result.transactionHash) {
-      // 找到对应的授权记录
-      const authorization = authorizedList.value.find(item => item.address === address)
+    uni.showLoading({ title: '更新数据库...' })
+    
+    // 2. 区块链成功后，更新数据库中的授权状态（标记为已撤销）
+    try {
+      await api.health.revokeBlockchainAuthorization({
+        authorizedAddress: address,
+        transactionHash: result.transactionHash
+      })
       
-      if (authorization && authorization.transactionHash) {
-        console.log('更新数据库授权记录...')
-        
-        try {
-          await api.health.revokeBlockchainAuthorization({
-            authorizedAddress: address,
-            transactionHash: result.transactionHash
-          })
-          console.log('数据库更新成功')
-        } catch (dbError) {
-          console.error('数据库更新失败:', dbError)
-          // 数据库更新失败不影响成功消息
-        }
-      }
+      console.log('数据库授权状态已更新为已撤销')
+    } catch (dbError) {
+      // 数据库更新失败不影响区块链撤销成功
+      console.error('更新数据库授权状态失败:', dbError)
+      uni.showToast({
+        title: '撤销成功，但数据库更新失败',
+        icon: 'none',
+        duration: 3000
+      })
     }
 
     uni.hideLoading()
 
     uni.showToast({
       title: '撤销成功',
-      icon: 'success'
+      icon: 'success',
+      duration: 2000
     })
 
     // 刷新授权列表
@@ -480,67 +558,73 @@ const revokeAuthorization = async (address) => {
   }
 }
 
-// 加载授权列表
+// 加载授权列表（从区块链）
 const loadAuthorizedList = async () => {
   try {
-    console.log('开始加载授权列表...')
+    console.log('开始从区块链加载授权列表...')
     
-    // 调用后端API获取授权列表
-    const response = await api.health.getBlockchainAuthorizations()
-    
-    console.log('获取授权列表响应:', response)
-    console.log('响应数据结构:', JSON.stringify(response, null, 2))
-    
-    if (response && response.data) {
-      const data = response.data
-      
-      // 处理不同的数据结构
-      const list = Array.isArray(data) ? data : []
-      
-      // 确保每个元素都有必要的字段
-      authorizedList.value = list.map(item => {
-        console.log('处理授权项:', item)
-        
-        // 处理字段名映射（后端返回 authorizedAddress 而不是 address）
-        const address = item.address || item.authorizedAddress || item.granteeAddress || ''
-        const expiryTime = item.expireTime || item.expiryTime || item.expiry || ''
-        
-        console.log('原始过期时间:', expiryTime)
-        
-        // 判断是否过期
-        let isExpired = false
-        if (expiryTime) {
-          try {
-            const expiryDate = new Date(expiryTime)
-            const now = new Date()
-            isExpired = expiryDate < now
-            console.log('过期时间解析:', expiryDate, '当前时间:', now, '是否过期:', isExpired)
-          } catch (e) {
-            console.error('解析过期时间失败:', e)
-          }
-        }
-        
-        return {
-          address: address,
-          expiry: expiryTime,  // 保留原始字符串
-          isExpired: isExpired,
-          grantor: item.grantor || item.ownerWalletAddress || '',
-          timestamp: item.timestamp || item.createdTime || Date.now(),
-          transactionHash: item.transactionHash || '',
-          status: item.status
-        }
-      })
-      
-      console.log('授权列表处理完成, 数量:', authorizedList.value.length)
-      console.log('授权列表内容:', authorizedList.value)
-    } else {
-      console.warn('获取授权列表失败，返回空数组')
+    if (!currentAddress.value) {
+      console.warn('未连接钱包，无法加载授权列表')
       authorizedList.value = []
+      return
     }
+    
+    // 从区块链获取授权列表
+    const { getAuthorizedAddresses } = await import('../../utils/blockchain.js')
+    const list = await getAuthorizedAddresses(currentAddress.value)
+    
+    console.log('从区块链获取到授权列表:', list)
+    
+    // 转换为显示格式
+    authorizedList.value = list.map(item => {
+      // 格式化过期时间
+      let expiryTimeStr = '未知'
+      let isExpired = item.isExpired
+      
+      if (item.expiry && item.expiry > 0) {
+        try {
+          // 如果是Unix时间戳（秒）
+          const expiryDate = new Date(item.expiry * 1000)
+          expiryTimeStr = expiryDate.toLocaleString('zh-CN', {
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit'
+          })
+          
+          // 判断是否过期
+          const now = Math.floor(Date.now() / 1000)
+          isExpired = item.expiry < now
+        } catch (e) {
+          console.error('格式化过期时间失败:', e)
+        }
+      } else {
+        // 如果过期时间为0或无效，表示已过期或未授权
+        isExpired = true
+      }
+      
+      return {
+        address: item.address,
+        expiry: item.expiry, // Unix时间戳（秒）
+        expiryTime: expiryTimeStr, // 格式化的日期字符串
+        isExpired: isExpired
+      }
+    })
+    
+    console.log('授权列表处理完成, 数量:', authorizedList.value.length)
+    console.log('授权列表内容:', authorizedList.value)
   } catch (error) {
     console.error('加载授权列表失败:', error)
     console.error('错误详情:', error.message)
     authorizedList.value = []
+    
+    // 如果是从区块链获取失败，显示提示
+    uni.showToast({
+      title: '加载授权列表失败',
+      icon: 'none',
+      duration: 2000
+    })
   }
 }
 

@@ -360,7 +360,13 @@ export const sendTransaction = async (contract, methodName, ...args) => {
     
     // 设置最小 Gas 限制
     // requestRefund方法需要存储多个字符串，需要更多Gas
-    const minGasLimit = methodName === 'requestRefund' ? 300000 : 200000  // requestRefund需要至少300,000 Gas
+    // revokeAccess操作简单，只需要较少的Gas
+    let minGasLimit = 200000
+    if (methodName === 'requestRefund') {
+      minGasLimit = 300000  // requestRefund需要至少300,000 Gas
+    } else if (methodName === 'revokeAccess') {
+      minGasLimit = 50000  // revokeAccess操作简单，50,000 Gas足够
+    }
     const maxGasLimit = 1000000  // 最大1,000,000 Gas上限
     
     if (gasEstimate) {
@@ -490,21 +496,73 @@ export const getHealthRecordsFromChain = async (userAddress) => {
 // 授权数据访问
 export const grantHealthDataAccess = async (granteeAddress, durationSeconds) => {
   try {
+    const { ethers } = await import('ethers')
+    
+    // 验证参数
+    if (!granteeAddress || typeof granteeAddress !== 'string' || !granteeAddress.startsWith('0x')) {
+      throw new Error('无效的授权地址')
+    }
+    
+    if (!durationSeconds || durationSeconds <= 0) {
+      throw new Error('授权时长必须大于0')
+    }
+    
+    // 获取当前用户地址
+    const signer = await getSigner()
+    const ownerAddress = await signer.getAddress()
+    
+    console.log('准备授权，所有者:', ownerAddress, '被授权者:', granteeAddress, '时长:', durationSeconds, '秒')
+    
+    // 参考eye-front的实现：直接调用合约方法
     const contract = await getContract('EyeHealthData', true)
     
-    const tx = await sendTransaction(
-      contract,
-      'grantAccess',
+    // 1. 先估算Gas
+    let gasEstimate = null
+    try {
+      gasEstimate = await contract.grantAccess.estimateGas(granteeAddress, durationSeconds)
+      console.log('Gas估算成功:', gasEstimate.toString())
+    } catch (e) {
+      console.warn('Gas估算失败:', e)
+      // 如果Gas估算失败，可能是参数错误，直接抛出
+      if (String(e.message || '').includes('execution reverted')) {
+        throw new Error('合约执行回退：' + (e.message || '可能地址已授权或参数不合法'))
+      }
+    }
+    
+    // 2. 发送交易
+    const tx = await contract.grantAccess(
       granteeAddress,
-      durationSeconds
+      durationSeconds,
+      gasEstimate ? {
+        gasLimit: gasEstimate * 120n / 100n // 增加20%的Gas限制
+      } : {}
     )
     
-    const receipt = await waitForTransaction(tx)
+    console.log('交易已发送:', tx.hash)
+    
+    // 3. 等待交易确认
+    const receipt = await tx.wait()
+    
+    if (receipt.status === 0) {
+      throw new Error('交易执行失败')
+    }
+    
+    console.log('交易确认成功:', receipt.hash)
+    
+    // 4. 保存授权地址到本地存储
+    saveAuthorizedAddress(ownerAddress, granteeAddress)
+    
+    // 5. 保存授权记录到数据库（区块链成功后）
+    // 注意：这里不在blockchain.js中直接导入api，而是在调用处处理
+    // 因为blockchain.js是通用工具，不应该依赖具体的API实现
+    // 数据库保存操作将在页面层面处理
     
     return {
       success: true,
       transactionHash: receipt.hash,
-      receipt
+      receipt,
+      blockNumber: receipt.blockNumber ? Number(receipt.blockNumber) : null,
+      expiryTimestamp: Math.floor(Date.now() / 1000) + durationSeconds // 返回过期时间戳（秒）
     }
   } catch (error) {
     console.error('授权失败:', error)
@@ -512,7 +570,7 @@ export const grantHealthDataAccess = async (granteeAddress, durationSeconds) => 
   }
 }
 
-// 撤销数据访问
+// 撤销数据访问（参考eye-front的实现）
 export const revokeHealthDataAccess = async (granteeAddress) => {
   try {
     // 1. 参数验证
@@ -530,35 +588,74 @@ export const revokeHealthDataAccess = async (granteeAddress) => {
     
     console.log('撤销授权参数验证通过:', granteeAddress)
     
-    // 2. 获取合约
-    console.log('正在获取合约实例...')
-    const contract = await getContract('EyeHealthData', true)
+    // 2. 获取当前用户地址
+    const signer = await getSigner()
+    const ownerAddress = await signer.getAddress()
     
-    if (!contract) {
-      throw new Error('合约实例获取失败')
+    // 3. 先检查授权是否存在（可选，但有助于提前发现问题）
+    try {
+      const readContract = await getContract('EyeHealthData', false)
+      const expiry = await readContract.getAccessExpiry(ownerAddress, granteeAddress)
+      const expiryTimestamp = Number(expiry)
+      
+      if (expiryTimestamp === 0) {
+        throw new Error('该地址没有授权记录或授权已过期')
+      }
+      
+      const now = Math.floor(Date.now() / 1000)
+      if (expiryTimestamp < now) {
+        console.warn('授权已过期，但仍尝试撤销')
+      }
+    } catch (checkError) {
+      // 如果检查失败，可能是授权不存在，给出提示
+      if (checkError.message?.includes('没有授权记录')) {
+        throw checkError
+      }
+      console.warn('检查授权状态失败，继续执行:', checkError)
+      // 不阻止继续执行，因为合约revokeAccess方法不要求授权必须存在
     }
     
-    console.log('合约实例获取成功')
+    // 4. 获取可写合约实例
+    const contract = await getContract('EyeHealthData', true)
     
-    // 3. 验证合约方法是否存在
-    if (!contract.revokeAccess) {
+    if (!contract || !contract.revokeAccess) {
       throw new Error('合约方法 revokeAccess 不存在')
     }
     
-    console.log('准备调用 revokeAccess 方法')
+    // 5. 参考eye-front：直接调用合约方法，使用估算Gas或默认Gas
+    let tx
     
-    // 4. 发送交易
-    const tx = await sendTransaction(
-      contract,
-      'revokeAccess',
-      granteeAddress
-    )
+    try {
+      // 先尝试估算Gas
+      const gasEstimate = await contract.revokeAccess.estimateGas(granteeAddress)
+      console.log('Gas估算成功:', gasEstimate.toString())
+      
+      // 使用估算的Gas，增加20%的缓冲
+      tx = await contract.revokeAccess(granteeAddress, {
+        gasLimit: gasEstimate * 120n / 100n
+      })
+    } catch (estimateError) {
+      console.warn('Gas估算失败，使用默认Gas:', estimateError)
+      
+      // 如果估算失败，使用较小的默认Gas（revokeAccess操作简单，不需要太多Gas）
+      tx = await contract.revokeAccess(granteeAddress, {
+        gasLimit: 50000 // revokeAccess操作简单，50,000 Gas应该足够
+      })
+    }
     
     console.log('交易已发送:', tx.hash)
     
-    const receipt = await waitForTransaction(tx)
+    // 6. 等待交易确认
+    const receipt = await tx.wait()
     
-    console.log('交易已确认:', receipt.blockNumber)
+    if (receipt.status === 0) {
+      throw new Error('交易执行失败')
+    }
+    
+    console.log('交易确认成功:', receipt.hash)
+    
+    // 7. 从本地存储移除授权地址
+    removeAuthorizedAddress(ownerAddress, granteeAddress)
     
     return {
       success: true,
@@ -567,12 +664,16 @@ export const revokeHealthDataAccess = async (granteeAddress) => {
     }
   } catch (error) {
     console.error('撤销授权失败:', error)
-    console.error('错误详情:', {
-      message: error.message,
-      code: error.code,
-      argument: error.argument,
-      value: error.value
-    })
+    
+    // 提供更详细的错误信息
+    if (error.message?.includes('没有授权记录')) {
+      throw new Error('该地址没有授权记录，无法撤销')
+    }
+    
+    if (error.code === -32603 || error.message?.includes('Internal JSON-RPC error')) {
+      throw new Error('网络错误，请检查MetaMask连接或稍后重试。如果问题持续，可能是该地址没有授权记录。')
+    }
+    
     throw error
   }
 }
@@ -588,6 +689,180 @@ export const checkAccessPermission = async (ownerAddress, requesterAddress) => {
   } catch (error) {
     console.error('检查权限失败:', error)
     throw error
+  }
+}
+
+// 获取授权过期时间
+export const getAccessExpiry = async (ownerAddress, granteeAddress) => {
+  try {
+    const contract = await getContract('EyeHealthData', false)
+    
+    // 合约中有 getAccessExpiry 方法：getAccessExpiry(owner, grantee)
+    const expiry = await contract.getAccessExpiry(ownerAddress, granteeAddress)
+    
+    return Number(expiry)
+  } catch (error) {
+    console.error('获取授权过期时间失败:', error)
+    throw error
+  }
+}
+
+// 获取授权列表（从区块链事件或已知地址列表）
+export const getAuthorizedAddresses = async (ownerAddress) => {
+  try {
+    // 由于合约没有直接获取所有授权地址的方法
+    // 我们需要：
+    // 1. 从本地存储获取已知的授权地址列表
+    // 2. 然后对每个地址查询过期时间
+    
+    if (!ownerAddress) {
+      console.warn('所有者地址为空')
+      return []
+    }
+    
+    const contract = await getContract('EyeHealthData', false)
+    const authorizedList = []
+    
+    // 从本地存储获取已知的授权地址列表
+    let knownAddresses = []
+    try {
+      // 检查uni是否存在
+      if (typeof uni !== 'undefined' && uni.getStorageSync) {
+        const storedList = uni.getStorageSync('authorizedAddresses_' + ownerAddress.toLowerCase())
+        knownAddresses = storedList ? JSON.parse(storedList) : []
+      } else {
+        // 如果不是uni-app环境，尝试使用localStorage
+        const key = 'authorizedAddresses_' + ownerAddress.toLowerCase()
+        const storedList = typeof window !== 'undefined' && window.localStorage ? window.localStorage.getItem(key) : null
+        knownAddresses = storedList ? JSON.parse(storedList) : []
+      }
+    } catch (error) {
+      console.warn('读取本地存储失败:', error)
+      knownAddresses = []
+    }
+    
+    console.log('已知授权地址:', knownAddresses)
+    
+    // 对每个已知地址查询过期时间
+    for (const granteeAddress of knownAddresses) {
+      try {
+        const expiry = await contract.getAccessExpiry(ownerAddress, granteeAddress)
+        const expiryTimestamp = Number(expiry)
+        
+        // 检查是否过期（过期时间为0表示未授权或已过期）
+        if (expiryTimestamp > 0) {
+          const now = Math.floor(Date.now() / 1000)
+          const isExpired = expiryTimestamp < now
+          
+          authorizedList.push({
+            address: granteeAddress,
+            expiry: expiryTimestamp,
+            expiryTime: new Date(expiryTimestamp * 1000).toISOString(),
+            isExpired: isExpired
+          })
+        }
+      } catch (error) {
+        // 如果查询失败，可能是地址未授权，跳过
+        console.warn(`查询地址 ${granteeAddress} 的授权信息失败:`, error)
+      }
+    }
+    
+    return authorizedList
+  } catch (error) {
+    console.error('获取授权列表失败:', error)
+    throw error
+  }
+}
+
+// 保存授权地址到本地存储
+export const saveAuthorizedAddress = (ownerAddress, granteeAddress) => {
+  try {
+    if (!ownerAddress || !granteeAddress) {
+      return
+    }
+    
+    const key = 'authorizedAddresses_' + ownerAddress.toLowerCase()
+    let addressList = []
+    
+    try {
+      // 检查uni是否存在
+      if (typeof uni !== 'undefined' && uni.getStorageSync) {
+        const storedList = uni.getStorageSync(key)
+        addressList = storedList ? JSON.parse(storedList) : []
+      } else if (typeof window !== 'undefined' && window.localStorage) {
+        // 如果不是uni-app环境，使用localStorage
+        const storedList = window.localStorage.getItem(key)
+        addressList = storedList ? JSON.parse(storedList) : []
+      }
+    } catch (error) {
+      console.warn('读取本地存储失败:', error)
+      addressList = []
+    }
+    
+    // 如果地址不在列表中，添加
+    const granteeLower = granteeAddress.toLowerCase()
+    if (!addressList.includes(granteeLower)) {
+      addressList.push(granteeLower)
+      
+      // 保存到存储
+      try {
+        if (typeof uni !== 'undefined' && uni.setStorageSync) {
+          uni.setStorageSync(key, JSON.stringify(addressList))
+        } else if (typeof window !== 'undefined' && window.localStorage) {
+          window.localStorage.setItem(key, JSON.stringify(addressList))
+        }
+        console.log('保存授权地址成功:', granteeLower)
+      } catch (saveError) {
+        console.error('保存到本地存储失败:', saveError)
+      }
+    }
+  } catch (error) {
+    console.error('保存授权地址失败:', error)
+  }
+}
+
+// 从本地存储移除授权地址
+export const removeAuthorizedAddress = (ownerAddress, granteeAddress) => {
+  try {
+    if (!ownerAddress || !granteeAddress) {
+      return
+    }
+    
+    const key = 'authorizedAddresses_' + ownerAddress.toLowerCase()
+    let addressList = []
+    
+    try {
+      // 检查uni是否存在
+      if (typeof uni !== 'undefined' && uni.getStorageSync) {
+        const storedList = uni.getStorageSync(key)
+        addressList = storedList ? JSON.parse(storedList) : []
+      } else if (typeof window !== 'undefined' && window.localStorage) {
+        // 如果不是uni-app环境，使用localStorage
+        const storedList = window.localStorage.getItem(key)
+        addressList = storedList ? JSON.parse(storedList) : []
+      }
+    } catch (error) {
+      console.warn('读取本地存储失败:', error)
+      addressList = []
+    }
+    
+    // 从列表中移除
+    const granteeLower = granteeAddress.toLowerCase()
+    addressList = addressList.filter(addr => addr.toLowerCase() !== granteeLower)
+    
+    // 保存到存储
+    try {
+      if (typeof uni !== 'undefined' && uni.setStorageSync) {
+        uni.setStorageSync(key, JSON.stringify(addressList))
+      } else if (typeof window !== 'undefined' && window.localStorage) {
+        window.localStorage.setItem(key, JSON.stringify(addressList))
+      }
+      console.log('移除授权地址成功:', granteeLower)
+    } catch (saveError) {
+      console.error('保存到本地存储失败:', saveError)
+    }
+  } catch (error) {
+    console.error('移除授权地址失败:', error)
   }
 }
 

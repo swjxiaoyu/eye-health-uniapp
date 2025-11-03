@@ -82,13 +82,15 @@
 	{
 		"path": "pages/product-trace-blockchain/product-trace-blockchain",
 		"style": {
-			"navigationBarTitleText": "区块链溯源"
+			"navigationBarTitleText": "区块链溯源",
+			"navigationStyle": "custom"
 		}
 	},
 	{
 		"path": "pages/data-authorization/data-authorization",
 		"style": {
-			"navigationBarTitleText": "数据授权管理"
+			"navigationBarTitleText": "数据授权管理",
+			"navigationStyle": "custom"
 		}
 	},
 	{

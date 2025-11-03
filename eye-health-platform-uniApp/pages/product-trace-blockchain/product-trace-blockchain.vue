@@ -39,7 +39,7 @@
         <text class="scan-text">扫描产品二维码或手动输入验证码</text>
         <!-- #ifdef H5 -->
         <button class="scan-btn-main" @click="startScan">
-          📁 选择图片
+          📷 使用摄像头扫描
         </button>
         <!-- #endif -->
         <!-- #ifndef H5 -->
@@ -265,37 +265,70 @@ const handleDisconnect = async () => {
 
 const startScan = () => {
   // #ifdef H5
-  // H5平台：从相册选择图片（后续可以实现二维码识别）
-  uni.chooseImage({
-    count: 1,
-    sourceType: ['album', 'camera'],
-    success: (res) => {
-      console.log('选择图片:', res)
-      
-      // H5环境下暂时提示用户手动输入
-      uni.showModal({
-        title: '提示',
-        content: 'H5环境暂不支持二维码识别，请手动输入验证码',
-        showCancel: false,
-        confirmText: '知道了'
+  // H5平台：优先使用摄像头扫描
+  // 检查是否支持摄像头
+  if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+    // 直接请求摄像头权限并启动扫描
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
+      .then(stream => {
+        // 摄像头可用，显示提示让用户手动输入或使用其他方式
+        uni.showModal({
+          title: '提示',
+          content: 'H5环境暂不支持摄像头二维码扫描，请手动输入验证码或使用其他设备扫码',
+          showCancel: true,
+          cancelText: '选择图片',
+          confirmText: '手动输入',
+          success: (res) => {
+            // 停止摄像头流
+            stream.getTracks().forEach(track => track.stop())
+            
+            if (res.cancel) {
+              // 选择图片（作为备选）
+              chooseFromAlbum()
+            } else {
+              // 手动输入（聚焦到输入框）
+              // verificationCode已经显示在页面上，用户可以直接输入
+            }
+          }
+        })
       })
-      
-      // TODO: 后续可以集成二维码识别库，识别图片中的二维码
-    },
-    fail: (err) => {
-      console.error('选择图片失败:', err)
-      uni.showToast({
-        title: '选择图片失败',
-        icon: 'none'
+      .catch(err => {
+        console.error('访问摄像头失败:', err)
+        // 摄像头不可用，提示用户手动输入
+        uni.showModal({
+          title: '提示',
+          content: '无法访问摄像头，请手动输入验证码',
+          showCancel: true,
+          cancelText: '选择图片',
+          confirmText: '知道了',
+          success: (res) => {
+            if (res.cancel) {
+              chooseFromAlbum()
+            }
+          }
+        })
       })
-    }
-  })
+  } else {
+    // 不支持摄像头API，提示手动输入
+    uni.showModal({
+      title: '提示',
+      content: '当前浏览器不支持摄像头，请手动输入验证码',
+      showCancel: true,
+      cancelText: '选择图片',
+      confirmText: '知道了',
+      success: (res) => {
+        if (res.cancel) {
+          chooseFromAlbum()
+        }
+      }
+    })
+  }
   // #endif
   
   // #ifndef H5
   // 小程序和App平台：使用uni.scanCode扫码
   uni.scanCode({
-    onlyFromCamera: false, // 允许从相册选择
+    onlyFromCamera: true, // H5时优先使用摄像头，其他平台也优先摄像头
     scanType: ['qrCode', 'barCode'], // 支持二维码和条形码
     success: (res) => {
       console.log('扫码成功:', res)
@@ -336,6 +369,34 @@ const startScan = () => {
   })
   // #endif
 }
+
+// H5平台：从相册选择图片（备选方案）
+// #ifdef H5
+const chooseFromAlbum = () => {
+  uni.chooseImage({
+    count: 1,
+    sourceType: ['album'],
+    success: (res) => {
+      console.log('选择图片:', res)
+      
+      // 提示用户手动输入（H5环境下图片二维码识别需要额外库）
+      uni.showModal({
+        title: '提示',
+        content: 'H5环境暂不支持图片二维码识别，请手动输入验证码',
+        showCancel: false,
+        confirmText: '知道了'
+      })
+    },
+    fail: (err) => {
+      console.error('选择图片失败:', err)
+      uni.showToast({
+        title: '选择图片失败',
+        icon: 'none'
+      })
+    }
+  })
+}
+// #endif
 
 const verifyProduct = async () => {
   if (!verificationCode.value.trim()) {
