@@ -424,6 +424,55 @@ export const api = {
 	},
 	
 	// 购物车相关
+	// 退款相关
+	refund: {
+		// 发起退款请求
+		requestRefund(data) {
+			return request({
+				url: '/refund/request',
+				method: 'POST',
+				data,
+				loadingText: '提交退款请求中...',
+				loading: false // 已在外部显示loading
+			})
+		},
+		
+		// 更新退款请求的区块链信息
+		updateRefundBlockchain(refundRequestId, data) {
+			return request({
+				url: `/refund/${refundRequestId}/blockchain`,
+				method: 'PUT',
+				data,
+				loading: false
+			})
+		},
+		
+		// 获取退款请求详情
+		getRefundDetail(refundRequestId) {
+			return request({
+				url: `/refund/${refundRequestId}`,
+				method: 'GET'
+			})
+		},
+		
+		// 根据订单ID获取退款请求
+		getRefundByOrderId(orderId) {
+			return request({
+				url: `/refund/order/${orderId}`,
+				method: 'GET'
+			})
+		},
+		
+		// 获取用户的退款请求列表
+		getUserRefunds(params) {
+			return request({
+				url: '/refund/list',
+				method: 'GET',
+				data: params
+			})
+		}
+	},
+	
 	cart: {
 		// 添加到购物车
 		addToCart(data) {

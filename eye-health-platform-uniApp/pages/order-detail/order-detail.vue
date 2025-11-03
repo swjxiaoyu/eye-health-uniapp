@@ -170,6 +170,13 @@
 				查看物流
 			</button>
 			<button 
+				class="action-btn refund" 
+				v-if="orderDetail.status === 4"
+				@click="requestRefund"
+			>
+				申请退款
+			</button>
+			<button 
 				class="action-btn secondary" 
 				v-if="orderDetail.status === 5"
 				@click="trackOrder"
@@ -323,6 +330,32 @@ const rateProducts = () => {
 	// 跳转到评价页面，传递订单ID和商品信息
 	uni.navigateTo({
 		url: `/pages/order-rating/order-rating?orderId=${orderId.value}`
+	})
+}
+
+// 申请退款
+const requestRefund = () => {
+	console.log('申请退款，订单ID:', orderId.value)
+	
+	// 获取订单中的商品信息，取第一个商品的productId
+	const goodsList = orderDetail.value.orderGoods || []
+	if (goodsList.length === 0) {
+		uni.showToast({
+			title: '订单中没有商品',
+			icon: 'none'
+		})
+		return
+	}
+	
+	// 获取产品ID（从订单商品中获取，或者使用goodsId）
+	const productId = goodsList[0].productId || goodsList[0].goodsId || ''
+	const amount = orderDetail.value.payAmount || orderDetail.value.totalAmount || ''
+	// 使用订单号（orderNo）而不是订单ID，因为区块链合约需要字符串格式的订单号
+	const orderNo = orderDetail.value.orderNo || orderId.value
+	
+	// 跳转到退款申请页面，传递订单ID（数据库ID）和订单号（用于区块链）
+	uni.navigateTo({
+		url: `/pages/refund-request/refund-request?orderId=${orderId.value}&orderNo=${orderNo}&productId=${productId}&amount=${amount}`
 	})
 }
 
@@ -709,5 +742,10 @@ onMounted(() => {
 	background-color: white;
 	color: #666;
 	border: 1rpx solid #ddd;
+}
+
+.action-btn.refund {
+	background-color: #ff9800;
+	color: white;
 }
 </style>

@@ -32,7 +32,17 @@ const getContractABI = async (contractName) => {
     
     if (contractName === 'AutoRefund' && !AutoRefundABI) {
       const module = await import('./contracts/AutoRefund.json')
-      AutoRefundABI = module.default?.abi || module.default
+      // uni-app中JSON导入可能直接返回对象或包装在default中
+      const jsonData = module.default || module
+      AutoRefundABI = jsonData.abi || jsonData
+      
+      // 验证ABI格式
+      if (!Array.isArray(AutoRefundABI)) {
+        console.error('AutoRefund ABI 格式错误，不是数组:', AutoRefundABI)
+        throw new Error('AutoRefund ABI 格式错误')
+      }
+      
+      console.log(`✅ 成功加载 AutoRefund ABI，共 ${AutoRefundABI.length} 个条目`)
       return AutoRefundABI
     }
     
@@ -253,7 +263,25 @@ export const getContract = async (contractName, needSigner = false) => {
       throw new Error(`无法加载合约 ${contractName} 的 ABI`)
     }
     
-    console.log(`✅ 成功加载合约 ${contractName} 的 ABI`)
+    // 验证ABI格式
+    if (!Array.isArray(contractABI)) {
+      console.error(`合约 ${contractName} 的 ABI 格式错误:`, contractABI)
+      throw new Error(`合约 ${contractName} 的 ABI 格式错误，应该是数组`)
+    }
+    
+    console.log(`✅ 成功加载合约 ${contractName} 的 ABI，共 ${contractABI.length} 个条目`)
+    
+    // 验证requestRefund方法是否存在（仅用于调试）
+    if (contractName === 'AutoRefund') {
+      const requestRefundMethod = contractABI.find(
+        item => item.type === 'function' && item.name === 'requestRefund'
+      )
+      if (!requestRefundMethod) {
+        console.error('未找到 requestRefund 方法，ABI内容:', contractABI)
+        throw new Error('AutoRefund 合约中未找到 requestRefund 方法')
+      }
+      console.log('✅ requestRefund 方法已找到:', requestRefundMethod)
+    }
     
     const address = CONTRACT_ADDRESSES[contractName]
     if (!address) {
@@ -265,9 +293,11 @@ export const getContract = async (contractName, needSigner = false) => {
     if (needSigner) {
       const signer = await getSigner()
       contract = new ethers.Contract(address, contractABI, signer)
+      console.log(`✅ 创建合约实例 ${contractName} (带签名)`)
     } else {
       const provider = await getProvider()
       contract = new ethers.Contract(address, contractABI, provider)
+      console.log(`✅ 创建合约实例 ${contractName} (只读)`)
     }
     
     return contract
@@ -304,31 +334,48 @@ export const sendTransaction = async (contract, methodName, ...args) => {
     let gasEstimate = null
     try {
       console.log(`开始估算 Gas for ${methodName}...`)
-      gasEstimate = await contract.estimateGas[methodName](...args)
-      console.log(`Gas估算成功 for ${methodName}:`, gasEstimate.toString())
+      
+      // 在ethers v6中，从方法对象直接调用estimateGas
+      // 参考eye-front的实现：contract.requestRefund.estimateGas(...args)
+      if (method && typeof method.estimateGas === 'function') {
+        gasEstimate = await method.estimateGas(...args)
+        console.log(`Gas估算成功 for ${methodName}:`, gasEstimate.toString())
+      } else {
+        // 如果方法没有estimateGas，尝试从合约实例估算
+        console.warn(`方法 ${methodName} 没有 estimateGas 方法，跳过Gas估算`)
+      }
     } catch (estimateError) {
-      console.warn('Gas估算失败，将使用默认 Gas:', estimateError)
+      console.error('Gas估算失败:', estimateError)
+      // 如果是执行回退错误，说明参数有问题，直接抛出
+      if (String(estimateError.message || '').includes('execution reverted')) {
+        throw new Error('合约执行回退：' + (estimateError.message || '请检查参数是否正确'))
+      }
+      // 其他情况继续，使用默认Gas
+      console.warn('Gas估算失败，将使用默认 Gas:', estimateError.message || estimateError)
     }
     
     // 发送交易
     console.log(`准备发送交易 ${methodName}...`)
     let tx
     
-    // 设置最小 Gas 限制（针对storeHealthData等需要存储大量字符串的方法）
-    const minGasLimit = 200000  // 最小200,000 Gas（用于存储字符串数组）
+    // 设置最小 Gas 限制
+    // requestRefund方法需要存储多个字符串，需要更多Gas
+    const minGasLimit = methodName === 'requestRefund' ? 300000 : 200000  // requestRefund需要至少300,000 Gas
     const maxGasLimit = 1000000  // 最大1,000,000 Gas上限
     
     if (gasEstimate) {
-      // 如果估算成功，添加 Gas 限制（至少增加50%的缓冲）
-      const gasWithBuffer = gasEstimate.mul(150).div(100)
-      let finalGas = gasWithBuffer > minGasLimit ? gasWithBuffer : minGasLimit
+      // 如果估算成功，添加 Gas 限制（至少增加100%的缓冲，因为字符串存储需要更多Gas）
+      // 在ethers v6中，gasEstimate是BigNumber类型，需要使用BigInt操作
+      const gasEstimateBigInt = BigInt(gasEstimate.toString())
+      const gasWithBuffer = gasEstimateBigInt * BigInt(200) / BigInt(100)  // 增加100%的缓冲
+      let finalGas = gasWithBuffer > BigInt(minGasLimit) ? gasWithBuffer : BigInt(minGasLimit)
       
       // 如果估算的 Gas 超过上限，使用上限值
-      if (finalGas > maxGasLimit) {
-        finalGas = maxGasLimit
+      if (finalGas > BigInt(maxGasLimit)) {
+        finalGas = BigInt(maxGasLimit)
       }
       
-      console.log(`使用 Gas 限制: ${finalGas.toString()} (估算: ${gasEstimate.toString()})`)
+      console.log(`使用 Gas 限制: ${finalGas.toString()} (估算: ${gasEstimate.toString()}, 最小: ${minGasLimit})`)
       
       tx = await method(...args, {
         gasLimit: finalGas
@@ -363,9 +410,32 @@ export const sendTransaction = async (contract, methodName, ...args) => {
 export const waitForTransaction = async (tx) => {
   try {
     const receipt = await tx.wait()
+    
+    // 检查交易状态
+    if (receipt.status === 0) {
+      // 交易失败
+      console.error('交易失败，receipt:', receipt)
+      
+      // 尝试从receipt中获取更多错误信息
+      let errorMessage = '交易执行失败'
+      if (receipt.reason) {
+        errorMessage = receipt.reason
+      } else if (receipt.revertReason) {
+        errorMessage = receipt.revertReason
+      }
+      
+      throw new Error(errorMessage)
+    }
+    
     return receipt
   } catch (error) {
     console.error('等待交易确认失败:', error)
+    
+    // 如果是交易失败，提供更详细的错误信息
+    if (error.receipt && error.receipt.status === 0) {
+      throw new Error('区块链交易失败，请检查订单号是否已使用或参数是否正确')
+    }
+    
     throw error
   }
 }
@@ -521,22 +591,119 @@ export const checkAccessPermission = async (ownerAddress, requesterAddress) => {
   }
 }
 
-// 发起退款请求
+// 发起退款请求（参考eye-front的实现）
 export const requestRefund = async (orderId, productId, amount, reason) => {
   try {
     const { ethers } = await import('ethers')
+    
+    // 验证参数
+    if (!orderId || typeof orderId !== 'string' || orderId.trim() === '') {
+      throw new Error('订单ID不能为空')
+    }
+    if (!productId || typeof productId !== 'string' || productId.trim() === '') {
+      throw new Error('产品ID不能为空')
+    }
+    if (!amount || isNaN(Number(amount)) || Number(amount) <= 0) {
+      throw new Error('退款金额必须大于0')
+    }
+    if (!reason || typeof reason !== 'string' || reason.trim() === '') {
+      throw new Error('退款原因不能为空')
+    }
+    
+    console.log('准备调用 requestRefund，参数:', {
+      orderId,
+      productId,
+      amount: String(amount),
+      amountInWei: ethers.parseEther(String(amount)).toString(),
+      reason
+    })
+    
+    // 先检查是否已存在退款请求（参考eye-front）
+    const readContract = await getContract('AutoRefund', false)
+    if (readContract && typeof readContract.getRefundStatus === 'function') {
+      try {
+        const existingStatus = await readContract.getRefundStatus(orderId)
+        if (Number(existingStatus) !== 0) {
+          throw new Error('该订单已提交过退款请求，请更换订单号或查看退款记录')
+        }
+      } catch (checkError) {
+        // 如果检查失败，可能是方法不存在或其他原因，继续执行
+        console.warn('检查退款状态失败，继续执行:', checkError.message)
+      }
+    }
+    
+    // 获取可写合约实例
     const contract = await getContract('AutoRefund', true)
     
-    const tx = await sendTransaction(
-      contract,
-      'requestRefund',
+    // 检查方法是否存在
+    if (!contract || !contract.requestRefund) {
+      console.error('合约方法不存在，合约对象:', contract)
+      throw new Error('合约中未找到 requestRefund 方法')
+    }
+    
+    // 1) 预估 gas 并提前捕获潜在 revert 原因（参考eye-front）
+    let gasEstimate
+    try {
+      gasEstimate = await contract.requestRefund.estimateGas(
+        orderId,
+        productId,
+        ethers.parseEther(String(amount)),
+        reason
+      )
+      console.log('预估Gas成功:', gasEstimate.toString())
+    } catch (e) {
+      console.error('预估Gas失败:', e)
+      // 常见：重复订单、参数不合法等导致的合约回退
+      if (String(e.message || '').includes('execution reverted')) {
+        throw new Error('合约执行回退：' + (e.message || '该订单可能已存在或参数不合法'))
+      }
+      throw new Error('无法预估Gas，请检查输入或稍后重试：' + (e.message || ''))
+    }
+    
+    // 2) 检查余额是否足够支付手续费（参考eye-front）
+    try {
+      const signer = await getSigner()
+      const address = await signer.getAddress()
+      const provider = await getProvider()
+      const balance = await provider.getBalance(address)
+      
+      // Polygon Amoy 使用传统 Gas 价格，不使用 EIP-1559
+      const gasPrice = ethers.parseUnits('30', 'gwei') // 固定 Gas 价格
+      const estimatedFee = gasEstimate * gasPrice
+      
+      console.log('账户余额:', ethers.formatEther(balance), 'MATIC')
+      console.log('预计手续费:', ethers.formatEther(estimatedFee), 'MATIC')
+      
+      if (balance < estimatedFee) {
+        throw new Error('账户余额不足：预计需要手续费约 ' + ethers.formatEther(estimatedFee) + ' MATIC')
+      }
+    } catch (e) {
+      // 将余额不足等错误直接抛出
+      throw e
+    }
+    
+    // 3) 发送交易（参考eye-front的实现）
+    const tx = await contract.requestRefund(
       orderId,
       productId,
       ethers.parseEther(String(amount)),
-      reason
+      reason,
+      {
+        gasLimit: gasEstimate * 120n / 100n, // 增加20%的Gas限制
+        gasPrice: ethers.parseUnits('30', 'gwei') // 使用传统Gas价格
+      }
     )
     
-    const receipt = await waitForTransaction(tx)
+    console.log('交易已发送，等待确认:', tx.hash)
+    
+    // 等待交易确认
+    const receipt = await tx.wait()
+    
+    if (receipt.status === 0) {
+      throw new Error('交易执行失败')
+    }
+    
+    console.log('交易确认成功:', receipt.hash)
     
     return {
       success: true,
@@ -545,6 +712,12 @@ export const requestRefund = async (orderId, productId, amount, reason) => {
     }
   } catch (error) {
     console.error('发起退款失败:', error)
+    
+    // 提供更详细的错误信息
+    if (error.code === -32603 || error.message?.includes('Internal JSON-RPC error')) {
+      throw new Error(`区块链交易失败：可能是Gas不足、订单号已存在或合约方法调用失败。请检查参数是否正确。原始错误: ${error.message}`)
+    }
+    
     throw error
   }
 }
