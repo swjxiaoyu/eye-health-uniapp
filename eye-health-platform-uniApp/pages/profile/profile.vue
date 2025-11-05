@@ -36,7 +36,7 @@
 			<view class="stats-grid">
 				<view class="stat-item stat-item-1" @click="navigateToHealthRecord">
 					<view class="stat-icon-wrapper">
-						<component :is="renderIcon(Document, 32, '#3498db')" />
+						<component :is="renderIcon(Document, 28, '#ffffff')" />
 					</view>
 					<view class="stat-content">
 						<text class="stat-number">{{ userStats.healthRecords }}</text>
@@ -45,7 +45,7 @@
 				</view>
 				<view class="stat-item stat-item-2" @click="navigateToOrders">
 					<view class="stat-icon-wrapper">
-						<component :is="renderIcon(ShoppingBag, 32, '#e74c3c')" />
+						<component :is="renderIcon(ShoppingBag, 28, '#ffffff')" />
 					</view>
 					<view class="stat-content">
 						<text class="stat-number">{{ userStats.orders }}</text>
@@ -54,7 +54,7 @@
 				</view>
 				<view class="stat-item stat-item-3" @click="navigateToFavorites">
 					<view class="stat-icon-wrapper">
-						<component :is="renderIcon(Collection, 32, '#f39c12')" />
+						<component :is="renderIcon(Collection, 28, '#ffffff')" />
 					</view>
 					<view class="stat-content">
 						<text class="stat-number">{{ userStats.favorites }}</text>
@@ -63,7 +63,7 @@
 				</view>
 				<view class="stat-item stat-item-4" @click="navigateToCoupons">
 					<view class="stat-icon-wrapper">
-						<component :is="renderIcon(Discount, 32, '#9b59b6')" />
+						<component :is="renderIcon(Discount, 28, '#ffffff')" />
 					</view>
 					<view class="stat-content">
 						<text class="stat-number">{{ userStats.coupons }}</text>
@@ -109,7 +109,7 @@
 						<view class="menu-icon blockchain">
 							<component :is="renderIcon(Connection, 28, '#9b59b6')" />
 						</view>
-						<text class="menu-text">眼健康区块链数据</text>
+						<text class="menu-text">眼健康数据</text>
 						<component :is="renderIcon(Right, 20, '#ccc')" class="menu-arrow" />
 					</view>
 					<view class="menu-item" @click="navigateTo('/pages/ai-recommend/ai-recommend')">
@@ -830,7 +830,7 @@ const userHeaderStyle = computed(() => {
 
 /* 统计数据 */
 .stats-section {
-	padding: 30rpx 20rpx;
+	padding: 20rpx 20rpx;
 	background-color: white;
 	margin-bottom: 20rpx;
 	animation: fadeInUp 0.6s ease-out 0.2s both;
@@ -856,7 +856,7 @@ const userHeaderStyle = computed(() => {
 	flex-direction: column;
 	align-items: center;
 	justify-content: center;
-	padding: 30rpx 15rpx;
+	padding: 20rpx 10rpx;
 	border-radius: 20rpx;
 	transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 	position: relative;
@@ -921,13 +921,13 @@ const userHeaderStyle = computed(() => {
 }
 
 .stat-icon-wrapper {
-	width: 70rpx;
-	height: 70rpx;
-	border-radius: 18rpx;
+	width: 56rpx;
+	height: 56rpx;
+	border-radius: 14rpx;
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	margin-bottom: 15rpx;
+	margin-bottom: 10rpx;
 	position: relative;
 	z-index: 1;
 	transition: all 0.3s ease;
@@ -973,16 +973,17 @@ const userHeaderStyle = computed(() => {
 }
 
 .stat-number {
-	font-size: 36rpx;
+	font-size: 30rpx;
 	font-weight: 700;
 	display: block;
-	margin-bottom: 6rpx;
+	margin-bottom: 4rpx;
 	transition: all 0.3s ease;
 	background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
 	-webkit-background-clip: text;
 	-webkit-text-fill-color: transparent;
 	background-clip: text;
 	text-align: center;
+	line-height: 1.2;
 }
 
 .stat-item-1 .stat-number {
@@ -1018,12 +1019,13 @@ const userHeaderStyle = computed(() => {
 }
 
 .stat-label {
-	font-size: 22rpx;
+	font-size: 20rpx;
 	color: #666;
 	font-weight: 500;
 	transition: color 0.3s ease;
 	display: block;
 	text-align: center;
+	line-height: 1.2;
 }
 
 .stat-item:active .stat-label {

@@ -679,59 +679,6 @@ export const api = {
 			})
 		},
 		
-		// 获取视力检测记录
-		// 获取视力检测记录列表
-		getVisionTestRecords() {
-			return request({
-				url: '/health/vision-test/list',
-				method: 'GET'
-			})
-		},
-		
-		// 添加视力检测记录
-		addVisionTestRecord(data) {
-			return request({
-				url: '/health/vision-test',
-				method: 'POST',
-				data,
-				loadingText: '保存中...'
-			})
-		},
-		
-		// 根据健康档案ID获取视力检测记录
-		getVisionTestRecordsByProfileId(profileId) {
-			return request({
-				url: `/health/vision-test/profile/${profileId}`,
-				method: 'GET'
-			})
-		},
-		
-		// 更新视力检测记录
-		updateVisionTestRecord(id, data) {
-			return request({
-				url: `/health/vision-test/${id}`,
-				method: 'PUT',
-				data,
-				loadingText: '更新中...'
-			})
-		},
-		
-		// 删除视力检测记录
-		deleteVisionTestRecord(id) {
-			return request({
-				url: `/health/vision-test/${id}`,
-				method: 'DELETE',
-				loadingText: '删除中...'
-			})
-		},
-		
-		// 获取视力检测记录数量
-		getVisionTestRecordCount() {
-			return request({
-				url: '/health/vision-test/count',
-				method: 'GET'
-			})
-		},
 		// 获取健康趋势数据
 		getHealthTrends(days = 30) {
 			return request({

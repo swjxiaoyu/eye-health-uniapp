@@ -4,16 +4,17 @@
 		<view class="address-section" @click="selectAddress">
 			<view v-if="selectedAddress" class="address-info">
 				<view class="address-header">
+					<component :is="renderIcon(Location, 24, '#3498db')" class="address-icon" />
 					<text class="address-name">{{ selectedAddress.name }}</text>
 					<text class="address-phone">{{ selectedAddress.phone }}</text>
 				</view>
 				<text class="address-detail">{{ selectedAddress.fullAddress }}</text>
 			</view>
 			<view v-else class="no-address">
+				<component :is="renderIcon(Plus, 24, '#3498db')" class="add-address-icon" />
 				<text class="no-address-text">请选择收货地址</text>
-				<text class="add-address-icon">+</text>
 			</view>
-			<text class="arrow-icon">></text>
+			<component :is="renderIcon(ArrowRight, 24, '#999')" class="arrow-icon" />
 		</view>
 
 		<!-- 商品列表 -->
@@ -37,15 +38,19 @@
 		<!-- 优惠券 -->
 		<view class="coupon-section" @click="selectCoupon">
 			<view class="coupon-info">
+				<component :is="renderIcon(Ticket, 24, '#3498db')" class="coupon-icon" />
 				<text class="coupon-label">优惠券</text>
-				<text class="coupon-value">{{ selectedCoupon ? `-¥${selectedCoupon.discount}` : '暂无可用' }}</text>
+				<text class="coupon-value" :class="{ active: selectedCoupon }">{{ selectedCoupon ? `-¥${selectedCoupon.discount}` : '暂无可用' }}</text>
 			</view>
-			<text class="arrow-icon">></text>
+			<component :is="renderIcon(ArrowRight, 24, '#999')" class="arrow-icon" />
 		</view>
 
 		<!-- 订单备注 -->
 		<view class="remark-section">
-			<text class="remark-label">订单备注</text>
+			<view class="remark-header">
+				<component :is="renderIcon(EditPen, 24, '#3498db')" class="remark-icon" />
+				<text class="remark-label">订单备注</text>
+			</view>
 			<textarea 
 				v-model="orderRemark" 
 				placeholder="请输入订单备注（选填）" 
@@ -88,11 +93,26 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
+import { ref, reactive, computed, onMounted, onUnmounted, h } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { navigation } from '@/utils/navigation.js'
 import { api } from '@/utils/api.js'
 import { checkLoginAndRedirect } from '@/utils/auth.js'
+// ElementPlus 图标
+import { ArrowRight, Location, Plus, Ticket, EditPen } from '@element-plus/icons-vue'
+
+// 图标渲染函数
+const renderIcon = (IconComponent, size = 28, color = '#333') => {
+	return h(IconComponent, { 
+		class: 'icon-svg', 
+		style: { 
+			width: size + 'rpx', 
+			height: size + 'rpx',
+			color: color,
+			fill: 'currentColor'
+		} 
+	})
+}
 
 // 响应式数据
 const orderItems = ref([])
@@ -391,6 +411,12 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
+.icon-svg {
+	display: inline-block;
+	vertical-align: middle;
+	fill: currentColor;
+}
+
 .container {
 	min-height: 100vh;
 	background-color: #f5f5f5;
@@ -404,7 +430,13 @@ onUnmounted(() => {
 	padding: 30rpx;
 	background-color: white;
 	margin-bottom: 20rpx;
-	position: relative;
+	border-radius: 24rpx;
+	box-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.05);
+	transition: all 0.3s ease;
+}
+
+.address-section:active {
+	background-color: #f8f9fa;
 }
 
 .address-info {
@@ -415,6 +447,11 @@ onUnmounted(() => {
 	display: flex;
 	align-items: center;
 	margin-bottom: 10rpx;
+	gap: 10rpx;
+}
+
+.address-icon {
+	flex-shrink: 0;
 }
 
 .address-name {
@@ -433,13 +470,14 @@ onUnmounted(() => {
 	font-size: 26rpx;
 	color: #666;
 	line-height: 1.4;
+	margin-left: 34rpx;
 }
 
 .no-address {
 	flex: 1;
 	display: flex;
 	align-items: center;
-	justify-content: space-between;
+	gap: 10rpx;
 }
 
 .no-address-text {
@@ -448,13 +486,11 @@ onUnmounted(() => {
 }
 
 .add-address-icon {
-	font-size: 32rpx;
-	color: #27ae60;
+	flex-shrink: 0;
 }
 
 .arrow-icon {
-	font-size: 24rpx;
-	color: #ccc;
+	flex-shrink: 0;
 	margin-left: 20rpx;
 }
 
@@ -462,6 +498,9 @@ onUnmounted(() => {
 .goods-section {
 	background-color: white;
 	margin-bottom: 20rpx;
+	border-radius: 24rpx;
+	overflow: hidden;
+	box-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.05);
 }
 
 .section-title {
@@ -521,7 +560,7 @@ onUnmounted(() => {
 
 .goods-price {
 	font-size: 28rpx;
-	color: #27ae60;
+	color: #3498db;
 	font-weight: bold;
 }
 
@@ -537,23 +576,45 @@ onUnmounted(() => {
 	padding: 30rpx;
 	background-color: white;
 	margin-bottom: 20rpx;
+	border-radius: 24rpx;
+	box-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.05);
+	transition: all 0.3s ease;
+}
+
+.coupon-section:active {
+	background-color: #f8f9fa;
 }
 
 .coupon-info {
 	flex: 1;
 	display: flex;
-	justify-content: space-between;
 	align-items: center;
+	gap: 12rpx;
+}
+
+.coupon-icon {
+	flex-shrink: 0;
 }
 
 .coupon-label {
 	font-size: 28rpx;
 	color: #333;
+	flex: 1;
 }
 
 .coupon-value {
 	font-size: 26rpx;
-	color: #27ae60;
+	color: #999;
+}
+
+.coupon-value.active {
+	color: #3498db;
+	font-weight: 600;
+}
+
+.arrow-icon {
+	flex-shrink: 0;
+	margin-left: 20rpx;
 }
 
 /* 订单备注 */
@@ -561,24 +622,43 @@ onUnmounted(() => {
 	padding: 30rpx;
 	background-color: white;
 	margin-bottom: 20rpx;
+	border-radius: 24rpx;
+	box-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.05);
+}
+
+.remark-header {
+	display: flex;
+	align-items: center;
+	gap: 12rpx;
+	margin-bottom: 20rpx;
+}
+
+.remark-icon {
+	flex-shrink: 0;
 }
 
 .remark-label {
 	font-size: 28rpx;
 	color: #333;
-	margin-bottom: 20rpx;
-	display: block;
+	font-weight: 600;
 }
 
 .remark-input {
 	width: 100%;
 	height: 120rpx;
 	padding: 20rpx;
-	border: 2rpx solid #eee;
-	border-radius: 10rpx;
+	border: 2rpx solid #e9ecef;
+	border-radius: 16rpx;
 	font-size: 26rpx;
 	color: #333;
 	background-color: #f8f9fa;
+	transition: all 0.3s ease;
+}
+
+.remark-input:focus {
+	border-color: #3498db;
+	background-color: #ffffff;
+	box-shadow: 0 0 0 4rpx rgba(52, 152, 219, 0.1);
 }
 
 /* 费用明细 */
@@ -586,6 +666,8 @@ onUnmounted(() => {
 	background-color: white;
 	padding: 30rpx;
 	margin-bottom: 20rpx;
+	border-radius: 24rpx;
+	box-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.05);
 }
 
 .cost-item {
@@ -612,7 +694,7 @@ onUnmounted(() => {
 }
 
 .cost-value.discount {
-	color: #27ae60;
+	color: #3498db;
 }
 
 .cost-item.total .cost-label {
@@ -624,7 +706,7 @@ onUnmounted(() => {
 .cost-item.total .cost-value {
 	font-size: 32rpx;
 	font-weight: bold;
-	color: #27ae60;
+	color: #3498db;
 }
 
 /* 底部提交栏 */
@@ -655,18 +737,25 @@ onUnmounted(() => {
 .total-price {
 	font-size: 36rpx;
 	font-weight: bold;
-	color: #27ae60;
+	color: #3498db;
 	margin-left: 10rpx;
 }
 
 .submit-btn {
-	background-color: #27ae60;
+	background: linear-gradient(135deg, #3498db 0%, #5dade2 100%);
 	color: white;
 	padding: 24rpx 40rpx;
 	border-radius: 50rpx;
 	font-size: 28rpx;
 	border: none;
 	margin-left: 20rpx;
+	box-shadow: 0 4rpx 16rpx rgba(52, 152, 219, 0.3);
+	transition: all 0.3s ease;
+}
+
+.submit-btn:active {
+	transform: translateY(1rpx);
+	box-shadow: 0 2rpx 8rpx rgba(52, 152, 219, 0.2);
 }
 
 .submit-btn:disabled {

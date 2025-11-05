@@ -2,7 +2,7 @@
 	<view class="container">
 		<!-- 成功状态 -->
 		<view class="success-status">
-			<text class="success-icon">✅</text>
+			<component :is="renderIcon(CircleCheckFilled, 120, '#3498db')" class="success-icon" />
 			<text class="success-title">支付成功</text>
 			<text class="success-desc">您的订单已支付完成，我们将尽快为您发货</text>
 		</view>
@@ -29,7 +29,10 @@
 
 		<!-- 商品信息 -->
 		<view class="goods-info" v-if="orderInfo.goods && orderInfo.goods.length > 0">
-			<text class="section-title">商品信息</text>
+			<view class="section-header">
+				<component :is="renderIcon(ShoppingBag, 24, '#3498db')" class="section-icon" />
+				<text class="section-title">商品信息</text>
+			</view>
 			<view class="goods-list">
 				<view v-for="item in orderInfo.goods" :key="item.id" class="goods-item">
 					<image :src="item.image" class="goods-image" mode="aspectFill"></image>
@@ -47,7 +50,10 @@
 
 		<!-- 收货信息 -->
 		<view class="address-info" v-if="orderInfo.address && orderInfo.address.name">
-			<text class="section-title">收货信息</text>
+			<view class="section-header">
+				<component :is="renderIcon(Location, 24, '#3498db')" class="section-icon" />
+				<text class="section-title">收货信息</text>
+			</view>
 			<view class="address-details">
 				<view class="address-header">
 					<text class="address-name">{{ orderInfo.address.name }}</text>
@@ -65,7 +71,10 @@
 
 		<!-- 温馨提示 -->
 		<view class="tips-section">
-			<text class="tips-title">温馨提示</text>
+			<view class="tips-header">
+				<component :is="renderIcon(InfoFilled, 24, '#3498db')" class="tips-icon" />
+				<text class="tips-title">温馨提示</text>
+			</view>
 			<text class="tips-content">• 订单将在1-3个工作日内发货</text>
 			<text class="tips-content">• 您可以在"我的订单"中查看物流信息</text>
 			<text class="tips-content">• 如有问题，请联系客服</text>
@@ -74,10 +83,25 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, h } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { navigation } from '@/utils/navigation.js'
 import { api } from '@/utils/api.js'
+// ElementPlus 图标
+import { CircleCheckFilled, Location, InfoFilled, ShoppingBag } from '@element-plus/icons-vue'
+
+// 图标渲染函数
+const renderIcon = (IconComponent, size = 28, color = '#333') => {
+	return h(IconComponent, { 
+		class: 'icon-svg', 
+		style: { 
+			width: size + 'rpx', 
+			height: size + 'rpx',
+			color: color,
+			fill: 'currentColor'
+		} 
+	})
+}
 
 // 响应式数据
 const orderInfo = ref({
@@ -231,6 +255,12 @@ const getPaymentMethodName = (method) => {
 </script>
 
 <style scoped>
+.icon-svg {
+	display: inline-block;
+	vertical-align: middle;
+	fill: currentColor;
+}
+
 .container {
 	min-height: 100vh;
 	background-color: #f5f5f5;
@@ -244,19 +274,34 @@ const getPaymentMethodName = (method) => {
 	align-items: center;
 	padding: 60rpx 0;
 	background-color: white;
-	border-radius: 20rpx;
+	border-radius: 24rpx;
 	margin-bottom: 30rpx;
+	box-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.05);
 }
 
 .success-icon {
-	font-size: 120rpx;
 	margin-bottom: 30rpx;
+	animation: scaleIn 0.5s ease;
+}
+
+@keyframes scaleIn {
+	0% {
+		transform: scale(0);
+		opacity: 0;
+	}
+	50% {
+		transform: scale(1.2);
+	}
+	100% {
+		transform: scale(1);
+		opacity: 1;
+	}
 }
 
 .success-title {
 	font-size: 36rpx;
 	font-weight: bold;
-	color: #27ae60;
+	color: #3498db;
 	margin-bottom: 20rpx;
 }
 
@@ -265,14 +310,16 @@ const getPaymentMethodName = (method) => {
 	color: #666;
 	text-align: center;
 	line-height: 1.5;
+	padding: 0 30rpx;
 }
 
 /* 订单信息 */
 .order-info {
 	background-color: white;
-	border-radius: 20rpx;
+	border-radius: 24rpx;
 	padding: 30rpx;
 	margin-bottom: 30rpx;
+	box-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.05);
 }
 
 .info-item {
@@ -300,23 +347,33 @@ const getPaymentMethodName = (method) => {
 .info-value.amount {
 	font-size: 32rpx;
 	font-weight: bold;
-	color: #27ae60;
+	color: #3498db;
 }
 
 /* 商品信息 */
 .goods-info {
 	background-color: white;
-	border-radius: 20rpx;
+	border-radius: 24rpx;
 	padding: 30rpx;
 	margin-bottom: 30rpx;
+	box-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.05);
+}
+
+.section-header {
+	display: flex;
+	align-items: center;
+	gap: 12rpx;
+	margin-bottom: 20rpx;
+}
+
+.section-icon {
+	flex-shrink: 0;
 }
 
 .section-title {
 	font-size: 28rpx;
 	font-weight: bold;
 	color: #333;
-	margin-bottom: 20rpx;
-	display: block;
 }
 
 .goods-list {
@@ -368,7 +425,7 @@ const getPaymentMethodName = (method) => {
 
 .goods-price {
 	font-size: 28rpx;
-	color: #27ae60;
+	color: #3498db;
 	font-weight: bold;
 }
 
@@ -380,9 +437,10 @@ const getPaymentMethodName = (method) => {
 /* 收货信息 */
 .address-info {
 	background-color: white;
-	border-radius: 20rpx;
+	border-radius: 24rpx;
 	padding: 30rpx;
 	margin-bottom: 30rpx;
+	box-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.05);
 }
 
 .address-details {
@@ -423,36 +481,61 @@ const getPaymentMethodName = (method) => {
 .secondary-btn {
 	flex: 1;
 	background-color: white;
-	color: #27ae60;
+	color: #3498db;
 	padding: 24rpx;
-	border: 2rpx solid #27ae60;
+	border: 2rpx solid #3498db;
 	border-radius: 50rpx;
 	font-size: 28rpx;
+	font-weight: 600;
+	transition: all 0.3s ease;
+}
+
+.secondary-btn:active {
+	background-color: #EBF5FB;
+	transform: scale(0.98);
 }
 
 .primary-btn {
 	flex: 1;
-	background-color: #27ae60;
+	background: linear-gradient(135deg, #3498db 0%, #5dade2 100%);
 	color: white;
 	padding: 24rpx;
 	border: none;
 	border-radius: 50rpx;
 	font-size: 28rpx;
+	font-weight: 600;
+	box-shadow: 0 4rpx 16rpx rgba(52, 152, 219, 0.3);
+	transition: all 0.3s ease;
+}
+
+.primary-btn:active {
+	transform: translateY(1rpx);
+	box-shadow: 0 2rpx 8rpx rgba(52, 152, 219, 0.2);
 }
 
 /* 温馨提示 */
 .tips-section {
 	background-color: white;
-	border-radius: 20rpx;
+	border-radius: 24rpx;
 	padding: 30rpx;
+	box-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.05);
+}
+
+.tips-header {
+	display: flex;
+	align-items: center;
+	gap: 12rpx;
+	margin-bottom: 20rpx;
+}
+
+.tips-icon {
+	flex-shrink: 0;
 }
 
 .tips-title {
 	font-size: 28rpx;
 	font-weight: bold;
 	color: #333;
-	margin-bottom: 20rpx;
-	display: block;
 }
 
 .tips-content {

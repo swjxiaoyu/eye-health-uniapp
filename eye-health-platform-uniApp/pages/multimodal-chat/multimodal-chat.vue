@@ -1,15 +1,5 @@
 <template>
 	<view class="container">
-		<!-- 自定义头部 -->
-		<view class="header">
-			<view class="header-content">
-				<view class="header-left">
-					<text class="header-title">AI聊天</text>
-				</view>
-				<view class="header-right"></view>
-			</view>
-		</view>
-
 		<!-- 对话区域 -->
 		<scroll-view class="chat-container" scroll-y="true" :scroll-top="scrollTop" scroll-with-animation="true" show-scrollbar="true">
 			<view class="chat-messages">
@@ -726,36 +716,6 @@ page {
 	position: relative;
 	overflow: hidden;
 	padding-bottom: calc(100rpx + env(safe-area-inset-bottom));
-}
-
-/* 自定义头部 */
-.header {
-	background-color: white;
-	padding: 50rpx 30rpx 30rpx;
-	border-bottom: 1rpx solid #f0f0f0;
-	box-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.05);
-	position: relative;
-	z-index: 100;
-}
-
-.header-content {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-}
-
-.header-left {
-	flex: 1;
-}
-
-.header-title {
-	font-size: 36rpx;
-	font-weight: 600;
-	color: #333;
-}
-
-.header-right {
-	width: 60rpx;
 }
 
 /* 对话区域 */

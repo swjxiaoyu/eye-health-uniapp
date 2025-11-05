@@ -1,14 +1,5 @@
 <template>
 	<view class="container">
-		<!-- 头部 -->
-		<view class="header">
-			<view class="header-left" @click="goBack">
-				<component :is="renderIcon(ArrowLeft, 32, '#333')" />
-			</view>
-			<text class="title">我的订单</text>
-			<view class="header-right"></view>
-		</view>
-		
 		<!-- 订单状态筛选 -->
 		<view class="filter-tabs">
 			<view 
@@ -131,7 +122,7 @@ import { navigation } from '@/utils/navigation.js'
 import { checkLoginAndRedirect } from '@/utils/auth.js'
 import OrderCountdown from '@/components/order-countdown/order-countdown.vue'
 // ElementPlus 图标
-import { ArrowLeft, ShoppingBag, Wallet, Van, CircleCheck, CircleClose, Document } from '@element-plus/icons-vue'
+import { ShoppingBag, Wallet, Van, CircleCheck, CircleClose, Document } from '@element-plus/icons-vue'
 
 // 图标渲染函数
 const renderIcon = (IconComponent, size = 28, color = '#333') => {
@@ -143,11 +134,6 @@ const renderIcon = (IconComponent, size = 28, color = '#333') => {
 			color: color
 		} 
 	})
-}
-
-// 返回上一页
-const goBack = () => {
-	navigation.goBack()
 }
 
 // 响应式数据
@@ -335,47 +321,6 @@ onMounted(() => {
 .container {
 	min-height: 100vh;
 	background-color: #f5f5f5;
-}
-
-/* 头部样式 */
-.header {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	padding: 50rpx 30rpx 30rpx;
-	background-color: white;
-	color: #333;
-	box-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.05);
-	position: relative;
-}
-
-.header-left {
-	width: 60rpx;
-	height: 60rpx;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	border-radius: 50%;
-	background: rgba(0, 0, 0, 0.05);
-	transition: all 0.3s ease;
-}
-
-.header-left:active {
-	background: rgba(0, 0, 0, 0.1);
-	transform: scale(0.95);
-}
-
-.title {
-	font-size: 36rpx;
-	font-weight: 600;
-	color: #333;
-	flex: 1;
-	text-align: center;
-	letter-spacing: 2rpx;
-}
-
-.header-right {
-	width: 60rpx;
 }
 
 .filter-tabs {

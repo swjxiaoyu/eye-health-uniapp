@@ -1,12 +1,5 @@
 <template>
 	<view class="container">
-		<!-- 自定义顶部栏 -->
-		<view class="custom-header">
-			<view class="header-content">
-				<text class="header-title">健康档案</text>
-			</view>
-		</view>
-		
 		<!-- 统计卡片 -->
 		<view class="stats-section">
 			<view class="stats-grid">
@@ -26,82 +19,6 @@
 					<text class="stat-number">{{ stats.continuousDays }}</text>
 					<text class="stat-label">连续记录</text>
 				</view>
-			</view>
-		</view>
-
-		<!-- 分类筛选 -->
-		<view class="filter-section">
-			<scroll-view class="filter-scroll" scroll-x="true" show-scrollbar="false">
-				<view class="filter-list">
-					<view 
-						v-for="category in categories" 
-						:key="category.id"
-						:class="['filter-item', { active: selectedCategory === category.id }]"
-						@click="selectCategory(category.id)"
-					>
-						<text class="filter-text">{{ category.name }}</text>
-					</view>
-				</view>
-			</scroll-view>
-		</view>
-
-		<!-- 健康档案列表 -->
-		<view class="records-section">
-			<view class="section-header">
-				<text class="section-title">健康档案</text>
-			</view>
-			
-			<!-- 加载状态 -->
-			<view v-if="isLoading" class="loading-state">
-				<text class="loading-text">正在加载健康档案...</text>
-			</view>
-			
-			<view v-else-if="filteredRecords.length > 0" class="records-list">
-				<view v-for="record in filteredRecords" :key="record.id" class="record-item" @click="viewRecordDetail(record.id)">
-					<view class="record-header">
-						<view class="record-info">
-							<text class="record-title">{{ record.title }}</text>
-							<text class="record-date">{{ formatDate(record.date) }}</text>
-						</view>
-					<view class="record-badges">
-						<view class="badge blockchain">
-							<component :is="renderIcon(Connection, 20, '#7b1fa2')" class="badge-icon" />
-							<text class="badge-text">区块链存储</text>
-						</view>
-						<view class="badge score">
-							<text class="badge-text">{{ record.score }}分</text>
-						</view>
-					</view>
-					</view>
-					
-					<view class="record-content">
-						<text class="content-text">{{ record.content }}</text>
-					</view>
-					
-					<view class="record-tags">
-						<text v-for="tag in record.tags" :key="tag" class="tag">{{ tag }}</text>
-					</view>
-					
-					<view class="record-actions" @click.stop>
-						<button class="action-btn secondary" @click="editRecord(record.id)">
-							<component :is="renderIcon(Edit, 20, '#3498db')" class="btn-icon" />
-							<text class="btn-text">编辑</text>
-						</button>
-						<button class="action-btn danger" @click="deleteRecord(record.id)">
-							<component :is="renderIcon(Delete, 20, '#e74c3c')" class="btn-icon" />
-							<text class="btn-text">删除</text>
-						</button>
-					</view>
-				</view>
-			</view>
-
-			<!-- 空状态 -->
-			<view v-else class="empty-state">
-				<view class="empty-icon-wrapper">
-					<component :is="renderIcon(Folder, 80, '#cccccc')" />
-				</view>
-				<text class="empty-text">暂无健康档案</text>
-				<text class="empty-desc">点击上方按钮添加您的第一条健康记录</text>
 			</view>
 		</view>
 
@@ -191,13 +108,13 @@
 								<!-- 折线 -->
 								<view class="chart-line">
 									<view class="line-connector">
-										<view 
-											v-for="(point, index) in chartPoints" 
-											:key="index"
-											v-if="index > 0"
-											class="line-segment"
-											:style="getLineSegmentStyle(index)"
-										></view>
+										<template v-for="(point, index) in chartPoints" :key="index">
+											<view 
+												v-if="index > 0"
+												class="line-segment"
+												:style="getLineSegmentStyle(index)"
+											></view>
+										</template>
 									</view>
 								</view>
 								
@@ -265,6 +182,82 @@
 					<text class="empty-text">暂无趋势数据</text>
 					<text class="empty-desc">添加健康档案后即可查看趋势</text>
 				</view>
+			</view>
+		</view>
+
+		<!-- 分类筛选 -->
+		<view class="filter-section">
+			<scroll-view class="filter-scroll" scroll-x="true" show-scrollbar="false">
+				<view class="filter-list">
+					<view 
+						v-for="category in categories" 
+						:key="category.id"
+						:class="['filter-item', { active: selectedCategory === category.id }]"
+						@click="selectCategory(category.id)"
+					>
+						<text class="filter-text">{{ category.name }}</text>
+					</view>
+				</view>
+			</scroll-view>
+		</view>
+
+		<!-- 健康档案列表 -->
+		<view class="records-section">
+			<view class="section-header">
+				<text class="section-title">健康档案</text>
+			</view>
+			
+			<!-- 加载状态 -->
+			<view v-if="isLoading" class="loading-state">
+				<text class="loading-text">正在加载健康档案...</text>
+			</view>
+			
+			<view v-else-if="filteredRecords.length > 0" class="records-list">
+				<view v-for="record in filteredRecords" :key="record.id" class="record-item" @click="viewRecordDetail(record.id)">
+					<view class="record-header">
+						<view class="record-info">
+							<text class="record-title">{{ record.title }}</text>
+							<text class="record-date">{{ formatDate(record.date) }}</text>
+						</view>
+					<view class="record-badges">
+						<view class="badge blockchain">
+							<component :is="renderIcon(Connection, 20, '#7b1fa2')" class="badge-icon" />
+							<text class="badge-text">区块链存储</text>
+						</view>
+						<view class="badge score">
+							<text class="badge-text">{{ record.score }}分</text>
+						</view>
+					</view>
+					</view>
+					
+					<view class="record-content">
+						<text class="content-text">{{ record.content }}</text>
+					</view>
+					
+					<view class="record-tags">
+						<text v-for="tag in record.tags" :key="tag" class="tag">{{ tag }}</text>
+					</view>
+					
+					<view class="record-actions" @click.stop>
+						<button class="action-btn secondary" @click="editRecord(record.id)">
+							<component :is="renderIcon(Edit, 20, '#3498db')" class="btn-icon" />
+							<text class="btn-text">编辑</text>
+						</button>
+						<button class="action-btn danger" @click="deleteRecord(record.id)">
+							<component :is="renderIcon(Delete, 20, '#e74c3c')" class="btn-icon" />
+							<text class="btn-text">删除</text>
+						</button>
+					</view>
+				</view>
+			</view>
+
+			<!-- 空状态 -->
+			<view v-else class="empty-state">
+				<view class="empty-icon-wrapper">
+					<component :is="renderIcon(Folder, 80, '#cccccc')" />
+				</view>
+				<text class="empty-text">暂无健康档案</text>
+				<text class="empty-desc">点击上方按钮添加您的第一条健康记录</text>
 			</view>
 		</view>
 
@@ -776,28 +769,6 @@ const generateTags = (record) => {
 	background-color: #f5f5f5;
 	padding-bottom: 100rpx;
 	animation: fadeIn 0.5s ease-out;
-}
-
-/* 自定义顶部栏 */
-.custom-header {
-	background-color: #ffffff;
-	padding: 40rpx 40rpx 30rpx;
-	border-bottom: 1rpx solid #f0f0f0;
-	position: sticky;
-	top: 0;
-	z-index: 100;
-}
-
-.header-content {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-}
-
-.header-title {
-	font-size: 36rpx;
-	font-weight: 600;
-	color: #333;
 }
 
 /* 统计卡片 */

@@ -18,7 +18,8 @@
 			"path": "pages/product-detail/product-detail",
 			"style": {
 				"navigationBarTitleText": "产品详情",
-				"navigationStyle": "custom"
+				"navigationBarBackgroundColor": "#ffffff",
+				"navigationBarTextStyle": "black"
 			}
 		},
 		{
@@ -39,20 +40,25 @@
 		{
 			"path": "pages/payment/payment",
 			"style": {
-				"navigationBarTitleText": "支付"
+				"navigationBarTitleText": "支付",
+				"navigationBarBackgroundColor": "#ffffff",
+				"navigationBarTextStyle": "black"
 			}
 		},
 		{
 			"path": "pages/payment-success/payment-success",
 			"style": {
-				"navigationBarTitleText": "支付成功"
+				"navigationBarTitleText": "支付成功",
+				"navigationBarBackgroundColor": "#ffffff",
+				"navigationBarTextStyle": "black"
 			}
 		},
 		{
 			"path": "pages/health-record/health-record",
 			"style": {
 				"navigationBarTitleText": "健康档案",
-				"navigationStyle": "custom"
+				"navigationBarBackgroundColor": "#ffffff",
+				"navigationBarTextStyle": "black"
 			}
 		},
 		{
@@ -68,16 +74,11 @@
 			}
 		},
 		{
-			"path": "pages/vision-test/vision-test",
-			"style": {
-				"navigationBarTitleText": "视力检测记录"
-			}
-		},
-		{
 			"path": "pages/ai-recommend/ai-recommend",
 			"style": {
 				"navigationBarTitleText": "AI智能推荐",
-				"navigationStyle": "custom"
+				"navigationBarBackgroundColor": "#ffffff",
+				"navigationBarTextStyle": "black"
 			}
 		},
 	{
@@ -105,7 +106,8 @@
 			"path": "pages/multimodal-chat/multimodal-chat",
 			"style": {
 				"navigationBarTitleText": "AI对话",
-				"navigationStyle": "custom"
+				"navigationBarBackgroundColor": "#ffffff",
+				"navigationBarTextStyle": "black"
 			}
 		},
 		{
@@ -140,42 +142,48 @@
 			"path": "pages/my-orders/my-orders",
 			"style": {
 				"navigationBarTitleText": "我的订单",
-				"navigationStyle": "custom"
+				"navigationBarBackgroundColor": "#ffffff",
+				"navigationBarTextStyle": "black"
 			}
 		},
 		{
 			"path": "pages/order-detail/order-detail",
 			"style": {
 				"navigationBarTitleText": "订单详情",
-				"navigationStyle": "custom"
+				"navigationBarBackgroundColor": "#ffffff",
+				"navigationBarTextStyle": "black"
 			}
 		},
 		{
 			"path": "pages/address-manage/address-manage",
 			"style": {
 				"navigationBarTitleText": "收货地址",
-				"navigationStyle": "custom"
+				"navigationBarBackgroundColor": "#ffffff",
+				"navigationBarTextStyle": "black"
 			}
 		},
 		{
 			"path": "pages/my-favorites/my-favorites",
 			"style": {
 				"navigationBarTitleText": "我的收藏",
-				"navigationStyle": "custom"
+				"navigationBarBackgroundColor": "#ffffff",
+				"navigationBarTextStyle": "black"
 			}
 		},
 		{
 			"path": "pages/coupons/coupons",
 			"style": {
 				"navigationBarTitleText": "优惠券",
-				"navigationStyle": "custom"
+				"navigationBarBackgroundColor": "#ffffff",
+				"navigationBarTextStyle": "black"
 			}
 		},
 		{
 			"path": "pages/customer-service/customer-service",
 			"style": {
 				"navigationBarTitleText": "客服中心",
-				"navigationStyle": "custom"
+				"navigationBarBackgroundColor": "#ffffff",
+				"navigationBarTextStyle": "black"
 			}
 		},
 		{
@@ -188,14 +196,16 @@
 			"path": "pages/edit-address/edit-address",
 			"style": {
 				"navigationBarTitleText": "编辑地址",
-				"navigationStyle": "custom"
+				"navigationBarBackgroundColor": "#ffffff",
+				"navigationBarTextStyle": "black"
 			}
 		},
 		{
 			"path": "pages/account-settings/account-settings",
 			"style": {
 				"navigationBarTitleText": "账户设置",
-				"navigationStyle": "custom"
+				"navigationBarBackgroundColor": "#ffffff",
+				"navigationBarTextStyle": "black"
 			}
 		},
 		{
@@ -214,7 +224,8 @@
 			"path": "pages/my-reviews/my-reviews",
 			"style": {
 				"navigationBarTitleText": "我的评价",
-				"navigationStyle": "custom"
+				"navigationBarBackgroundColor": "#ffffff",
+				"navigationBarTextStyle": "black"
 			}
 		},
 	{
@@ -247,7 +258,7 @@
 			},
 			{
 				"pagePath": "pages/multimodal-chat/multimodal-chat",
-				"text": "AI聊天"
+				"text": "智能助手"
 			},
 			{
 				"pagePath": "pages/health-record/health-record",
@@ -259,5 +270,15 @@
 			}
 		]
 	},
-	"uniIdRouter": {}
+	"uniIdRouter": {},
+	"condition" : { //模式配置，仅开发期间生效
+		"current": 0, //当前激活的模式(list 的索引项)
+		"list": [
+			{
+				"name": "", //模式名称
+				"path": "", //启动页面，必选
+				"query": "" //启动参数，在页面的onLoad函数里面得到
+			}
+		]
+	}
 }

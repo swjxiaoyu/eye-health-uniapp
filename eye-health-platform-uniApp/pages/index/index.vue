@@ -49,12 +49,6 @@
 		<view class="quick-functions">
 			<view class="section-title">快捷功能</view>
 			<view class="function-grid">
-				<view class="function-item" @click="navigateTo('/pages/vision-test/vision-test')">
-					<view class="function-icon vision">
-						<component :is="renderIcon(Vision)" />
-					</view>
-					<text class="function-text">视力检测</text>
-				</view>
 				<view class="function-item" @click="navigateToScanTrace">
 					<view class="function-icon scan">
 						<component :is="renderIcon(Camera)" />
@@ -66,6 +60,12 @@
 						<component :is="renderIcon(Box)" />
 					</view>
 					<text class="function-text">我的订单</text>
+				</view>
+				<view class="function-item" @click="navigateTo('/pages/my-favorites/my-favorites')">
+					<view class="function-icon favorites">
+						<component :is="renderIcon(StarFilled)" />
+					</view>
+					<text class="function-text">我的收藏</text>
 				</view>
 				<view class="function-item" @click="navigateTo('/pages/customer-service/customer-service')">
 					<view class="function-icon service">
@@ -188,10 +188,7 @@ import { ref, reactive, onMounted, onUnmounted, h } from 'vue'
 import { navigation } from '@/utils/navigation.js'
 import { api } from '@/utils/api.js'
 // ElementPlus 图标
-import { Folder, Camera, ShoppingCart, MagicStick, View, Box, ChatDotRound, User } from '@element-plus/icons-vue'
-
-// 使用View图标作为视力检测图标
-const Vision = View
+import { Folder, Camera, ShoppingCart, MagicStick, Box, ChatDotRound, User, StarFilled } from '@element-plus/icons-vue'
 
 // 图标渲染函数
 const renderIcon = (IconComponent) => {
@@ -300,11 +297,6 @@ const navigateToProductDetail = (productId) => {
 	uni.navigateTo({
 		url: `/pages/product-detail/product-detail?id=${productId}`
 	})
-}
-
-const navigateToVisionTest = () => {
-	console.log('点击健康档案')
-	navigation.navigate('/pages/health-record/health-record')
 }
 
 // 加载轮播图
@@ -888,14 +880,6 @@ const loadHealthStats = async () => {
 	color: #333;
 }
 
-.function-icon.vision {
-	background-color: #EBF5FB;
-}
-
-.function-icon.vision .icon-svg {
-	color: #3498db;
-}
-
 .function-icon.scan {
 	background-color: #EBF5FB;
 }
@@ -910,6 +894,14 @@ const loadHealthStats = async () => {
 
 .function-icon.orders .icon-svg {
 	color: #3498db;
+}
+
+.function-icon.favorites {
+	background-color: #EBF5FB;
+}
+
+.function-icon.favorites .icon-svg {
+	color: #f39c12;
 }
 
 .function-icon.service {

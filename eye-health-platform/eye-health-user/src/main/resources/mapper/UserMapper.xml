@@ -99,7 +99,7 @@
     <!-- 获取用户收藏商品数量 -->
     <select id="getFavoriteCount" resultType="int">
         SELECT COUNT(*) FROM user_favorites 
-        WHERE user_id = #{userId} AND deleted = 0
+        WHERE user_id = #{userId}
     </select>
 
     <!-- 获取用户优惠券数量 -->

@@ -1,14 +1,5 @@
 <template>
 	<view class="container">
-		<!-- 头部 -->
-		<view class="header">
-			<view class="header-left" @click="goBack">
-				<component :is="renderIcon(ArrowLeft, 32, '#333')" />
-			</view>
-			<text class="title">我的收藏</text>
-			<view class="header-right"></view>
-		</view>
-		
 		<!-- 分类标签 -->
 		<view class="category-tabs">
 			<scroll-view class="tabs-scroll" scroll-x="true" show-scrollbar="false">
@@ -195,7 +186,7 @@ import { navigation } from '@/utils/navigation.js'
 import api from '@/utils/api.js'
 import { checkLoginAndRedirect } from '@/utils/auth.js'
 // ElementPlus 图标
-import { ArrowLeft, StarFilled, ShoppingBag, Plus, Reading, Calendar, Document, Service } from '@element-plus/icons-vue'
+import { StarFilled, ShoppingBag, Plus, Reading, Calendar, Document, Service } from '@element-plus/icons-vue'
 
 // 图标渲染函数
 const renderIcon = (IconComponent, size = 28, color = '#333') => {
@@ -207,11 +198,6 @@ const renderIcon = (IconComponent, size = 28, color = '#333') => {
 			color: color
 		} 
 	})
-}
-
-// 返回上一页
-const goBack = () => {
-	navigation.goBack()
 }
 
 // 响应式数据
@@ -449,46 +435,6 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.header {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	padding: 50rpx 30rpx 30rpx;
-	background-color: white;
-	color: #333;
-	box-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.05);
-	position: relative;
-}
-
-.header-left {
-	width: 60rpx;
-	height: 60rpx;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	border-radius: 50%;
-	background: rgba(0, 0, 0, 0.05);
-	transition: all 0.3s ease;
-}
-
-.header-left:active {
-	background: rgba(0, 0, 0, 0.1);
-	transform: scale(0.95);
-}
-
-.title {
-	font-size: 36rpx;
-	font-weight: 600;
-	color: #333;
-	flex: 1;
-	text-align: center;
-	letter-spacing: 2rpx;
-}
-
-.header-right {
-	width: 60rpx;
-}
-
 .container {
 	min-height: 100vh;
 	background-color: #f5f5f5;
@@ -509,22 +455,26 @@ onMounted(() => {
 }
 
 .tab-item {
-	padding: 24rpx 32rpx;
-	margin-right: 20rpx;
+	padding: 20rpx 24rpx;
+	margin-right: 10rpx;
 	position: relative;
+	white-space: nowrap;
+	display: flex;
+	align-items: center;
+	justify-content: center;
 }
 
 .tab-item.active {
-	background-color: #f8f8f8;
+	background-color: transparent;
 }
 
 .tab-item.active::after {
 	content: '';
 	position: absolute;
 	bottom: 0;
-	left: 50%;
-	transform: translateX(-50%);
-	width: 60rpx;
+	left: 0;
+	right: 0;
+	width: 100%;
 	height: 4rpx;
 	background: linear-gradient(135deg, #3498db 0%, #5dade2 100%);
 	border-radius: 2rpx;
@@ -533,6 +483,8 @@ onMounted(() => {
 .tab-text {
 	font-size: 28rpx;
 	color: #666;
+	line-height: 1.2;
+	white-space: nowrap;
 }
 
 .tab-item.active .tab-text {

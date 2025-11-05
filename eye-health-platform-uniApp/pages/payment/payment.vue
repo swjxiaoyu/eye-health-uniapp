@@ -2,13 +2,13 @@
 	<view class="container">
 		<!-- 支付倒计时提示 -->
 		<view class="countdown-section" v-if="countdown > 0">
-			<view class="countdown-icon">⏰</view>
+			<component :is="renderIcon(Clock, 32, '#ffffff')" class="countdown-icon" />
 			<text class="countdown-text">请在 {{ formatTime(countdown) }} 内完成支付</text>
 		</view>
 		
 		<!-- 超时提示 -->
 		<view class="timeout-section" v-if="countdown <= 0 && !orderCancelled">
-			<view class="timeout-icon">⚠️</view>
+			<component :is="renderIcon(Warning, 40, '#ffffff')" class="timeout-icon" />
 			<text class="timeout-text">订单已超时，正在自动取消...</text>
 		</view>
 		
@@ -35,16 +35,19 @@
 					@click="selectMethod(method.id)"
 				>
 					<view class="method-info">
-						<text class="method-icon">{{ method.icon }}</text>
+						<view class="method-icon-wrapper" :class="method.id">
+							<component :is="renderIcon(method.iconComponent, 32, '#ffffff')" />
+						</view>
 						<view class="method-details">
 							<text class="method-name">{{ method.name }}</text>
 							<text class="method-desc">{{ method.description }}</text>
 						</view>
 					</view>
 					<view class="method-radio">
-						<text :class="['radio-icon', { checked: selectedMethod === method.id }]">
-							{{ selectedMethod === method.id ? '●' : '○' }}
-						</text>
+						<view v-if="selectedMethod === method.id" class="radio-checked">
+							<component :is="renderIcon(CircleCheck, 32, '#3498db')" class="radio-icon" />
+						</view>
+						<view v-else class="radio-unchecked"></view>
 					</view>
 				</view>
 			</view>
@@ -76,11 +79,26 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, onUnmounted } from 'vue'
+import { ref, reactive, onMounted, onUnmounted, h } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { navigation } from '@/utils/navigation.js'
 import { api } from '@/utils/api.js'
 import { connectWallet, isWeb3Supported, formatAddress } from '@/utils/blockchain.js'
+// ElementPlus 图标
+import { Clock, Warning, CircleCheck, Money, Wallet, CreditCard } from '@element-plus/icons-vue'
+
+// 图标渲染函数
+const renderIcon = (IconComponent, size = 28, color = '#333') => {
+	return h(IconComponent, { 
+		class: 'icon-svg', 
+		style: { 
+			width: size + 'rpx', 
+			height: size + 'rpx',
+			color: color,
+			fill: 'currentColor'
+		} 
+	})
+}
 
 // 响应式数据
 const orderInfo = ref({
@@ -102,35 +120,35 @@ const paymentMethods = ref([
 		id: 'wechat',
 		name: '微信支付',
 		description: '推荐使用，安全便捷',
-		icon: '💚',
+		iconComponent: CircleCheck,
 		available: true
 	},
 	{
 		id: 'alipay',
 		name: '支付宝',
 		description: '支持花呗分期',
-		icon: '🔵',
+		iconComponent: CircleCheck,
 		available: true
 	},
 	{
 		id: 'wallet',
 		name: '钱包余额',
 		description: '余额：¥128.50',
-		icon: '💰',
+		iconComponent: Money,
 		available: true
 	},
 	{
 		id: 'web3',
 		name: 'Web3钱包',
 		description: 'MetaMask等区块链钱包支付',
-		icon: '🦊',
+		iconComponent: Wallet,
 		available: false
 	},
 	{
 		id: 'card',
 		name: '银行卡',
 		description: '支持储蓄卡和信用卡',
-		icon: '💳',
+		iconComponent: CreditCard,
 		available: false
 	}
 ])
@@ -502,6 +520,12 @@ const loadOrderInfo = async (orderId) => {
 </script>
 
 <style scoped>
+.icon-svg {
+	display: inline-block;
+	vertical-align: middle;
+	fill: currentColor;
+}
+
 .container {
 	min-height: 100vh;
 	background-color: #f5f5f5;
@@ -517,11 +541,11 @@ const loadOrderInfo = async (orderId) => {
 	padding: 20rpx 30rpx;
 	color: white;
 	margin-bottom: 20rpx;
+	gap: 12rpx;
 }
 
 .countdown-icon {
-	font-size: 32rpx;
-	margin-right: 15rpx;
+	flex-shrink: 0;
 }
 
 .countdown-text {
@@ -538,11 +562,11 @@ const loadOrderInfo = async (orderId) => {
 	padding: 30rpx;
 	color: white;
 	margin-bottom: 20rpx;
+	gap: 12rpx;
 }
 
 .timeout-icon {
-	font-size: 40rpx;
-	margin-right: 20rpx;
+	flex-shrink: 0;
 }
 
 .timeout-text {
@@ -555,6 +579,8 @@ const loadOrderInfo = async (orderId) => {
 	background-color: white;
 	margin-bottom: 20rpx;
 	padding: 30rpx;
+	border-radius: 24rpx;
+	box-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.05);
 }
 
 .order-header {
@@ -591,13 +617,16 @@ const loadOrderInfo = async (orderId) => {
 .amount-value {
 	font-size: 36rpx;
 	font-weight: bold;
-	color: #27ae60;
+	color: #3498db;
 }
 
 /* 支付方式 */
 .payment-methods {
 	background-color: white;
 	margin-bottom: 20rpx;
+	border-radius: 24rpx;
+	overflow: hidden;
+	box-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.05);
 }
 
 .section-title {
@@ -625,21 +654,52 @@ const loadOrderInfo = async (orderId) => {
 }
 
 .method-item.active {
-	background-color: #f8f9fa;
+	background-color: #EBF5FB;
 	margin: 0 -30rpx;
 	padding-left: 30rpx;
 	padding-right: 30rpx;
+}
+
+.method-item.active .method-icon-wrapper {
+	transform: scale(1.05);
 }
 
 .method-info {
 	display: flex;
 	align-items: center;
 	flex: 1;
+	gap: 20rpx;
 }
 
-.method-icon {
-	font-size: 40rpx;
-	margin-right: 20rpx;
+.method-icon-wrapper {
+	width: 80rpx;
+	height: 80rpx;
+	border-radius: 16rpx;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	background-color: #f0f0f0;
+}
+
+.method-icon-wrapper.wechat {
+	background-color: #07c160;
+}
+
+.method-icon-wrapper.alipay {
+	background-color: #1677ff;
+}
+
+.method-icon-wrapper.wallet {
+	background-color: #ffd700;
+}
+
+.method-icon-wrapper.web3 {
+	background-color: #f6851b;
+}
+
+.method-icon-wrapper.card {
+	background-color: #e9ecef;
 }
 
 .method-details {
@@ -662,13 +722,22 @@ const loadOrderInfo = async (orderId) => {
 	margin-left: 20rpx;
 }
 
-.radio-icon {
-	font-size: 32rpx;
-	color: #ccc;
+.radio-checked {
+	display: flex;
+	align-items: center;
+	justify-content: center;
 }
 
-.radio-icon.checked {
-	color: #27ae60;
+.radio-icon {
+	flex-shrink: 0;
+}
+
+.radio-unchecked {
+	width: 32rpx;
+	height: 32rpx;
+	border-radius: 50%;
+	border: 2rpx solid #ccc;
+	flex-shrink: 0;
 }
 
 /* 支付说明 */
@@ -676,6 +745,8 @@ const loadOrderInfo = async (orderId) => {
 	background-color: white;
 	padding: 30rpx;
 	margin-bottom: 20rpx;
+	border-radius: 24rpx;
+	box-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.05);
 }
 
 .tips-title {
@@ -722,18 +793,25 @@ const loadOrderInfo = async (orderId) => {
 .payment-amount {
 	font-size: 36rpx;
 	font-weight: bold;
-	color: #27ae60;
+	color: #3498db;
 	margin-left: 10rpx;
 }
 
 .pay-btn {
-	background-color: #27ae60;
+	background: linear-gradient(135deg, #3498db 0%, #5dade2 100%);
 	color: white;
 	padding: 24rpx 40rpx;
 	border-radius: 50rpx;
 	font-size: 28rpx;
 	border: none;
 	margin-left: 20rpx;
+	box-shadow: 0 4rpx 16rpx rgba(52, 152, 219, 0.3);
+	transition: all 0.3s ease;
+}
+
+.pay-btn:active {
+	transform: translateY(1rpx);
+	box-shadow: 0 2rpx 8rpx rgba(52, 152, 219, 0.2);
 }
 
 .pay-btn:disabled {
