@@ -759,6 +759,7 @@ const loadHealthStats = async () => {
 /* 轮播图 */
 .banner-wrapper {
 	width: 100%;
+	margin-top: 20rpx;
 	margin-bottom: 20rpx;
 	padding: 0 30rpx;
 	box-sizing: border-box;
