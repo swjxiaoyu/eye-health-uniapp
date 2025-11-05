@@ -1,6 +1,13 @@
 <template>
 	<view class="container">
-	
+		<!-- 头部 -->
+		<view class="header">
+			<view class="header-left" @click="goBack">
+				<component :is="renderIcon(ArrowLeft, 32, '#333')" />
+			</view>
+			<text class="title">我的订单</text>
+			<view class="header-right"></view>
+		</view>
 		
 		<!-- 订单状态筛选 -->
 		<view class="filter-tabs">
@@ -11,7 +18,10 @@
 				:key="item.value"
 				@click="switchTab(item.value)"
 			>
-				<text class="tab-text">{{ item.label }}</text>
+				<view class="tab-icon-wrapper" :class="{ active: currentTab === item.value }">
+					<component :is="renderIcon(item.icon, 24, currentTab === item.value ? '#3498db' : '#999')" class="tab-icon" />
+				</view>
+				<text class="tab-text" :class="{ active: currentTab === item.value }">{{ item.label }}</text>
 			</view>
 		</view>
 		
@@ -96,9 +106,14 @@
 		
 		<!-- 空状态 -->
 		<view class="empty-state" v-else-if="!loading">
-			<image class="empty-icon" src="/static/images/empty-order.png" mode="aspectFit"></image>
+			<view class="empty-icon-wrapper">
+				<component :is="renderIcon(Document, 120, '#ccc')" />
+			</view>
 			<text class="empty-text">暂无订单</text>
-			<button class="go-shopping-btn" @click="goShopping">去购物</button>
+			<button class="go-shopping-btn" @click="goShopping">
+				<component :is="renderIcon(ShoppingBag, 28, '#ffffff')" class="btn-icon" />
+				<text class="btn-text">去购物</text>
+			</button>
 		</view>
 		
 		<!-- 加载状态 -->
@@ -109,26 +124,45 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, h } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import api from '@/utils/api.js'
 import { navigation } from '@/utils/navigation.js'
 import { checkLoginAndRedirect } from '@/utils/auth.js'
 import OrderCountdown from '@/components/order-countdown/order-countdown.vue'
+// ElementPlus 图标
+import { ArrowLeft, ShoppingBag, Wallet, Van, CircleCheck, CircleClose, Document } from '@element-plus/icons-vue'
+
+// 图标渲染函数
+const renderIcon = (IconComponent, size = 28, color = '#333') => {
+	return h(IconComponent, { 
+		class: 'icon-svg', 
+		style: { 
+			width: size + 'rpx', 
+			height: size + 'rpx',
+			color: color
+		} 
+	})
+}
+
+// 返回上一页
+const goBack = () => {
+	navigation.goBack()
+}
 
 // 响应式数据
 const orders = ref([])
 const loading = ref(false)
 const currentTab = ref(0) // 0-全部，1-待支付，2-已支付，3-已发货，4-已完成，5-已取消
 
-// 订单状态筛选标签
+// 订单状态筛选标签（带图标）
 const tabList = ref([
-	{ label: '全部', value: 0 },
-	{ label: '待支付', value: 1 },
-	{ label: '已支付', value: 2 },
-	{ label: '已发货', value: 3 },
-	{ label: '已完成', value: 4 },
-	{ label: '已取消', value: 5 }
+	{ label: '全部', value: 0, icon: Document },
+	{ label: '待支付', value: 1, icon: Wallet },
+	{ label: '已支付', value: 2, icon: CircleCheck },
+	{ label: '已发货', value: 3, icon: Van },
+	{ label: '已完成', value: 4, icon: ShoppingBag },
+	{ label: '已取消', value: 5, icon: CircleClose }
 ])
 
 // 方法
@@ -303,34 +337,69 @@ onMounted(() => {
 	background-color: #f5f5f5;
 }
 
+/* 头部样式 */
 .header {
-	padding: 30rpx;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 50rpx 30rpx 30rpx;
 	background-color: white;
-	text-align: center;
-	border-bottom: 1rpx solid #eee;
+	color: #333;
+	box-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.05);
+	position: relative;
+}
+
+.header-left {
+	width: 60rpx;
+	height: 60rpx;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 50%;
+	background: rgba(0, 0, 0, 0.05);
+	transition: all 0.3s ease;
+}
+
+.header-left:active {
+	background: rgba(0, 0, 0, 0.1);
+	transform: scale(0.95);
 }
 
 .title {
-	font-size: 32rpx;
-	font-weight: bold;
+	font-size: 36rpx;
+	font-weight: 600;
 	color: #333;
+	flex: 1;
+	text-align: center;
+	letter-spacing: 2rpx;
+}
+
+.header-right {
+	width: 60rpx;
 }
 
 .filter-tabs {
 	display: flex;
 	background-color: white;
 	border-bottom: 1rpx solid #eee;
+	padding: 0 20rpx;
+	box-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.03);
 }
 
 .tab-item {
 	flex: 1;
 	padding: 24rpx 0;
-	text-align: center;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 8rpx;
 	position: relative;
+	transition: all 0.3s ease;
 }
 
 .tab-item.active {
-	background-color: #f8f8f8;
+	background-color: transparent;
 }
 
 .tab-item.active::after {
@@ -341,18 +410,39 @@ onMounted(() => {
 	transform: translateX(-50%);
 	width: 60rpx;
 	height: 4rpx;
-	background-color: #4CAF50;
+	background: linear-gradient(135deg, #3498db 0%, #5dade2 100%);
 	border-radius: 2rpx;
 }
 
-.tab-text {
-	font-size: 28rpx;
-	color: #666;
+.tab-icon-wrapper {
+	flex-shrink: 0;
+	transition: all 0.3s ease;
+	display: flex;
+	align-items: center;
+	justify-content: center;
 }
 
-.tab-item.active .tab-text {
-	color: #4CAF50;
-	font-weight: bold;
+.tab-icon-wrapper.active {
+	background: rgba(52, 152, 219, 0.1);
+	border-radius: 12rpx;
+	padding: 8rpx;
+}
+
+.tab-icon {
+	flex-shrink: 0;
+	transition: all 0.3s ease;
+}
+
+.tab-text {
+	font-size: 24rpx;
+	color: #999;
+	transition: all 0.3s ease;
+	font-weight: 400;
+}
+
+.tab-text.active {
+	color: #3498db;
+	font-weight: 600;
 }
 
 .order-list {
@@ -423,8 +513,8 @@ onMounted(() => {
 }
 
 .status-completed {
-	color: #4CAF50;
-	background-color: #E8F5E8;
+	color: #3498db;
+	background-color: #EBF5FB;
 }
 
 .status-cancelled {
@@ -531,8 +621,9 @@ onMounted(() => {
 }
 
 .action-btn.primary {
-	background-color: #4CAF50;
+	background: linear-gradient(135deg, #3498db 0%, #5dade2 100%);
 	color: white;
+	box-shadow: 0 4rpx 12rpx rgba(52, 152, 219, 0.3);
 }
 
 .action-btn.secondary {
@@ -549,11 +640,14 @@ onMounted(() => {
 	padding: 100rpx 40rpx;
 }
 
-.empty-icon {
+.empty-icon-wrapper {
 	width: 200rpx;
 	height: 200rpx;
 	margin-bottom: 40rpx;
-	opacity: 0.6;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	opacity: 0.4;
 }
 
 .empty-text {
@@ -564,11 +658,29 @@ onMounted(() => {
 
 .go-shopping-btn {
 	padding: 20rpx 40rpx;
-	background-color: #4CAF50;
+	background: linear-gradient(135deg, #3498db 0%, #5dade2 100%);
 	color: white;
 	border-radius: 30rpx;
 	font-size: 28rpx;
 	border: none;
+	display: flex;
+	align-items: center;
+	gap: 12rpx;
+	box-shadow: 0 4rpx 16rpx rgba(52, 152, 219, 0.3);
+	transition: all 0.3s ease;
+}
+
+.go-shopping-btn:active {
+	transform: translateY(-2rpx);
+	box-shadow: 0 6rpx 20rpx rgba(52, 152, 219, 0.4);
+}
+
+.btn-icon {
+	flex-shrink: 0;
+}
+
+.btn-text {
+	font-weight: 600;
 }
 
 .loading-state {

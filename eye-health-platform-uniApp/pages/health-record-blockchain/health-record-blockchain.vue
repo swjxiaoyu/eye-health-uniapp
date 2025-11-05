@@ -2,38 +2,56 @@
   <view class="container">
     <!-- 头部 -->
     <view class="header">
-      <view class="back-btn" @tap="goBack">
-        <text class="back-icon">‹</text>
+      <view class="header-left" @click="goBack">
+        <component :is="renderIcon(ArrowLeft, 32, '#ffffff')" />
       </view>
       <view class="header-content">
         <text class="header-title">眼健康数据管理</text>
         <text class="header-subtitle">区块链加密存储，完全由您掌控</text>
       </view>
-      <text v-if="isConnected" class="wallet-status" @tap="handleDisconnect">
-        {{ shortAddress }}
-      </text>
-      <text v-else class="connect-btn" @tap="connectMetaMask">连接钱包</text>
+      <view class="header-right">
+        <view v-if="isConnected" class="wallet-status" @tap="handleDisconnect">
+          <component :is="renderIcon(Connection, 20, '#ffffff')" class="wallet-icon" />
+          <text class="wallet-text">{{ shortAddress }}</text>
+        </view>
+        <view v-else class="connect-btn" @tap="connectMetaMask">
+          <component :is="renderIcon(Connection, 20, '#ffffff')" class="connect-icon" />
+          <text class="connect-text">连接钱包</text>
+        </view>
+      </view>
     </view>
 
     <!-- 未连接提示 -->
     <view v-if="!isConnected" class="connect-prompt">
-      <view class="prompt-icon">🔗</view>
+      <view class="prompt-icon-wrapper">
+        <component :is="renderIcon(Connection, 120, '#3498db')" />
+      </view>
       <text class="prompt-text">请先连接钱包</text>
       <text class="prompt-desc">使用区块链功能需要连接钱包</text>
-      <button class="connect-wallet-btn" @click="connectMetaMask">连接钱包</button>
+      <button class="connect-wallet-btn" @click="connectMetaMask">
+        <component :is="renderIcon(Connection, 28, '#ffffff')" class="btn-icon" />
+        <text class="btn-text">连接钱包</text>
+      </button>
     </view>
 
     <!-- 主要内容 -->
     <view v-else class="main-content">
       <!-- 添加新记录 -->
       <view class="add-record-section">
-        <text class="section-title">➕ 添加新记录</text>
+        <view class="section-header-wrapper">
+          <component :is="renderIcon(Plus, 28, '#3498db')" class="section-icon" />
+          <text class="section-title">添加新记录</text>
+        </view>
         <view class="form-container">
           <view class="form-group">
-            <text class="form-label">👁️ 验光单数据</text>
+            <view class="form-label-wrapper">
+              <component :is="renderIcon(InfoFilled, 24, '#3498db')" class="label-icon" />
+              <text class="form-label">验光单数据</text>
+            </view>
+            <text class="form-example">例如：左眼-500度，右眼-450度，散光-100度</text>
             <textarea 
               v-model="newRecord.eyeExamData" 
-              placeholder="例如：左眼-500度，右眼-450度，散光-100度"
+              placeholder="请输入验光单数据"
               class="form-textarea"
               :class="{ error: errors.eyeExamData }"
             />
@@ -41,10 +59,14 @@
           </view>
 
           <view class="form-group">
-            <text class="form-label">⏰ 日常用眼习惯</text>
+            <view class="form-label-wrapper">
+              <component :is="renderIcon(Clock, 24, '#3498db')" class="label-icon" />
+              <text class="form-label">日常用眼习惯</text>
+            </view>
+            <text class="form-example">例如：每天用眼8小时，经常熬夜，长时间看电脑</text>
             <textarea 
               v-model="newRecord.dailyHabits" 
-              placeholder="例如：每天用眼8小时，经常熬夜，长时间看电脑"
+              placeholder="请输入日常用眼习惯"
               class="form-textarea"
               :class="{ error: errors.dailyHabits }"
             />
@@ -52,10 +74,14 @@
           </view>
 
           <view class="form-group">
-            <text class="form-label">💊 用药记录</text>
+            <view class="form-label-wrapper">
+              <component :is="renderIcon(Box, 24, '#3498db')" class="label-icon" />
+              <text class="form-label">用药记录</text>
+            </view>
+            <text class="form-example">例如：叶黄素每日一粒，护眼贴每周使用3次</text>
             <textarea 
               v-model="newRecord.medicationRecord" 
-              placeholder="例如：叶黄素每日一粒，护眼贴每周使用3次"
+              placeholder="请输入用药记录"
               class="form-textarea"
               :class="{ error: errors.medicationRecord }"
             />
@@ -63,7 +89,8 @@
           </view>
 
           <button class="btn-submit" @click="submitRecord" :disabled="isLoading">
-            {{ isLoading ? '提交中...' : '📤 提交到区块链' }}
+            <component :is="renderIcon(Connection, 28, '#ffffff')" class="submit-icon" />
+            <text class="submit-text">{{ isLoading ? '提交中...' : '提交到区块链' }}</text>
           </button>
         </view>
       </view>
@@ -71,14 +98,19 @@
       <!-- 历史记录 -->
       <view class="records-section">
         <view class="section-header">
-          <text class="section-title">📋 历史记录 ({{ records.length }})</text>
+          <view class="section-header-wrapper">
+            <component :is="renderIcon(Document, 28, '#3498db')" class="section-icon" />
+            <text class="section-title">历史记录 ({{ records.length }})</text>
+          </view>
           <button class="btn-refresh" @click="loadRecords" :disabled="isLoading">
-            {{ isLoading ? '刷新中...' : '🔄 刷新' }}
+            <component :is="renderIcon(Refresh, 24, '#3498db')" />
           </button>
         </view>
         
         <view v-if="records.length === 0" class="empty-state">
-          <text class="empty-icon">📝</text>
+          <view class="empty-icon-wrapper">
+            <component :is="renderIcon(Document, 120, '#ccc')" />
+          </view>
           <text class="empty-text">暂无记录，请添加您的第一条眼健康数据</text>
         </view>
 
@@ -91,24 +123,39 @@
 
             <view class="record-content">
               <view class="record-item">
-                <text class="item-label">👁️ 验光单：</text>
+                <view class="item-label-wrapper">
+                  <component :is="renderIcon(InfoFilled, 20, '#3498db')" class="item-icon" />
+                  <text class="item-label">验光单：</text>
+                </view>
                 <text class="item-value">{{ record.eyeExamData }}</text>
               </view>
 
               <view class="record-item">
-                <text class="item-label">⏰ 用眼习惯：</text>
+                <view class="item-label-wrapper">
+                  <component :is="renderIcon(Clock, 20, '#3498db')" class="item-icon" />
+                  <text class="item-label">用眼习惯：</text>
+                </view>
                 <text class="item-value">{{ record.dailyHabits }}</text>
               </view>
 
               <view class="record-item">
-                <text class="item-label">💊 用药记录：</text>
+                <view class="item-label-wrapper">
+                  <component :is="renderIcon(Box, 20, '#3498db')" class="item-icon" />
+                  <text class="item-label">用药记录：</text>
+                </view>
                 <text class="item-value">{{ record.medicationRecord }}</text>
               </view>
             </view>
 
             <view class="record-footer">
-              <view class="badge">🔒 已加密</view>
-              <view class="badge">⛓️ 区块链存储</view>
+              <view class="badge">
+                <component :is="renderIcon(Lock, 16, '#3498db')" class="badge-icon" />
+                <text class="badge-text">已加密</text>
+              </view>
+              <view class="badge">
+                <component :is="renderIcon(Connection, 16, '#3498db')" class="badge-icon" />
+                <text class="badge-text">区块链存储</text>
+              </view>
             </view>
           </view>
         </view>
@@ -116,7 +163,10 @@
 
       <!-- 数据授权管理 -->
       <view class="authorization-section">
-        <text class="section-title">🔐 数据授权管理</text>
+        <view class="section-header-wrapper">
+          <component :is="renderIcon(Lock, 28, '#3498db')" class="section-icon" />
+          <text class="section-title">数据授权管理</text>
+        </view>
         <text class="section-desc">授权医生或平台访问您的眼健康数据</text>
 
         <view class="auth-form">
@@ -127,10 +177,12 @@
           />
           <view class="auth-buttons">
             <button class="btn-grant" @click="grantAccess" :disabled="!authAddress.trim() || isLoading">
-              ✅ 授权访问
+              <component :is="renderIcon(Check, 24, '#ffffff')" class="btn-icon" />
+              <text class="btn-text">授权访问</text>
             </button>
             <button class="btn-revoke" @click="revokeAccess" :disabled="!authAddress.trim() || isLoading">
-              ❌ 撤销授权
+              <component :is="renderIcon(Close, 24, '#ffffff')" class="btn-icon" />
+              <text class="btn-text">撤销授权</text>
             </button>
           </view>
         </view>
@@ -140,9 +192,23 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted, h } from 'vue'
 import { connectWallet, formatAddress, formatTimestamp, disconnectWallet, getContract, getSigner, sendTransaction, waitForTransaction } from '@/utils/blockchain'
 import { api } from '@/utils/api'
+// ElementPlus 图标
+import { ArrowLeft, Connection, Plus, InfoFilled, Clock, Box, Document, Refresh, Lock, Check, Close } from '@element-plus/icons-vue'
+
+// 图标渲染函数
+const renderIcon = (IconComponent, size = 28, color = '#333') => {
+	return h(IconComponent, { 
+		class: 'icon-svg', 
+		style: { 
+			width: size + 'rpx', 
+			height: size + 'rpx',
+			color: color
+		} 
+	})
+}
 
 // 响应式数据
 const isConnected = ref(false)
@@ -693,78 +759,102 @@ onMounted(async () => {
 <style scoped>
 .container {
   min-height: 100vh;
-  background: linear-gradient(180deg, #f8fffe 0%, #e8f5e9 100%);
+  background-color: #f5f5f5;
 }
 
 /* 头部 */
 .header {
-  background: linear-gradient(135deg, #27ae60 0%, #1e8449 100%);
+  background: linear-gradient(135deg, #3498db 0%, #5dade2 100%);
   color: white;
-  padding: 80rpx 30rpx 40rpx;
+  padding: 50rpx 30rpx 40rpx;
   position: relative;
-  overflow: hidden;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  box-shadow: 0 4rpx 20rpx rgba(52, 152, 219, 0.2);
 }
 
-.back-btn {
-  position: absolute;
-  left: 30rpx;
-  top: 80rpx;
-  padding: 10rpx 20rpx;
-  z-index: 10;
+.header-left {
+  width: 60rpx;
+  height: 60rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(10rpx);
+  transition: all 0.3s ease;
 }
 
-.back-icon {
-  font-size: 50rpx;
-  color: white;
-  font-weight: 300;
-  display: block;
-  line-height: 1;
+.header-left:active {
+  background: rgba(255, 255, 255, 0.3);
+  transform: scale(0.95);
 }
 
 .header-content {
+  flex: 1;
   text-align: center;
-  z-index: 1;
-  position: relative;
+  padding: 0 20rpx;
 }
 
 .header-title {
   font-size: 36rpx;
-  font-weight: bold;
-  margin-bottom: 10rpx;
+  font-weight: 600;
+  margin-bottom: 8rpx;
   display: block;
 }
 
 .header-subtitle {
   font-size: 24rpx;
   opacity: 0.9;
-}
-
-.connect-btn {
-  position: absolute;
-  right: 30rpx;
-  top: 80rpx;
-  font-size: 24rpx;
-  color: white;
-  padding: 10rpx 24rpx;
-  background-color: rgba(255, 255, 255, 0.25);
-  border-radius: 40rpx;
-  border: 1rpx solid rgba(255, 255, 255, 0.3);
-  z-index: 10;
   display: block;
 }
 
+.header-right {
+  display: flex;
+  align-items: center;
+}
+
+.connect-btn {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  font-size: 22rpx;
+  color: white;
+  padding: 12rpx 24rpx;
+  background-color: rgba(255, 255, 255, 0.2);
+  border-radius: 40rpx;
+  border: 1rpx solid rgba(255, 255, 255, 0.3);
+  backdrop-filter: blur(10rpx);
+}
+
+.connect-icon {
+  flex-shrink: 0;
+}
+
+.connect-text {
+  font-weight: 500;
+}
+
 .wallet-status {
-  position: absolute;
-  right: 30rpx;
-  top: 80rpx;
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
   font-size: 22rpx;
   color: white;
   padding: 12rpx 24rpx;
   background-color: rgba(255, 255, 255, 0.2);
   border-radius: 40rpx;
   font-family: monospace;
-  z-index: 10;
-  display: block;
+  backdrop-filter: blur(10rpx);
+}
+
+.wallet-icon {
+  flex-shrink: 0;
+}
+
+.wallet-text {
+  font-weight: 500;
 }
 
 /* 连接提示 */
@@ -773,28 +863,27 @@ onMounted(async () => {
   text-align: center;
 }
 
-.prompt-icon {
-  font-size: 160rpx;
-  margin-bottom: 40rpx;
-  animation: pulse 2s infinite;
-}
-
-@keyframes pulse {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.05); }
+.prompt-icon-wrapper {
+  width: 200rpx;
+  height: 200rpx;
+  margin: 0 auto 40rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.6;
 }
 
 .prompt-text {
   font-size: 36rpx;
-  font-weight: bold;
-  color: #2c3e50;
+  font-weight: 600;
+  color: #333;
   margin-bottom: 24rpx;
   display: block;
 }
 
 .prompt-desc {
   font-size: 26rpx;
-  color: #7f8c8d;
+  color: #666;
   margin-bottom: 60rpx;
   display: block;
 }
@@ -803,13 +892,26 @@ onMounted(async () => {
   width: 70%;
   max-width: 500rpx;
   padding: 28rpx;
-  background: linear-gradient(135deg, #27ae60 0%, #1e8449 100%);
+  background: linear-gradient(135deg, #3498db 0%, #5dade2 100%);
   color: white;
   border: none;
   border-radius: 50rpx;
   font-size: 30rpx;
-  font-weight: bold;
-  box-shadow: 0 8rpx 24rpx rgba(39, 174, 96, 0.4);
+  font-weight: 600;
+  box-shadow: 0 8rpx 24rpx rgba(52, 152, 219, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12rpx;
+  margin: 0 auto;
+}
+
+.btn-icon {
+  flex-shrink: 0;
+}
+
+.btn-text {
+  font-weight: 600;
 }
 
 /* 主要内容 */
@@ -829,19 +931,29 @@ onMounted(async () => {
   box-shadow: 0 4rpx 20rpx rgba(0, 0, 0, 0.06);
 }
 
+.section-header-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  margin-bottom: 30rpx;
+}
+
+.section-icon {
+  flex-shrink: 0;
+}
+
 .section-title {
   font-size: 32rpx;
-  font-weight: bold;
-  color: #2c3e50;
-  margin-bottom: 30rpx;
-  display: block;
+  font-weight: 600;
+  color: #333;
 }
 
 .section-desc {
   font-size: 24rpx;
-  color: #7f8c8d;
+  color: #666;
   margin-bottom: 30rpx;
   display: block;
+  line-height: 1.6;
 }
 
 .section-header {
@@ -852,12 +964,19 @@ onMounted(async () => {
 }
 
 .btn-refresh {
-  padding: 12rpx 24rpx;
-  background: #ecf0f1;
+  padding: 12rpx 20rpx;
+  background: rgba(52, 152, 219, 0.1);
   border: none;
   border-radius: 20rpx;
-  font-size: 24rpx;
-  color: #34495e;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s ease;
+}
+
+.btn-refresh:active {
+  background: rgba(52, 152, 219, 0.2);
+  transform: scale(0.95);
 }
 
 .form-container {
@@ -871,27 +990,47 @@ onMounted(async () => {
   flex-direction: column;
 }
 
+.form-label-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  margin-bottom: 12rpx;
+}
+
+.label-icon {
+  flex-shrink: 0;
+}
+
 .form-label {
-  font-weight: bold;
-  color: #34495e;
+  font-weight: 600;
+  color: #333;
+  font-size: 28rpx;
+}
+
+.form-example {
+  font-size: 24rpx;
+  color: #999;
   margin-bottom: 16rpx;
-  font-size: 26rpx;
+  display: block;
+  line-height: 1.5;
 }
 
 .form-textarea {
   width: 100%;
-  min-height: 150rpx;
-  padding: 20rpx;
-  border: 2rpx solid #ecf0f1;
-  border-radius: 12rpx;
+  min-height: 180rpx;
+  padding: 24rpx;
+  border: 2rpx solid #e0e0e0;
+  border-radius: 16rpx;
   font-size: 28rpx;
-  background-color: #f8f9fa;
+  background-color: #fafafa;
   box-sizing: border-box;
+  transition: all 0.3s ease;
 }
 
 .form-textarea:focus {
-  border-color: #27ae60;
+  border-color: #3498db;
   background-color: white;
+  box-shadow: 0 0 0 4rpx rgba(52, 152, 219, 0.1);
 }
 
 .form-textarea.error {
@@ -901,22 +1040,43 @@ onMounted(async () => {
 .error-text {
   font-size: 22rpx;
   color: #e74c3c;
-  margin-top: 10rpx;
+  margin-top: 12rpx;
+  display: block;
 }
 
 .btn-submit {
-  background: linear-gradient(135deg, #27ae60 0%, #1e8449 100%);
+  background: linear-gradient(135deg, #3498db 0%, #5dade2 100%);
   color: white;
   border: none;
   padding: 28rpx;
   border-radius: 50rpx;
   font-size: 28rpx;
-  font-weight: bold;
-  box-shadow: 0 8rpx 24rpx rgba(39, 174, 96, 0.4);
+  font-weight: 600;
+  box-shadow: 0 8rpx 24rpx rgba(52, 152, 219, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12rpx;
+  margin-top: 20rpx;
+  transition: all 0.3s ease;
+}
+
+.btn-submit:active {
+  transform: translateY(1rpx);
+  box-shadow: 0 4rpx 12rpx rgba(52, 152, 219, 0.3);
 }
 
 .btn-submit:disabled {
   opacity: 0.6;
+  transform: none;
+}
+
+.submit-icon {
+  flex-shrink: 0;
+}
+
+.submit-text {
+  font-weight: 600;
 }
 
 /* 空状态 */
@@ -925,15 +1085,20 @@ onMounted(async () => {
   padding: 80rpx 0;
 }
 
-.empty-icon {
-  font-size: 120rpx;
-  margin-bottom: 30rpx;
-  display: block;
+.empty-icon-wrapper {
+  width: 200rpx;
+  height: 200rpx;
+  margin: 0 auto 30rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.4;
 }
 
 .empty-text {
   font-size: 26rpx;
-  color: #7f8c8d;
+  color: #999;
+  font-weight: 500;
 }
 
 /* 记录列表 */
@@ -941,32 +1106,49 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   gap: 30rpx;
+  width: 100%;
 }
 
 .record-card {
-  border: 2rpx solid #ecf0f1;
+  border: 2rpx solid #e0e0e0;
   border-radius: 20rpx;
   padding: 30rpx;
-  background: #f8fffe;
+  background: white;
+  transition: all 0.3s ease;
+  overflow: hidden;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.record-card:active {
+  transform: translateY(-2rpx);
+  box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.1);
 }
 
 .record-header {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   margin-bottom: 20rpx;
   padding-bottom: 15rpx;
-  border-bottom: 1rpx solid #ecf0f1;
+  border-bottom: 1rpx solid #e0e0e0;
+  width: 100%;
+  flex-wrap: wrap;
+  gap: 12rpx;
 }
 
 .record-number {
-  font-weight: bold;
-  color: #27ae60;
+  font-weight: 600;
+  color: #3498db;
   font-size: 28rpx;
+  flex-shrink: 0;
 }
 
 .record-time {
-  color: #7f8c8d;
+  color: #999;
   font-size: 24rpx;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .record-content {
@@ -974,37 +1156,75 @@ onMounted(async () => {
   flex-direction: column;
   gap: 20rpx;
   margin-bottom: 20rpx;
+  width: 100%;
 }
 
 .record-item {
   display: flex;
   flex-direction: column;
   gap: 8rpx;
-}
-
-.item-label {
-  color: #2c3e50;
-  font-size: 26rpx;
-  font-weight: bold;
-}
-
-.item-value {
-  color: #7f8c8d;
-  font-size: 26rpx;
-  line-height: 1.6;
+  width: 100%;
+  overflow: hidden;
 }
 
 .record-footer {
   display: flex;
   gap: 15rpx;
+  flex-wrap: wrap;
+}
+
+.item-label-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  margin-bottom: 8rpx;
+  flex-shrink: 0;
+}
+
+.item-icon {
+  flex-shrink: 0;
+}
+
+.item-label {
+  color: #333;
+  font-size: 26rpx;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.item-value {
+  color: #666;
+  font-size: 24rpx;
+  line-height: 1.6;
+  word-break: break-all;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  white-space: pre-wrap;
+  max-width: 100%;
+  overflow: hidden;
+  display: block;
 }
 
 .badge {
-  background: #ecf0f1;
-  color: #34495e;
+  background: rgba(52, 152, 219, 0.1);
+  color: #3498db;
   padding: 8rpx 16rpx;
   border-radius: 20rpx;
   font-size: 22rpx;
+  display: flex;
+  align-items: center;
+  gap: 6rpx;
+  font-weight: 500;
+  flex-shrink: 0;
+}
+
+.badge-icon {
+  flex-shrink: 0;
+}
+
+.badge-text {
+  font-weight: 500;
+  white-space: nowrap;
 }
 
 /* 授权表单 */
@@ -1035,17 +1255,32 @@ onMounted(async () => {
   border: none;
   border-radius: 12rpx;
   font-size: 26rpx;
-  font-weight: bold;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8rpx;
+  transition: all 0.3s ease;
 }
 
 .btn-grant {
-  background: #27ae60;
+  background: linear-gradient(135deg, #3498db 0%, #5dade2 100%);
   color: white;
 }
 
+.btn-grant:active {
+  transform: translateY(1rpx);
+  box-shadow: 0 2rpx 8rpx rgba(52, 152, 219, 0.3);
+}
+
 .btn-revoke {
-  background: #e74c3c;
+  background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
   color: white;
+}
+
+.btn-revoke:active {
+  transform: translateY(1rpx);
+  box-shadow: 0 2rpx 8rpx rgba(231, 76, 60, 0.3);
 }
 </style>
 

@@ -14,6 +14,7 @@ const GoodsReviews = () => import('../views/goods/GoodsReviews.vue')
 const GoodsCategories = () => import('../views/goods/GoodsCategories.vue')
 const SupplyChain = () => import('../views/goods/SupplyChain.vue')
 const ChatHistory = () => import('../views/ai/ChatHistory.vue')
+const Banners = () => import('../views/banners/Banners.vue')
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -33,6 +34,7 @@ const router = createRouter({
         { path: 'goods/reviews', name: 'goods-reviews', component: GoodsReviews, meta: { title: '商品评价' } },
         { path: 'goods/categories', name: 'goods-categories', component: GoodsCategories, meta: { title: '商品分类' } },
         { path: 'goods/supply-chain', name: 'supply-chain', component: SupplyChain, meta: { title: '添加溯源环节' } },
+        { path: 'banners', name: 'banners', component: Banners, meta: { title: '轮播图管理' } },
         { path: 'ai/chat', name: 'chat-history', component: ChatHistory, meta: { title: 'AI聊天记录' } },
         { path: 'settings', name: 'settings', component: Settings, meta: { title: '系统设置' } },
       ],

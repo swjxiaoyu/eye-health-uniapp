@@ -1,13 +1,30 @@
 <template>
 	<view class="container">
+		<!-- 自定义头部 -->
+		<view class="header">
+			<view class="header-content">
+				<view class="header-left" @click="goBack">
+					<component :is="renderIcon(ArrowLeft, 36)" class="back-icon" />
+				</view>
+				<view class="header-text">
+					<text class="title">购物车</text>
+				</view>
+				<view class="header-right"></view>
+			</view>
+		</view>
+		
 		<!-- 购物车列表 -->
 		<view v-if="cartItems.length > 0" class="cart-content">
 			<!-- 全选栏 -->
 			<view class="select-all-bar">
 				<view class="select-all" @click="toggleSelectAll">
-					<text :class="['checkbox', { checked: isAllSelected }]">
-						{{ isAllSelected ? '✓' : '' }}
-					</text>
+					<view :class="['checkbox-wrapper', { checked: isAllSelected }]">
+						<component 
+							v-if="isAllSelected" 
+							:is="renderIcon(Check, 24)" 
+							class="checkbox-icon checked"
+						/>
+					</view>
 					<text class="select-text">全选</text>
 				</view>
 				<text class="delete-btn" @click="deleteSelected" v-if="selectedItems.length > 0">
@@ -19,9 +36,13 @@
 			<view class="cart-list">
 				<view v-for="item in cartItems" :key="item.id" class="cart-item">
 					<view class="item-select" @click="toggleSelect(item.id)">
-						<text :class="['checkbox', { checked: item.selected }]">
-							{{ item.selected ? '✓' : '' }}
-						</text>
+						<view :class="['checkbox-wrapper', { checked: item.selected }]">
+							<component 
+								v-if="item.selected" 
+								:is="renderIcon(Check, 24)" 
+								class="checkbox-icon checked"
+							/>
+						</view>
 					</view>
 					
 					<image :src="item.image || '/static/images/default-product.jpg'" class="item-image" mode="aspectFill"></image>
@@ -32,15 +53,19 @@
 						<view class="item-price-row">
 							<text class="item-price">¥{{ item.price }}</text>
 							<view class="quantity-control">
-								<text class="quantity-btn" @click="decreaseQuantity(item.id)">-</text>
+								<view class="quantity-btn" @click="decreaseQuantity(item.id)">
+									<component :is="renderIcon(Minus, 24)" class="quantity-icon" />
+								</view>
 								<text class="quantity-value">{{ item.quantity }}</text>
-								<text class="quantity-btn" @click="increaseQuantity(item.id)">+</text>
+								<view class="quantity-btn" @click="increaseQuantity(item.id)">
+									<component :is="renderIcon(Plus, 24)" class="quantity-icon" />
+								</view>
 							</view>
 						</view>
 					</view>
 					
 					<view class="item-delete" @click="deleteItem(item.id)">
-						<text class="delete-icon">🗑️</text>
+						<component :is="renderIcon(Delete, 32)" class="delete-icon" />
 					</view>
 				</view>
 			</view>
@@ -69,7 +94,9 @@
 
 		<!-- 空购物车 -->
 		<view v-else class="empty-cart">
-			<text class="empty-icon">🛒</text>
+			<view class="empty-icon-wrapper">
+				<component :is="renderIcon(ShoppingCart, 120)" class="empty-icon" />
+			</view>
 			<text class="empty-text">购物车空空如也</text>
 			<text class="empty-desc">快去挑选心仪的商品吧</text>
 			<button class="go-shopping-btn" @click="goShopping">去购物</button>
@@ -95,11 +122,25 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
+import { ref, reactive, computed, onMounted, onUnmounted, h } from 'vue'
 import { navigation } from '@/utils/navigation.js'
 import { api } from '@/utils/api.js'
 import { cartManager } from '@/utils/cartManager.js'
 import { checkLoginAndRedirect } from '@/utils/auth.js'
+// ElementPlus 图标
+import { Delete, ShoppingCart, Check, CircleCheck, Minus, Plus, ArrowLeft } from '@element-plus/icons-vue'
+
+// 图标渲染函数
+const renderIcon = (IconComponent, size = 28) => {
+	return h(IconComponent, { 
+		class: 'icon-svg', 
+		style: { 
+			width: size + 'rpx', 
+			height: size + 'rpx',
+			color: 'inherit'
+		} 
+	})
+}
 
 // 响应式数据
 const cartItems = ref([])
@@ -409,6 +450,10 @@ const checkout = () => {
 	})
 }
 
+const goBack = () => {
+	uni.navigateBack()
+}
+
 const goShopping = () => {
 	uni.switchTab({
 		url: '/pages/mall/mall'
@@ -450,6 +495,53 @@ onMounted(async () => {
 	padding-bottom: 120rpx;
 }
 
+/* 自定义头部 */
+.header {
+	background: white;
+	padding: 40rpx 40rpx 30rpx;
+	color: #333;
+	border-bottom: 1rpx solid #f0f0f0;
+}
+
+.header-content {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+}
+
+.header-left {
+	width: 60rpx;
+	height: 60rpx;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.back-icon {
+	color: #333;
+	transition: color 0.3s ease;
+}
+
+.header-left:active .back-icon {
+	color: #27ae60;
+}
+
+.header-text {
+	flex: 1;
+	text-align: center;
+}
+
+.title {
+	font-size: 36rpx;
+	font-weight: 600;
+	color: #333;
+	display: block;
+}
+
+.header-right {
+	width: 60rpx;
+}
+
 /* 购物车内容 */
 .cart-content {
 	padding-bottom: 20rpx;
@@ -471,21 +563,30 @@ onMounted(async () => {
 	gap: 20rpx;
 }
 
-.checkbox {
-	width: 40rpx;
-	height: 40rpx;
-	border: 2rpx solid #ddd;
-	border-radius: 50%;
+.checkbox-wrapper {
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	font-size: 24rpx;
-	color: white;
+	width: 40rpx;
+	height: 40rpx;
+	border: 2rpx solid #e5e5e5;
+	border-radius: 50%;
+	background-color: transparent;
+	transition: all 0.3s ease;
 }
 
-.checkbox.checked {
-	background-color: #27ae60;
+.checkbox-wrapper.checked {
 	border-color: #27ae60;
+	background-color: #27ae60;
+}
+
+.checkbox-icon {
+	color: #999;
+	transition: color 0.3s ease;
+}
+
+.checkbox-icon.checked {
+	color: white;
 }
 
 .select-text {
@@ -495,8 +596,9 @@ onMounted(async () => {
 
 .delete-btn {
 	font-size: 26rpx;
-	color: #e74c3c;
+	color: #666;
 	padding: 10rpx 20rpx;
+	font-weight: 500;
 }
 
 /* 购物车列表 */
@@ -555,7 +657,7 @@ onMounted(async () => {
 
 .item-price {
 	font-size: 32rpx;
-	color: #27ae60;
+	color: #e74c3c;
 	font-weight: bold;
 }
 
@@ -569,12 +671,25 @@ onMounted(async () => {
 	width: 50rpx;
 	height: 50rpx;
 	background-color: #f8f9fa;
-	border-radius: 50%;
+	border: 2rpx solid #e9ecef;
+	border-radius: 8rpx;
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	font-size: 28rpx;
+	transition: all 0.3s ease;
+}
+
+.quantity-btn:active {
+	background-color: #e9ecef;
+}
+
+.quantity-icon {
 	color: #666;
+	transition: color 0.3s ease;
+}
+
+.quantity-btn:active .quantity-icon {
+	color: #333;
 }
 
 .quantity-value {
@@ -590,8 +705,12 @@ onMounted(async () => {
 }
 
 .delete-icon {
-	font-size: 32rpx;
 	color: #999;
+	transition: color 0.3s ease;
+}
+
+.item-delete:active .delete-icon {
+	color: #e74c3c;
 }
 
 /* 推荐商品 */
@@ -647,7 +766,7 @@ onMounted(async () => {
 
 .recommended-price {
 	font-size: 26rpx;
-	color: #27ae60;
+	color: #e74c3c;
 	font-weight: bold;
 }
 
@@ -660,9 +779,15 @@ onMounted(async () => {
 	padding: 200rpx 40rpx;
 }
 
-.empty-icon {
-	font-size: 120rpx;
+.empty-icon-wrapper {
+	display: flex;
+	align-items: center;
+	justify-content: center;
 	margin-bottom: 40rpx;
+}
+
+.empty-icon {
+	color: #ccc;
 	opacity: 0.5;
 }
 
@@ -679,12 +804,17 @@ onMounted(async () => {
 }
 
 .go-shopping-btn {
-	background-color: #27ae60;
+	background-color: #333;
 	color: white;
 	padding: 24rpx 60rpx;
 	border-radius: 50rpx;
 	font-size: 28rpx;
 	border: none;
+	transition: background-color 0.3s ease;
+}
+
+.go-shopping-btn:active {
+	background-color: #555;
 }
 
 /* 底部结算栏 */
@@ -712,7 +842,7 @@ onMounted(async () => {
 
 .total-price {
 	font-size: 36rpx;
-	color: #27ae60;
+	color: #e74c3c;
 	font-weight: bold;
 }
 
@@ -724,13 +854,18 @@ onMounted(async () => {
 }
 
 .checkout-btn {
-	background-color: #27ae60;
+	background-color: #333;
 	color: white;
 	padding: 24rpx 40rpx;
 	border-radius: 50rpx;
 	font-size: 28rpx;
 	border: none;
 	margin-left: 20rpx;
+	transition: background-color 0.3s ease;
+}
+
+.checkout-btn:active:not(.disabled) {
+	background-color: #555;
 }
 
 .checkout-btn.disabled {

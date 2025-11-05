@@ -1,18 +1,20 @@
 <template>
 	<view class="container">
-		<!-- 头部 -->
-		<view class="header">
-			<text class="back-btn" @click="goBack">‹</text>
-			<text class="header-title">用户注册</text>
-		</view>
-
 		<!-- 注册表单 -->
 		<view class="register-form">
-			<view class="form-title">创建新账号</view>
+			<view class="form-header">
+				<view class="logo-wrapper">
+					<component :is="renderIcon(InfoFilled, 80, '#3498db')" class="logo-icon" />
+				</view>
+				<text class="app-name">EyeHealth</text>
+				<text class="form-title">创建新账号</text>
+			</view>
 			
 			<view class="input-group">
 				<view class="input-item">
-					<text class="input-icon">👤</text>
+					<view class="input-icon-wrapper">
+						<component :is="renderIcon(User, 24, '#999')" />
+					</view>
 					<input 
 						v-model="registerForm.username" 
 						placeholder="请输入用户名（4-20位字母数字下划线）" 
@@ -25,7 +27,9 @@
 
 			<view class="input-group">
 				<view class="input-item">
-					<text class="input-icon">📧</text>
+					<view class="input-icon-wrapper">
+						<component :is="renderIcon(Message, 24, '#999')" />
+					</view>
 					<input 
 						v-model="registerForm.email" 
 						placeholder="请输入邮箱（可选）" 
@@ -38,7 +42,9 @@
 
 			<view class="input-group">
 				<view class="input-item">
-					<text class="input-icon">📱</text>
+					<view class="input-icon-wrapper">
+						<component :is="renderIcon(Phone, 24, '#999')" />
+					</view>
 					<input 
 						v-model="registerForm.phone" 
 						placeholder="请输入手机号（可选）" 
@@ -51,7 +57,9 @@
 
 			<view class="input-group">
 				<view class="input-item">
-					<text class="input-icon">🏷️</text>
+					<view class="input-icon-wrapper">
+						<component :is="renderIcon(User, 24, '#999')" />
+					</view>
 					<input 
 						v-model="registerForm.nickname" 
 						placeholder="请输入昵称（可选）" 
@@ -64,7 +72,9 @@
 
 			<view class="input-group">
 				<view class="input-item">
-					<text class="input-icon">🔒</text>
+					<view class="input-icon-wrapper">
+						<component :is="renderIcon(Lock, 24, '#999')" />
+					</view>
 					<input 
 						v-model="registerForm.password" 
 						placeholder="请输入密码（6-20位）" 
@@ -78,7 +88,9 @@
 
 			<view class="input-group">
 				<view class="input-item">
-					<text class="input-icon">🔒</text>
+					<view class="input-icon-wrapper">
+						<component :is="renderIcon(Lock, 24, '#999')" />
+					</view>
 					<input 
 						v-model="registerForm.confirmPassword" 
 						placeholder="请确认密码" 
@@ -91,8 +103,10 @@
 			</view>
 
 			<view class="input-group">
-				<view class="input-item">
-					<text class="input-icon">🔢</text>
+				<view class="input-item captcha-item">
+					<view class="input-icon-wrapper">
+						<component :is="renderIcon(Key, 24, '#999')" />
+					</view>
 					<input 
 						v-model="registerForm.captcha" 
 						placeholder="请输入验证码" 
@@ -109,16 +123,16 @@
 			<!-- 协议同意 -->
 			<view class="agreement">
 				<view class="agreement-item" @click="toggleAgreement('privacy')">
-					<text :class="['checkbox', { checked: agreements.privacy }]">
-						{{ agreements.privacy ? '✓' : '' }}
-					</text>
+					<view :class="['checkbox', { checked: agreements.privacy }]">
+						<component v-if="agreements.privacy" :is="renderIcon(Check, 14, '#ffffff')" />
+					</view>
 					<text class="agreement-text">我已阅读并同意</text>
 					<text class="agreement-link" @click.stop="viewPrivacyPolicy">《隐私政策》</text>
 				</view>
 				<view class="agreement-item" @click="toggleAgreement('terms')">
-					<text :class="['checkbox', { checked: agreements.terms }]">
-						{{ agreements.terms ? '✓' : '' }}
-					</text>
+					<view :class="['checkbox', { checked: agreements.terms }]">
+						<component v-if="agreements.terms" :is="renderIcon(Check, 14, '#ffffff')" />
+					</view>
 					<text class="agreement-text">我已阅读并同意</text>
 					<text class="agreement-link" @click.stop="viewTermsOfService">《用户协议》</text>
 				</view>
@@ -137,15 +151,29 @@
 		<!-- 登录链接 -->
 		<view class="login-link">
 			<text class="login-text">已有账号？</text>
-			<text class="login-btn" @click="goToLogin">立即登录</text>
+			<text class="login-btn-link" @click="goToLogin">立即登录</text>
 		</view>
 	</view>
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted, h } from 'vue'
 import { navigation } from '@/utils/navigation.js'
 import { api } from '@/utils/api.js'
+// ElementPlus 图标
+import { User, Lock, Check, Phone, Message, InfoFilled, Key } from '@element-plus/icons-vue'
+
+// 图标渲染函数
+const renderIcon = (IconComponent, size = 28, color = '#333') => {
+	return h(IconComponent, { 
+		class: 'icon-svg', 
+		style: { 
+			width: size + 'rpx', 
+			height: size + 'rpx',
+			color: color
+		} 
+	})
+}
 
 // 响应式数据
 const registerForm = reactive({
@@ -188,10 +216,6 @@ const canRegister = computed(() => {
 })
 
 // 方法
-const goBack = () => {
-	navigation.goBack()
-}
-
 const toggleAgreement = (type) => {
 	agreements[type] = !agreements[type]
 }
@@ -361,45 +385,46 @@ onMounted(() => {
 <style scoped>
 .container {
 	min-height: 100vh;
-	background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
-	padding: 40rpx;
-}
-
-/* 头部 */
-.header {
-	display: flex;
-	align-items: center;
-	margin-bottom: 40rpx;
-}
-
-.back-btn {
-	font-size: 40rpx;
-	color: white;
-	padding: 10rpx;
-	margin-right: 20rpx;
-}
-
-.header-title {
-	font-size: 36rpx;
-	font-weight: bold;
-	color: white;
+	background-color: #f5f5f5;
+	padding-top: 60rpx;
 }
 
 /* 注册表单 */
 .register-form {
 	background-color: white;
-	border-radius: 30rpx;
+	border-radius: 30rpx 30rpx 0 0;
 	padding: 60rpx 40rpx;
-	margin-bottom: 40rpx;
-	box-shadow: 0 20rpx 40rpx rgba(0, 0, 0, 0.1);
+	margin-top: 0;
+}
+
+.form-header {
+	text-align: center;
+	margin-bottom: 60rpx;
+}
+
+.logo-wrapper {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	margin-bottom: 30rpx;
+}
+
+.logo-icon {
+	opacity: 0.8;
+}
+
+.app-name {
+	font-size: 28rpx;
+	color: #666;
+	margin-bottom: 20rpx;
+	display: block;
 }
 
 .form-title {
 	font-size: 40rpx;
-	font-weight: bold;
+	font-weight: 600;
 	color: #333;
-	text-align: center;
-	margin-bottom: 60rpx;
+	display: block;
 }
 
 .input-group {
@@ -409,20 +434,34 @@ onMounted(() => {
 .input-item {
 	display: flex;
 	align-items: center;
-	padding: 25rpx 30rpx;
+	padding: 28rpx 30rpx;
 	background-color: #f8f9fa;
-	border-radius: 50rpx;
+	border-radius: 24rpx;
 	border: 2rpx solid #e9ecef;
+	transition: all 0.3s ease;
+}
+
+.input-item:focus-within {
+	border-color: #3498db;
+	background-color: #ffffff;
+	box-shadow: 0 0 0 4rpx rgba(52, 152, 219, 0.1);
 }
 
 .input-item.error {
 	border-color: #e74c3c;
+	background-color: #fff5f5;
 }
 
-.input-icon {
-	font-size: 32rpx;
+.input-item.captcha-item {
+	padding-right: 20rpx;
+}
+
+.input-icon-wrapper {
+	display: flex;
+	align-items: center;
+	justify-content: center;
 	margin-right: 20rpx;
-	color: #6c757d;
+	flex-shrink: 0;
 }
 
 .input-field {
@@ -430,6 +469,11 @@ onMounted(() => {
 	font-size: 28rpx;
 	border: none;
 	background: transparent;
+	color: #333;
+}
+
+.input-field::placeholder {
+	color: #999;
 }
 
 .captcha-input {
@@ -438,24 +482,33 @@ onMounted(() => {
 }
 
 .captcha-btn {
-	padding: 15rpx 30rpx;
-	background-color: #27ae60;
+	padding: 18rpx 30rpx;
+	background-color: #3498db;
 	color: white;
 	border: none;
-	border-radius: 25rpx;
+	border-radius: 20rpx;
 	font-size: 24rpx;
+	font-weight: 500;
+	flex-shrink: 0;
+	transition: all 0.3s ease;
+}
+
+.captcha-btn:active {
+	background-color: #2980b9;
+	transform: scale(0.98);
 }
 
 .captcha-btn:disabled {
-	background-color: #ccc;
+	background-color: #e0e0e0;
 	color: #999;
 }
 
 .error-text {
 	font-size: 22rpx;
 	color: #e74c3c;
-	margin-top: 10rpx;
+	margin-top: 12rpx;
 	margin-left: 30rpx;
+	display: block;
 }
 
 /* 协议同意 */
@@ -467,24 +520,25 @@ onMounted(() => {
 	display: flex;
 	align-items: center;
 	margin-bottom: 20rpx;
-	gap: 15rpx;
+	gap: 12rpx;
 }
 
 .checkbox {
-	width: 30rpx;
-	height: 30rpx;
+	width: 32rpx;
+	height: 32rpx;
 	border: 2rpx solid #ddd;
-	border-radius: 50%;
+	border-radius: 6rpx;
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	font-size: 20rpx;
-	color: white;
+	background-color: #ffffff;
+	transition: all 0.3s ease;
+	flex-shrink: 0;
 }
 
 .checkbox.checked {
-	background-color: #27ae60;
-	border-color: #27ae60;
+	background-color: #3498db;
+	border-color: #3498db;
 }
 
 .agreement-text {
@@ -494,40 +548,50 @@ onMounted(() => {
 
 .agreement-link {
 	font-size: 24rpx;
-	color: #27ae60;
+	color: #3498db;
 	text-decoration: underline;
 }
 
 .register-btn {
 	width: 100%;
-	background-color: #27ae60;
+	background: linear-gradient(135deg, #3498db 0%, #5dade2 100%);
 	color: white;
 	padding: 30rpx;
-	border-radius: 50rpx;
+	border-radius: 24rpx;
 	font-size: 32rpx;
-	font-weight: bold;
+	font-weight: 600;
 	border: none;
+	box-shadow: 0 4rpx 16rpx rgba(52, 152, 219, 0.3);
+	transition: all 0.3s ease;
+}
+
+.register-btn:active {
+	transform: translateY(1rpx);
+	box-shadow: 0 2rpx 8rpx rgba(52, 152, 219, 0.2);
 }
 
 .register-btn.disabled {
-	background-color: #ccc;
+	background: #e0e0e0;
 	color: #999;
+	box-shadow: none;
 }
 
 /* 登录链接 */
 .login-link {
 	text-align: center;
+	margin: 40rpx 0;
+	padding: 0 40rpx;
 }
 
 .login-text {
 	font-size: 26rpx;
-	color: rgba(255, 255, 255, 0.8);
+	color: #666;
 }
 
-.login-btn {
+.login-btn-link {
 	font-size: 26rpx;
-	color: white;
-	font-weight: bold;
+	color: #3498db;
+	font-weight: 600;
 	margin-left: 10rpx;
 }
 </style>

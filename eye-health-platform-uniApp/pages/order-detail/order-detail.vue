@@ -1,5 +1,14 @@
 <template>
-	<view class="container">	
+	<view class="container">
+		<!-- 头部 -->
+		<view class="header">
+			<view class="header-left" @click="goBack">
+				<component :is="renderIcon(ArrowLeft, 32, '#333')" />
+			</view>
+			<text class="title">订单详情</text>
+			<view class="header-right"></view>
+		</view>
+		
 		<!-- 加载状态 -->
 		<view class="loading-state" v-if="loading">
 			<text class="loading-text">加载中...</text>
@@ -18,7 +27,7 @@
 			<!-- 订单状态 -->
 			<view class="order-status-section">
 				<view class="status-icon" :class="getStatusClass(orderDetail.status)">
-					<text class="status-icon-text">{{ getStatusIcon(orderDetail.status) }}</text>
+					<component :is="renderIcon(getStatusIconComponent(orderDetail.status), 60, getStatusIconColor(orderDetail.status))" />
 				</view>
 				<text class="status-text">{{ orderDetail.statusDesc }}</text>
 				<text class="status-desc" v-if="getStatusDesc(orderDetail.status)">{{ getStatusDesc(orderDetail.status) }}</text>
@@ -27,6 +36,7 @@
 			<!-- 收货地址 -->
 			<view class="address-section" v-if="orderDetail.address">
 				<view class="section-header">
+					<component :is="renderIcon(Location, 28, '#3498db')" class="section-icon" />
 					<text class="section-title">收货地址</text>
 				</view>
 				<view class="address-info">
@@ -43,6 +53,7 @@
 			<!-- 商品列表 -->
 			<view class="goods-section">
 				<view class="section-header">
+					<component :is="renderIcon(ShoppingBag, 28, '#3498db')" class="section-icon" />
 					<text class="section-title">商品信息</text>
 				</view>
 				<view class="goods-list">
@@ -66,6 +77,7 @@
 			<!-- 订单信息 -->
 			<view class="order-info-section">
 				<view class="section-header">
+					<component :is="renderIcon(Document, 28, '#3498db')" class="section-icon" />
 					<text class="section-title">订单信息</text>
 				</view>
 				<view class="info-list">
@@ -107,6 +119,7 @@
 			<!-- 费用明细 -->
 			<view class="cost-section">
 				<view class="section-header">
+					<component :is="renderIcon(Wallet, 28, '#3498db')" class="section-icon" />
 					<text class="section-title">费用明细</text>
 				</view>
 				<view class="cost-list">
@@ -188,11 +201,25 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, h } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import api from '@/utils/api.js'
 import { navigation } from '@/utils/navigation.js'
 import OrderCountdown from '@/components/order-countdown/order-countdown.vue'
+// ElementPlus 图标
+import { ArrowLeft, Wallet, CircleCheck, Van, ShoppingBag, CircleClose, Location, Document, Clock, Check } from '@element-plus/icons-vue'
+
+// 图标渲染函数
+const renderIcon = (IconComponent, size = 28, color = '#333') => {
+	return h(IconComponent, { 
+		class: 'icon-svg', 
+		style: { 
+			width: size + 'rpx', 
+			height: size + 'rpx',
+			color: color
+		} 
+	})
+}
 
 // 响应式数据
 const orderDetail = ref({})
@@ -381,15 +408,26 @@ const getStatusClass = (status) => {
 	return statusMap[status] || 'status-default'
 }
 
-const getStatusIcon = (status) => {
+const getStatusIconComponent = (status) => {
 	const iconMap = {
-		1: '⏰',    // 待支付
-		2: '✅',    // 已支付
-		3: '🚚',    // 已发货
-		4: '🎉',    // 已完成
-		5: '❌'     // 已取消
+		1: Clock,      // 待支付
+		2: CircleCheck, // 已支付
+		3: Van,        // 已发货
+		4: ShoppingBag, // 已完成
+		5: CircleClose // 已取消
 	}
-	return iconMap[status] || '❓'
+	return iconMap[status] || Document
+}
+
+const getStatusIconColor = (status) => {
+	const colorMap = {
+		1: '#FF9800',   // 待支付 - 橙色
+		2: '#27ae60',   // 已支付 - 绿色
+		3: '#9C27B0',   // 已发货 - 紫色
+		4: '#3498db',   // 已完成 - 蓝色
+		5: '#F44336'    // 已取消 - 红色
+	}
+	return colorMap[status] || '#666'
 }
 
 const getStatusDesc = (status) => {
@@ -429,13 +467,16 @@ onMounted(() => {
 	background-color: #f5f5f5;
 }
 
+/* 头部样式 */
 .header {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	padding: 20rpx 30rpx;
-	background-color: #4CAF50;
-	color: white;
+	padding: 50rpx 30rpx 30rpx;
+	background-color: white;
+	color: #333;
+	box-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.05);
+	position: relative;
 }
 
 .header-left {
@@ -444,18 +485,23 @@ onMounted(() => {
 	display: flex;
 	align-items: center;
 	justify-content: center;
+	border-radius: 50%;
+	background: rgba(0, 0, 0, 0.05);
+	transition: all 0.3s ease;
 }
 
-.back-icon {
-	font-size: 40rpx;
-	color: white;
-	font-weight: bold;
+.header-left:active {
+	background: rgba(0, 0, 0, 0.1);
+	transform: scale(0.95);
 }
 
 .title {
-	font-size: 32rpx;
-	font-weight: bold;
-	color: white;
+	font-size: 36rpx;
+	font-weight: 600;
+	color: #333;
+	flex: 1;
+	text-align: center;
+	letter-spacing: 2rpx;
 }
 
 .header-right {
@@ -497,10 +543,7 @@ onMounted(() => {
 	display: flex;
 	align-items: center;
 	justify-content: center;
-}
-
-.status-icon-text {
-	font-size: 60rpx;
+	box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.1);
 }
 
 .status-pending {
@@ -508,7 +551,7 @@ onMounted(() => {
 }
 
 .status-paid {
-	background-color: #E3F2FD;
+	background-color: #E8F5E9;
 }
 
 .status-shipped {
@@ -516,7 +559,7 @@ onMounted(() => {
 }
 
 .status-completed {
-	background-color: #E8F5E8;
+	background-color: #EBF5FB;
 }
 
 .status-cancelled {
@@ -544,11 +587,18 @@ onMounted(() => {
 .section-header {
 	padding: 30rpx 30rpx 20rpx;
 	border-bottom: 1rpx solid #f0f0f0;
+	display: flex;
+	align-items: center;
+	gap: 12rpx;
+}
+
+.section-icon {
+	flex-shrink: 0;
 }
 
 .section-title {
 	font-size: 28rpx;
-	font-weight: bold;
+	font-weight: 600;
 	color: #333;
 }
 
@@ -681,7 +731,7 @@ onMounted(() => {
 }
 
 .cost-value.discount {
-	color: #4CAF50;
+	color: #3498db;
 }
 
 .cost-value.total {
@@ -706,11 +756,12 @@ onMounted(() => {
 
 .retry-btn {
 	padding: 20rpx 40rpx;
-	background-color: #4CAF50;
+	background: linear-gradient(135deg, #3498db 0%, #5dade2 100%);
 	color: white;
 	border-radius: 30rpx;
 	font-size: 28rpx;
 	border: none;
+	box-shadow: 0 4rpx 16rpx rgba(52, 152, 219, 0.3);
 }
 
 .bottom-actions {
@@ -734,8 +785,9 @@ onMounted(() => {
 }
 
 .action-btn.primary {
-	background-color: #4CAF50;
+	background: linear-gradient(135deg, #3498db 0%, #5dade2 100%);
 	color: white;
+	box-shadow: 0 4rpx 12rpx rgba(52, 152, 219, 0.3);
 }
 
 .action-btn.secondary {

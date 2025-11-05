@@ -1,5 +1,14 @@
 <template>
 	<view class="container">
+		<!-- 头部 -->
+		<view class="header">
+			<view class="header-left" @click="goBack">
+				<component :is="renderIcon(ArrowLeft, 32, '#333')" />
+			</view>
+			<text class="title">优惠券</text>
+			<view class="header-right"></view>
+		</view>
+		
 		<!-- 标签页 -->
 		<view class="tabs">
 			<view 
@@ -56,7 +65,9 @@
 				</view>
 				
 				<view v-else class="empty-state">
-					<text class="empty-icon">🎫</text>
+					<view class="empty-icon-wrapper">
+						<component :is="renderIcon(Ticket, 120, '#ccc')" />
+					</view>
 					<text class="empty-text">暂无可用优惠券</text>
 					<text class="empty-desc">请关注后续活动</text>
 				</view>
@@ -110,7 +121,9 @@
 				</view>
 				
 				<view v-else class="empty-state">
-					<text class="empty-icon">🎫</text>
+					<view class="empty-icon-wrapper">
+						<component :is="renderIcon(Ticket, 120, '#ccc')" />
+					</view>
 					<text class="empty-text">暂无优惠券</text>
 					<text class="empty-desc">快去领取优惠券吧</text>
 				</view>
@@ -120,9 +133,29 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, h } from 'vue'
 import { api } from '@/utils/api.js'
 import { checkLoginAndRedirect } from '@/utils/auth.js'
+import { navigation } from '@/utils/navigation.js'
+// ElementPlus 图标
+import { ArrowLeft, Ticket } from '@element-plus/icons-vue'
+
+// 图标渲染函数
+const renderIcon = (IconComponent, size = 28, color = '#333') => {
+	return h(IconComponent, { 
+		class: 'icon-svg', 
+		style: { 
+			width: size + 'rpx', 
+			height: size + 'rpx',
+			color: color
+		} 
+	})
+}
+
+// 返回上一页
+const goBack = () => {
+	navigation.goBack()
+}
 
 // 响应式数据
 const activeTab = ref('available')
@@ -275,6 +308,47 @@ onMounted(() => {
 </script>
 
 <style scoped>
+/* 头部样式 */
+.header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 50rpx 30rpx 30rpx;
+	background-color: white;
+	color: #333;
+	box-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.05);
+	position: relative;
+}
+
+.header-left {
+	width: 60rpx;
+	height: 60rpx;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 50%;
+	background: rgba(0, 0, 0, 0.05);
+	transition: all 0.3s ease;
+}
+
+.header-left:active {
+	background: rgba(0, 0, 0, 0.1);
+	transform: scale(0.95);
+}
+
+.title {
+	font-size: 36rpx;
+	font-weight: 600;
+	color: #333;
+	flex: 1;
+	text-align: center;
+	letter-spacing: 2rpx;
+}
+
+.header-right {
+	width: 60rpx;
+}
+
 .container {
 	min-height: 100vh;
 	background-color: #f5f5f5;
@@ -306,7 +380,7 @@ onMounted(() => {
 	transform: translateX(-50%);
 	width: 60rpx;
 	height: 4rpx;
-	background-color: #27ae60;
+	background: linear-gradient(135deg, #3498db 0%, #5dade2 100%);
 	border-radius: 2rpx;
 }
 
@@ -316,8 +390,8 @@ onMounted(() => {
 }
 
 .tab-item.active .tab-text {
-	color: #27ae60;
-	font-weight: bold;
+	color: #3498db;
+	font-weight: 600;
 }
 
 /* 内容区域 */
@@ -428,8 +502,8 @@ onMounted(() => {
 
 .coupon-type {
 	font-size: 22rpx;
-	color: #27ae60;
-	background-color: #e8f5e8;
+	color: #3498db;
+	background-color: #EBF5FB;
 	padding: 4rpx 12rpx;
 	border-radius: 20rpx;
 	display: inline-block;
@@ -440,7 +514,7 @@ onMounted(() => {
 }
 
 .receive-btn {
-	background-color: #27ae60;
+	background-color: #3498db;
 	color: white;
 	padding: 16rpx 32rpx;
 	border-radius: 50rpx;
@@ -475,8 +549,8 @@ onMounted(() => {
 }
 
 .status-unused {
-	background-color: #e8f5e8;
-	color: #27ae60;
+	background-color: #EBF5FB;
+	color: #3498db;
 }
 
 .status-used {
@@ -512,8 +586,32 @@ onMounted(() => {
 }
 
 .remaining-count {
-	color: #27ae60;
-	font-weight: bold;
+	color: #3498db;
+	font-weight: 600;
+}
+
+.empty-icon-wrapper {
+	width: 200rpx;
+	height: 200rpx;
+	margin-bottom: 30rpx;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	opacity: 0.4;
+}
+
+.empty-text {
+	font-size: 28rpx;
+	color: #333;
+	margin-bottom: 15rpx;
+	font-weight: 600;
+}
+
+.empty-desc {
+	font-size: 24rpx;
+	color: #999;
+	text-align: center;
+	line-height: 1.5;
 }
 
 /* 空状态 */
@@ -523,24 +621,5 @@ onMounted(() => {
 	align-items: center;
 	justify-content: center;
 	padding: 100rpx 40rpx;
-}
-
-.empty-icon {
-	font-size: 80rpx;
-	margin-bottom: 30rpx;
-	opacity: 0.5;
-}
-
-.empty-text {
-	font-size: 28rpx;
-	color: #333;
-	margin-bottom: 15rpx;
-}
-
-.empty-desc {
-	font-size: 24rpx;
-	color: #999;
-	text-align: center;
-	line-height: 1.5;
 }
 </style>

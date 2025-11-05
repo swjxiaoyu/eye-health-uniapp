@@ -3,7 +3,9 @@
 		<!-- 搜索栏 -->
 		<view class="search-bar">
 			<view class="search-input">
-				<text class="search-icon">🔍</text>
+				<view class="search-icon">
+					<component :is="renderIcon(Search, 28)" />
+				</view>
 				<input 
 					v-model="searchKeyword" 
 					placeholder="搜索产品..." 
@@ -11,7 +13,13 @@
 					@confirm="handleSearch"
 				/>
 			</view>
-			<text class="filter-btn" @click="showFilter = true">筛选</text>
+			<view class="header-actions">
+				<view class="cart-btn" @click="navigateTo('/pages/cart/cart')">
+					<component :is="renderIcon(ShoppingCart, 32)" class="cart-icon" />
+					<view v-if="cartCount > 0" class="cart-badge">{{ cartCount }}</view>
+				</view>
+				<text class="filter-btn" @click="showFilter = true">筛选</text>
+			</view>
 		</view>
 
 		<!-- 分类标签 -->
@@ -45,31 +53,62 @@
 		</view>
 
 		<!-- 产品网格 -->
-		<view class="product-grid">
-			<view 
-				v-for="product in filteredProducts" 
-				:key="product.id" 
-				class="product-card"
-				@click="navigateToProductDetail(product.id)"
-			>
-				<image :src="product.image || product.images?.[0] || '/static/images/default-product.jpg'" class="product-image" mode="aspectFill"></image>
-				<view class="product-info">
-					<text class="product-name">{{ product.name }}</text>
-					<text class="product-desc">{{ product.description }}</text>
-					<view class="product-rating">
-						<text class="rating-text">⭐ {{ product.rating }}</text>
-						<text class="sales-text">销量 {{ product.sales }}</text>
+		<scroll-view 
+			class="product-scroll" 
+			scroll-y="true"
+			@scrolltolower="loadMore"
+			enable-back-to-top="true"
+			scroll-with-animation="true"
+		>
+			<view class="product-grid">
+				<view 
+					v-for="(product, index) in filteredProducts" 
+					:key="product.id" 
+					class="product-card"
+					:data-id="product.id"
+					:style="{ animationDelay: (index % 6) * 0.1 + 's' }"
+					@click="navigateToProductDetail(product.id)"
+					@touchstart="handleTouchStart"
+					@touchend="handleTouchEnd"
+				>
+					<view class="product-image-wrapper">
+						<image 
+							:src="product.image || product.images?.[0] || '/static/images/default-product.jpg'" 
+							class="product-image" 
+							mode="aspectFill"
+							:lazy-load="true"
+							@load="handleImageLoad"
+							@error="handleImageError"
+						></image>
+						<view class="image-placeholder">
+							<component :is="renderIcon(Box, 60)" class="placeholder-icon" />
+						</view>
 					</view>
-					<view class="product-price-row">
-						<text class="product-price">¥{{ product.price }}</text>
-						<text v-if="product.originalPrice" class="original-price">¥{{ product.originalPrice }}</text>
+					<view class="product-info">
+						<text class="product-name">{{ product.name }}</text>
+						<text class="product-desc">{{ product.description }}</text>
+						<view class="product-rating">
+							<text class="rating-text">⭐ {{ product.rating }}</text>
+							<text class="sales-text">销量 {{ product.sales }}</text>
+						</view>
+						<view class="product-price-row">
+							<text class="product-price">¥{{ product.price }}</text>
+							<text v-if="product.originalPrice" class="original-price">¥{{ product.originalPrice }}</text>
+						</view>
 					</view>
-				</view>
-				<view class="add-cart-btn" @click.stop="addToCart(product)">
-					<text class="cart-icon">+</text>
 				</view>
 			</view>
-		</view>
+			
+			<!-- 加载更多提示 -->
+			<view v-if="isLoadingMore" class="loading-more">
+				<text class="loading-text">加载中...</text>
+			</view>
+			
+			<!-- 没有更多数据 -->
+			<view v-if="!hasMore && filteredProducts.length > 0" class="no-more">
+				<text class="no-more-text">没有更多商品了</text>
+			</view>
+		</scroll-view>
 
 		<!-- 空状态 -->
 		<view v-if="filteredProducts.length === 0" class="empty-state">
@@ -122,18 +161,29 @@
 			</view>
 		</view>
 
-		<!-- 悬浮购物车 -->
-		<view class="floating-cart" @click="navigateTo('/pages/cart/cart')">
-			<text class="cart-icon">🛒</text>
-			<view v-if="cartCount > 0" class="cart-badge">{{ cartCount }}</view>
-		</view>
+		<!-- 自定义底部导航栏 -->
+		<custom-tabbar />
 	</view>
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
+import { ref, reactive, computed, onMounted, onUnmounted, h } from 'vue'
 import { navigation } from '@/utils/navigation.js'
 import { api } from '@/utils/api.js'
+// ElementPlus 图标
+import { Search, Box, ShoppingCart } from '@element-plus/icons-vue'
+
+// 图标渲染函数
+const renderIcon = (IconComponent, size = 28) => {
+	return h(IconComponent, { 
+		class: 'icon-svg', 
+		style: { 
+			width: size + 'rpx', 
+			height: size + 'rpx',
+			color: 'inherit'
+		} 
+	})
+}
 
 // 响应式数据
 const searchKeyword = ref('')
@@ -143,6 +193,10 @@ const sortOrder = ref('asc')
 const showFilter = ref(false)
 const cartCount = ref(0)
 const isLoading = ref(false)
+const isLoadingMore = ref(false)
+const hasMore = ref(true)
+const currentPage = ref(1)
+const pageSize = ref(20)
 
 const categories = ref([
 	{ id: 0, name: '全部' }
@@ -304,6 +358,8 @@ const addToCart = async (product) => {
 const loadProducts = async () => {
 	try {
 		isLoading.value = true
+		currentPage.value = 1
+		hasMore.value = true
 		
 		const params = {
 			name: searchKeyword.value || undefined,
@@ -316,7 +372,7 @@ const loadProducts = async () => {
 			orderBy: sortBy.value || undefined,
 			orderDirection: sortOrder.value || undefined,
 			current: 1,
-			size: 20
+			size: pageSize.value
 		}
 		
 		// 移除空值参数
@@ -335,8 +391,15 @@ const loadProducts = async () => {
 		products.value = rawData.map(product => ({
 			...product,
 			rating: product.rating || (4.0 + Math.random() * 1.0).toFixed(1), // 如果没有评分，生成4.0-5.0的随机评分
+			sales: product.sales || Math.floor(Math.random() * 100), // 如果没有销量，生成随机销量
+			originalPrice: product.originalPrice || product.price * 1.5, // 如果没有原价，设置为现价的1.5倍
 			brand: product.brand || '未知品牌' // 如果没有品牌，设置默认值
 		}))
+		
+		// 更新是否有更多数据
+		if (rawData.length < pageSize.value) {
+			hasMore.value = false
+		}
 		
 	} catch (error) {
 		console.error('加载商品列表失败:', error)
@@ -452,6 +515,132 @@ const navigateToProductDetail = (productId) => {
 	})
 }
 
+// 触摸交互
+let touchStartY = 0
+const handleTouchStart = (e) => {
+	touchStartY = e.touches[0].clientY
+}
+
+const handleTouchEnd = (e) => {
+	if (!touchStartY) return
+	const touchEndY = e.changedTouches[0].clientY
+	const diff = touchStartY - touchEndY
+	
+	if (Math.abs(diff) > 50) {
+		// 滑动距离足够，触发点击
+		const card = e.currentTarget
+		if (card && card.dataset && card.dataset.id) {
+			navigateToProductDetail(card.dataset.id)
+		}
+	}
+	touchStartY = 0
+}
+
+// 图片加载处理
+const handleImageLoad = (e) => {
+	try {
+		const img = e.target
+		console.log('图片加载成功:', img.src)
+		
+		// 获取图片的父容器
+		const wrapper = e.currentTarget?.parentElement || img.parentElement
+		if (wrapper) {
+			// 查找占位符
+			const placeholder = wrapper.querySelector('.image-placeholder')
+			if (placeholder) {
+				// 淡出占位符
+				placeholder.style.opacity = '0'
+				setTimeout(() => {
+					placeholder.style.display = 'none'
+				}, 300)
+			}
+			// 确保图片显示
+			if (img) {
+				img.style.opacity = '1'
+			}
+		}
+	} catch (error) {
+		console.error('图片加载处理失败:', error)
+	}
+}
+
+// 图片加载失败处理
+const handleImageError = (e) => {
+	try {
+		const img = e.target
+		console.error('图片加载失败:', img.src)
+		
+		// 尝试使用默认图片
+		if (img.src && !img.src.includes('default-product.jpg')) {
+			img.src = '/static/images/default-product.jpg'
+		}
+		
+		// 显示占位符
+		const wrapper = img.parentElement
+		if (wrapper) {
+			const placeholder = wrapper.querySelector('.image-placeholder')
+			if (placeholder) {
+				placeholder.style.display = 'flex'
+				placeholder.style.opacity = '1'
+			}
+		}
+	} catch (error) {
+		console.error('图片错误处理失败:', error)
+	}
+}
+
+// 加载更多
+const loadMore = async () => {
+	if (isLoadingMore.value || !hasMore.value) return
+	
+	try {
+		isLoadingMore.value = true
+		currentPage.value++
+		
+		const params = {
+			name: searchKeyword.value || undefined,
+			categoryId: selectedCategory.value || undefined,
+			current: currentPage.value,
+			size: pageSize.value
+		}
+		
+		Object.keys(params).forEach(key => {
+			if (params[key] === undefined || params[key] === '') {
+				delete params[key]
+			}
+		})
+		
+		const response = await api.goods.getGoodsList(params)
+		const rawData = response.data || []
+		
+		if (rawData.length === 0) {
+			hasMore.value = false
+		} else {
+			const newProducts = rawData.map(product => ({
+				...product,
+				rating: product.rating || (4.0 + Math.random() * 1.0).toFixed(1),
+				sales: product.sales || Math.floor(Math.random() * 100),
+				originalPrice: product.originalPrice || product.price * 1.5,
+				brand: product.brand || '未知品牌'
+			}))
+			
+			products.value = [...products.value, ...newProducts]
+			
+			if (rawData.length < pageSize.value) {
+				hasMore.value = false
+			}
+		}
+	} catch (error) {
+		console.error('加载更多商品失败:', error)
+		uni.showToast({
+			title: '加载失败，请重试',
+			icon: 'none'
+		})
+	} finally {
+		isLoadingMore.value = false
+	}
+}
+
 // 生命周期
 onMounted(async () => {
 	// 加载分类数据
@@ -503,7 +692,9 @@ onUnmounted(() => {
 }
 
 .search-icon {
-	font-size: 28rpx;
+	display: flex;
+	align-items: center;
+	justify-content: center;
 	margin-right: 20rpx;
 	color: #6c757d;
 }
@@ -515,49 +706,98 @@ onUnmounted(() => {
 	background: transparent;
 }
 
+.header-actions {
+	display: flex;
+	align-items: center;
+	gap: 20rpx;
+}
+
+.cart-btn {
+	position: relative;
+	width: 60rpx;
+	height: 60rpx;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.cart-btn .cart-icon {
+	color: #666;
+	transition: color 0.3s ease;
+}
+
+.cart-btn:active .cart-icon {
+	color: #27ae60;
+}
+
 .filter-btn {
 	font-size: 28rpx;
-	color: #27ae60;
+	color: #666;
 	padding: 20rpx;
+	font-weight: 500;
 }
 
 /* 分类标签 */
 .category-scroll {
 	background-color: white;
-	border-bottom: 1rpx solid #eee;
+	border-bottom: 1rpx solid #f0f0f0;
 }
 
 .category-list {
 	display: flex;
-	padding: 20rpx;
-	gap: 20rpx;
+	padding: 16rpx 20rpx;
+	gap: 12rpx;
 }
 
 .category-item {
-	padding: 16rpx 32rpx;
-	border-radius: 50rpx;
-	background-color: #f8f9fa;
+	padding: 12rpx 20rpx;
+	border-radius: 8rpx;
+	background-color: transparent;
+	border: none;
 	flex-shrink: 0;
+	transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+	cursor: pointer;
+	position: relative;
+}
+
+.category-item:active {
+	opacity: 0.7;
 }
 
 .category-item.active {
+	background-color: transparent;
+}
+
+.category-item.active::after {
+	content: '';
+	position: absolute;
+	bottom: 0;
+	left: 0;
+	right: 0;
+	height: 4rpx;
 	background-color: #27ae60;
+	border-radius: 2rpx;
 }
 
 .category-text {
-	font-size: 26rpx;
+	font-size: 24rpx;
 	color: #666;
+	transition: color 0.3s ease;
+	font-weight: 400;
+	position: relative;
+	z-index: 1;
 }
 
 .category-item.active .category-text {
-	color: white;
+	color: #27ae60;
+	font-weight: 600;
 }
 
 /* 排序栏 */
 .sort-bar {
 	display: flex;
 	background-color: white;
-	border-bottom: 1rpx solid #eee;
+	border-bottom: 1rpx solid #f0f0f0;
 }
 
 .sort-item {
@@ -565,13 +805,31 @@ onUnmounted(() => {
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	padding: 30rpx 20rpx;
-	border-right: 1rpx solid #eee;
-	transition: all 0.3s ease;
+	padding: 28rpx 20rpx;
+	border-right: 1rpx solid #f0f0f0;
+	transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+	position: relative;
+	cursor: pointer;
+}
+
+.sort-item:active {
+	background-color: #f8f9fa;
 }
 
 .sort-item.active {
-	background-color: #e8f5e8;
+	background-color: transparent;
+}
+
+.sort-item.active::after {
+	content: '';
+	position: absolute;
+	bottom: 0;
+	left: 50%;
+	transform: translateX(-50%);
+	width: 60rpx;
+	height: 4rpx;
+	background-color: #27ae60;
+	border-radius: 2rpx;
 }
 
 .sort-item:last-child {
@@ -581,22 +839,31 @@ onUnmounted(() => {
 .sort-text {
 	font-size: 26rpx;
 	color: #666;
-	margin-right: 10rpx;
+	margin-right: 8rpx;
 	transition: color 0.3s ease;
+	font-weight: 400;
 }
 
 .sort-item.active .sort-text {
 	color: #27ae60;
-	font-weight: bold;
+	font-weight: 600;
 }
 
 .sort-icon {
 	font-size: 20rpx;
 	color: #27ae60;
-	font-weight: bold;
+	font-weight: 600;
+	transition: transform 0.3s ease;
 }
 
 /* 产品网格 */
+/* 产品滚动容器 */
+.product-scroll {
+	height: calc(100vh - 400rpx);
+	overflow-y: auto;
+	-webkit-overflow-scrolling: touch;
+}
+
 .product-grid {
 	display: flex;
 	flex-wrap: wrap;
@@ -611,12 +878,69 @@ onUnmounted(() => {
 	overflow: hidden;
 	position: relative;
 	box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.1);
+	opacity: 0;
+	transform: translateY(30rpx);
+	animation: fadeInUp 0.6s ease-out forwards;
+	transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+	will-change: transform, box-shadow;
+}
+
+.product-card:active {
+	transform: translateY(30rpx) scale(0.98);
+	box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.15);
+}
+
+@keyframes fadeInUp {
+	from {
+		opacity: 0;
+		transform: translateY(30rpx);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+.product-image-wrapper {
+	position: relative;
+	width: 100%;
+	height: 300rpx;
+	overflow: hidden;
+	background-color: #f8f9fa;
 }
 
 .product-image {
 	width: 100%;
-	height: 300rpx;
+	height: 100%;
+	transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease;
+	object-fit: cover;
+	position: relative;
+	z-index: 2;
+	opacity: 1;
+}
+
+.product-card:active .product-image {
+	transform: scale(1.05);
+}
+
+.image-placeholder {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 100%;
+	height: 100%;
+	display: flex;
+	align-items: center;
+	justify-content: center;
 	background-color: #f8f9fa;
+	transition: opacity 0.3s ease;
+	z-index: 1;
+	pointer-events: none;
+}
+
+.placeholder-icon {
+	opacity: 0.3;
+	color: #999;
 }
 
 .product-info {
@@ -668,7 +992,7 @@ onUnmounted(() => {
 
 .product-price {
 	font-size: 32rpx;
-	color: #27ae60;
+	color: #e74c3c;
 	font-weight: bold;
 }
 
@@ -678,22 +1002,42 @@ onUnmounted(() => {
 	text-decoration: line-through;
 }
 
-.add-cart-btn {
+/* 购物车徽章 */
+.cart-badge {
 	position: absolute;
-	right: 20rpx;
-	bottom: 20rpx;
-	width: 60rpx;
-	height: 60rpx;
-	background-color: #27ae60;
-	border-radius: 50%;
-	display: flex;
-	align-items: center;
-	justify-content: center;
+	top: -8rpx;
+	right: -8rpx;
+	background-color: #e74c3c;
+	color: white;
+	font-size: 20rpx;
+	padding: 4rpx 10rpx;
+	border-radius: 20rpx;
+	min-width: 30rpx;
+	text-align: center;
+	line-height: 1.2;
+	border: 2rpx solid white;
+	z-index: 10;
 }
 
-.cart-icon {
-	font-size: 32rpx;
-	color: white;
+/* 加载更多提示 */
+.loading-more {
+	padding: 40rpx;
+	text-align: center;
+}
+
+.loading-text {
+	font-size: 26rpx;
+	color: #999;
+}
+
+.no-more {
+	padding: 40rpx;
+	text-align: center;
+}
+
+.no-more-text {
+	font-size: 24rpx;
+	color: #ccc;
 }
 
 /* 空状态 */
@@ -870,32 +1214,4 @@ onUnmounted(() => {
 	font-size: 28rpx;
 }
 
-/* 悬浮购物车 */
-.floating-cart {
-	position: fixed;
-	right: 40rpx;
-	bottom: 120rpx;
-	width: 100rpx;
-	height: 100rpx;
-	background-color: #27ae60;
-	border-radius: 50%;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	box-shadow: 0 8rpx 20rpx rgba(39, 174, 96, 0.3);
-	z-index: 999;
-}
-
-.cart-badge {
-	position: absolute;
-	top: -10rpx;
-	right: -10rpx;
-	background-color: #e74c3c;
-	color: white;
-	font-size: 20rpx;
-	padding: 8rpx 12rpx;
-	border-radius: 20rpx;
-	min-width: 30rpx;
-	text-align: center;
-}
 </style>

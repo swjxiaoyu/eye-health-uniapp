@@ -1,5 +1,12 @@
 <template>
 	<view class="container">
+		<!-- 自定义顶部栏 -->
+		<view class="custom-header">
+			<view class="header-content">
+				<text class="header-title">健康档案</text>
+			</view>
+		</view>
+		
 		<!-- 统计卡片 -->
 		<view class="stats-section">
 			<view class="stats-grid">
@@ -38,31 +45,10 @@
 			</scroll-view>
 		</view>
 
-		<!-- 数据来源切换 -->
-		<view class="data-source-section">
-			<view class="source-tabs">
-				<view 
-					:class="['source-tab', { active: dataSource === 'all' }]"
-					@click="dataSource = 'all'"
-				>
-					<text class="tab-icon">📋</text>
-					<text class="tab-text">全部档案</text>
-				</view>
-				<view 
-					:class="['source-tab', { active: dataSource === 'blockchain' }]"
-					@click="dataSource = 'blockchain'"
-				>
-					<text class="tab-icon">🔗</text>
-					<text class="tab-text">区块链档案</text>
-				</view>
-			</view>
-			<text class="source-tip">💡 所有档案数据存储在区块链，同时同步到数据库</text>
-		</view>
-
 		<!-- 健康档案列表 -->
 		<view class="records-section">
 			<view class="section-header">
-				<text class="section-title">{{ dataSource === 'all' ? '健康档案' : '区块链档案' }}</text>
+				<text class="section-title">健康档案</text>
 			</view>
 			
 			<!-- 加载状态 -->
@@ -77,10 +63,15 @@
 							<text class="record-title">{{ record.title }}</text>
 							<text class="record-date">{{ formatDate(record.date) }}</text>
 						</view>
-						<view class="record-badges">
-							<text class="badge blockchain">🔗 区块链存储</text>
-							<text class="badge score">{{ record.score }}分</text>
+					<view class="record-badges">
+						<view class="badge blockchain">
+							<component :is="renderIcon(Connection, 20, '#7b1fa2')" class="badge-icon" />
+							<text class="badge-text">区块链存储</text>
 						</view>
+						<view class="badge score">
+							<text class="badge-text">{{ record.score }}分</text>
+						</view>
+					</view>
 					</view>
 					
 					<view class="record-content">
@@ -92,15 +83,23 @@
 					</view>
 					
 					<view class="record-actions" @click.stop>
-						<button class="action-btn secondary" @click="editRecord(record.id)">编辑</button>
-						<button class="action-btn danger" @click="deleteRecord(record.id)">删除</button>
+						<button class="action-btn secondary" @click="editRecord(record.id)">
+							<component :is="renderIcon(Edit, 20, '#3498db')" class="btn-icon" />
+							<text class="btn-text">编辑</text>
+						</button>
+						<button class="action-btn danger" @click="deleteRecord(record.id)">
+							<component :is="renderIcon(Delete, 20, '#e74c3c')" class="btn-icon" />
+							<text class="btn-text">删除</text>
+						</button>
 					</view>
 				</view>
 			</view>
 
 			<!-- 空状态 -->
 			<view v-else class="empty-state">
-				<text class="empty-icon">📋</text>
+				<view class="empty-icon-wrapper">
+					<component :is="renderIcon(Folder, 80, '#cccccc')" />
+				</view>
 				<text class="empty-text">暂无健康档案</text>
 				<text class="empty-desc">点击上方按钮添加您的第一条健康记录</text>
 			</view>
@@ -154,22 +153,70 @@
 									<view class="grid-line" v-for="i in 4" :key="i"></view>
 								</view>
 								
-								<!-- 数据点连线 -->
+								<!-- 渐变填充区域 -->
+								<view class="chart-area-fill">
+									<!-- #ifdef H5 -->
+									<svg class="area-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+										<defs>
+											<linearGradient id="areaGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+												<stop offset="0%" stop-color="#3498db" stop-opacity="0.3" />
+												<stop offset="100%" stop-color="#3498db" stop-opacity="0.05" />
+											</linearGradient>
+										</defs>
+										<path 
+											:d="getAreaPath" 
+											fill="url(#areaGradient)"
+											stroke="none"
+										/>
+									</svg>
+									<!-- #endif -->
+									<!-- #ifndef H5 -->
+									<view class="area-fallback">
+										<view 
+											v-for="(point, index) in chartPoints" 
+											:key="index"
+											class="area-segment"
+											:style="{
+												left: index === 0 ? '0%' : chartPoints[index - 1].x + '%',
+												width: index === 0 ? point.x + '%' : (point.x - chartPoints[index - 1].x) + '%',
+												bottom: '0%',
+												height: ((point.y + (index === 0 ? 0 : chartPoints[index - 1].y)) / 2) + '%',
+												opacity: 0.15
+											}"
+										></view>
+									</view>
+									<!-- #endif -->
+								</view>
+								
+								<!-- 折线 -->
 								<view class="chart-line">
+									<view class="line-connector">
+										<view 
+											v-for="(point, index) in chartPoints" 
+											:key="index"
+											v-if="index > 0"
+											class="line-segment"
+											:style="getLineSegmentStyle(index)"
+										></view>
+									</view>
+								</view>
+								
+								<!-- 数据点 -->
+								<view class="chart-points">
 									<view 
 										v-for="(point, index) in chartPoints" 
 										:key="index"
 										class="data-point"
 										:style="{ 
 											left: point.x + '%', 
-											bottom: point.y + '%',
-											backgroundColor: getScoreColor(point.score)
+											bottom: point.y + '%'
 										}"
 										@click="showPointDetail(point)"
 									>
+										<view class="point-circle" :style="{ backgroundColor: getScoreColor(point.score) }"></view>
 										<view class="point-tooltip" v-if="point.showTooltip">
 											<text class="tooltip-text">{{ point.score.toFixed(1) }}分</text>
-											<text class="tooltip-date">{{ point.date }}</text>
+											<text class="tooltip-date">{{ formatDateShort(point.date) }}</text>
 										</view>
 									</view>
 								</view>
@@ -212,7 +259,9 @@
 				
 				<!-- 空状态 -->
 				<view v-else class="chart-empty">
-					<text class="empty-icon">📊</text>
+					<view class="empty-icon-wrapper">
+						<component :is="renderIcon(Document, 80, '#cccccc')" />
+					</view>
 					<text class="empty-text">暂无趋势数据</text>
 					<text class="empty-desc">添加健康档案后即可查看趋势</text>
 				</view>
@@ -221,19 +270,35 @@
 
 		<!-- 快速添加按钮 -->
 		<view class="floating-add" @click="quickAdd">
-			<text class="add-icon">+</text>
+			<component :is="renderIcon(Plus, 40, '#ffffff')" class="add-icon" />
 		</view>
+		
+		<!-- 自定义底部导航栏 -->
+		<custom-tabbar />
 	</view>
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
+import { ref, reactive, computed, onMounted, onUnmounted, h } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import { api } from '@/utils/api.js'
+// ElementPlus 图标
+import { Document, Edit, Delete, Plus } from '@element-plus/icons-vue'
+
+// 图标渲染函数
+const renderIcon = (IconComponent, size = 28, color = '#333') => {
+	return h(IconComponent, { 
+		class: 'icon-svg', 
+		style: { 
+			width: size + 'rpx', 
+			height: size + 'rpx',
+			color: color
+		} 
+	})
+}
 
 // 响应式数据
 const selectedCategory = ref(0)
-const dataSource = ref('all') // 'all'/'blockchain'
 const stats = reactive({
 	totalRecords: 0,
 	thisMonth: 0,
@@ -267,13 +332,7 @@ const chartPeriods = ref([
 const filteredRecords = computed(() => {
 	let records = healthRecords.value
 	
-	// 根据数据来源过滤（所有数据现在都来自区块链）
-	if (dataSource.value === 'blockchain') {
-		records = records.filter(record => record.source === 'blockchain')
-	}
-	// dataSource.value === 'all' 时不额外过滤
-	
-	// 根据分类过滤
+	// 根据分类过滤（所有数据都来自区块链，不需要根据数据来源过滤）
 	if (selectedCategory.value === 0) {
 		return records
 	}
@@ -309,7 +368,12 @@ const selectCategory = (categoryId) => {
 }
 
 const addRecord = () => {
-	navigation.navigate('/pages/add-health-record/add-health-record')
+	// 页面内已有添加记录的浮动按钮功能
+	// 如果需要添加记录，可以在当前页面实现
+	uni.showToast({
+		title: '请使用页面右上角的添加按钮',
+		icon: 'none'
+	})
 }
 
 const viewRecordDetail = (recordId) => {
@@ -348,8 +412,11 @@ const quickAdd = () => {
 	uni.showActionSheet({
 		itemList: ['视力检查', '眼压测量', '症状记录', '用药记录', '生活习惯'],
 		success: (res) => {
-			// 直接跳转到添加页面
-			navigation.navigate('/pages/add-health-record/add-health-record')
+			// 在当前页面实现快速添加功能
+			uni.showToast({
+				title: '请使用页面右上角的添加按钮',
+				icon: 'none'
+			})
 		}
 	})
 }
@@ -441,6 +508,48 @@ const formatDateShort = (dateString) => {
 	const month = date.getMonth() + 1
 	const day = date.getDate()
 	return `${month}/${day}`
+}
+
+// 生成折线路径点
+const getLinePoints = computed(() => {
+	if (chartPoints.value.length === 0) return ''
+	return chartPoints.value.map(point => `${point.x},${100 - point.y}`).join(' ')
+})
+
+// 生成面积填充路径
+const getAreaPath = computed(() => {
+	if (chartPoints.value.length === 0) return ''
+	const points = chartPoints.value
+	if (points.length === 1) {
+		// 单个点时，画一个小三角形
+		const x = points[0].x
+		const y = 100 - points[0].y
+		return `M ${x},100 L ${x},${y} L ${x + 2},100 Z`
+	}
+	let path = `M ${points[0].x},100 `
+	path += points.map(point => `L ${point.x},${100 - point.y}`).join(' ')
+	path += ` L ${points[points.length - 1].x},100 Z`
+	return path
+})
+
+// 生成折线段的样式
+const getLineSegmentStyle = (index) => {
+	if (chartPoints.value.length < 2 || index === 0) return {}
+	const prevPoint = chartPoints.value[index - 1]
+	const currentPoint = chartPoints.value[index]
+	
+	const dx = currentPoint.x - prevPoint.x
+	const dy = currentPoint.y - prevPoint.y
+	const distance = Math.sqrt(dx * dx + dy * dy) * 10 // 转换为rpx
+	const angle = Math.atan2(-dy, dx) * 180 / Math.PI
+	
+	return {
+		left: prevPoint.x + '%',
+		bottom: prevPoint.y + '%',
+		width: distance + 'rpx',
+		transform: `rotate(${angle}deg)`,
+		transformOrigin: 'left center'
+	}
 }
 
 const formatDate = (dateString) => {
@@ -666,13 +775,38 @@ const generateTags = (record) => {
 	min-height: 100vh;
 	background-color: #f5f5f5;
 	padding-bottom: 100rpx;
+	animation: fadeIn 0.5s ease-out;
+}
+
+/* 自定义顶部栏 */
+.custom-header {
+	background-color: #ffffff;
+	padding: 40rpx 40rpx 30rpx;
+	border-bottom: 1rpx solid #f0f0f0;
+	position: sticky;
+	top: 0;
+	z-index: 100;
+}
+
+.header-content {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.header-title {
+	font-size: 36rpx;
+	font-weight: 600;
+	color: #333;
 }
 
 /* 统计卡片 */
 .stats-section {
-	padding: 30rpx;
+	padding: 40rpx;
 	background-color: white;
 	margin-bottom: 20rpx;
+	animation: fadeInUp 0.6s ease-out 0.1s both;
+	box-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.03);
 }
 
 .stats-grid {
@@ -682,66 +816,127 @@ const generateTags = (record) => {
 
 .stat-card {
 	flex: 1;
-	background-color: #f8f9fa;
+	background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
 	border-radius: 20rpx;
 	padding: 30rpx 20rpx;
 	text-align: center;
+	transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+	box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.05);
+	position: relative;
+	overflow: hidden;
+}
+
+.stat-card::before {
+	content: '';
+	position: absolute;
+	top: 0;
+	left: -100%;
+	width: 100%;
+	height: 100%;
+	background: linear-gradient(90deg, transparent, rgba(52, 152, 219, 0.1), transparent);
+	transition: left 0.5s ease;
+}
+
+.stat-card:active::before {
+	left: 100%;
+}
+
+.stat-card:active {
+	transform: translateY(-2rpx);
+	box-shadow: 0 4rpx 12rpx rgba(52, 152, 219, 0.15);
 }
 
 .stat-number {
 	font-size: 48rpx;
 	font-weight: bold;
-	color: #27ae60;
+	color: #3498db;
 	display: block;
 	margin-bottom: 10rpx;
+	transition: all 0.3s ease;
+}
+
+.stat-card:active .stat-number {
+	transform: scale(1.05);
 }
 
 .stat-label {
 	font-size: 24rpx;
 	color: #666;
+	transition: color 0.3s ease;
 }
 
 /* 分类筛选 */
 .filter-section {
 	background-color: white;
 	margin-bottom: 20rpx;
+	animation: fadeInUp 0.6s ease-out 0.2s both;
+	box-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.03);
+	border-bottom: 1rpx solid #e9ecef;
 }
 
 .filter-scroll {
 	white-space: nowrap;
+	-webkit-overflow-scrolling: touch;
+	scroll-behavior: smooth;
 }
 
 .filter-list {
 	display: flex;
-	padding: 20rpx;
-	gap: 20rpx;
+	padding: 0 20rpx;
+	gap: 40rpx;
+	align-items: center;
 }
 
 .filter-item {
-	padding: 16rpx 32rpx;
-	border-radius: 50rpx;
-	background-color: #f8f9fa;
+	padding: 24rpx 0;
 	flex-shrink: 0;
+	transition: all 0.3s ease;
+	position: relative;
+	cursor: pointer;
 }
 
-.filter-item.active {
+.filter-item::after {
+	content: '';
+	position: absolute;
+	bottom: 0;
+	left: 0;
+	width: 0;
+	height: 4rpx;
 	background-color: #27ae60;
+	border-radius: 2rpx;
+	transition: width 0.3s ease;
+}
+
+.filter-item.active::after {
+	width: 100%;
 }
 
 .filter-text {
-	font-size: 26rpx;
+	font-size: 28rpx;
 	color: #666;
+	transition: all 0.3s ease;
+	position: relative;
+	z-index: 1;
+	font-weight: 400;
+	white-space: nowrap;
 }
 
 .filter-item.active .filter-text {
-	color: white;
+	color: #27ae60;
+	font-weight: 600;
+}
+
+.filter-item:active .filter-text {
+	opacity: 0.7;
 }
 
 /* 健康档案列表 */
 .records-section {
-	padding: 30rpx;
+	padding: 40rpx;
 	background-color: white;
 	margin-bottom: 20rpx;
+	animation: fadeInUp 0.6s ease-out 0.4s both;
+	box-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.03);
 }
 
 .section-header {
@@ -755,6 +950,20 @@ const generateTags = (record) => {
 	font-size: 32rpx;
 	font-weight: bold;
 	color: #333;
+	position: relative;
+	padding-left: 20rpx;
+}
+
+.section-title::before {
+	content: '';
+	position: absolute;
+	left: 0;
+	top: 50%;
+	transform: translateY(-50%);
+	width: 6rpx;
+	height: 28rpx;
+	background: linear-gradient(180deg, #3498db 0%, #5dade2 100%);
+	border-radius: 3rpx;
 }
 
 .header-actions {
@@ -786,10 +995,45 @@ const generateTags = (record) => {
 }
 
 .record-item {
-	background-color: #f8f9fa;
+	background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
 	border-radius: 20rpx;
 	padding: 30rpx;
 	margin-bottom: 20rpx;
+	transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+	box-shadow: 0 2rpx 12rpx rgba(0, 0, 0, 0.08);
+	border: 1rpx solid rgba(52, 152, 219, 0.1);
+	position: relative;
+	overflow: hidden;
+	opacity: 0;
+	transform: translateY(20rpx);
+	animation: slideInUp 0.5s ease-out forwards;
+}
+
+.record-item:nth-child(1) { animation-delay: 0.1s; }
+.record-item:nth-child(2) { animation-delay: 0.2s; }
+.record-item:nth-child(3) { animation-delay: 0.3s; }
+.record-item:nth-child(4) { animation-delay: 0.4s; }
+.record-item:nth-child(5) { animation-delay: 0.5s; }
+
+.record-item::before {
+	content: '';
+	position: absolute;
+	top: 0;
+	left: -100%;
+	width: 100%;
+	height: 100%;
+	background: linear-gradient(90deg, transparent, rgba(52, 152, 219, 0.05), transparent);
+	transition: left 0.6s ease;
+}
+
+.record-item:active::before {
+	left: 100%;
+}
+
+.record-item:active {
+	transform: translateY(-4rpx) scale(0.98);
+	box-shadow: 0 8rpx 24rpx rgba(52, 152, 219, 0.15);
+	border-color: rgba(52, 152, 219, 0.3);
 }
 
 .record-item:last-child {
@@ -836,58 +1080,6 @@ const generateTags = (record) => {
 	margin-left: 4rpx;
 }
 
-/* 数据来源切换 */
-.data-source-section {
-	padding: 30rpx;
-	background-color: white;
-	margin-bottom: 20rpx;
-}
-
-.source-tabs {
-	display: flex;
-	gap: 15rpx;
-}
-
-.source-tab {
-	flex: 1;
-	padding: 20rpx;
-	background-color: #f8f9fa;
-	border-radius: 12rpx;
-	border: 2rpx solid #e9ecef;
-	text-align: center;
-	transition: all 0.3s ease;
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	gap: 8rpx;
-}
-
-.source-tab.active {
-	background-color: #27ae60;
-	border-color: #27ae60;
-}
-
-.tab-icon {
-	font-size: 28rpx;
-}
-
-.tab-text {
-	font-size: 24rpx;
-	color: #666;
-}
-
-.source-tab.active .tab-text {
-	color: white;
-	font-weight: bold;
-}
-
-.source-tip {
-	font-size: 22rpx;
-	color: #999;
-	margin-top: 15rpx;
-	display: block;
-	text-align: center;
-}
 
 /* 记录标签 */
 .record-badges {
@@ -901,17 +1093,38 @@ const generateTags = (record) => {
 	padding: 8rpx 16rpx;
 	border-radius: 20rpx;
 	font-size: 20rpx;
+	transition: all 0.3s ease;
+	box-shadow: 0 2rpx 6rpx rgba(0, 0, 0, 0.1);
+	display: flex;
+	align-items: center;
+	gap: 6rpx;
+}
+
+.badge-icon {
+	flex-shrink: 0;
+	display: flex;
+	align-items: center;
+}
+
+.badge-text {
+	line-height: 1;
 }
 
 .badge.blockchain {
-	background-color: #f3e5f5;
+	background: linear-gradient(135deg, #f3e5f5 0%, #e1bee7 100%);
 	color: #7b1fa2;
+	font-weight: 500;
 }
 
 .badge.score {
-	background-color: #e8f5e8;
-	color: #27ae60;
+	background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+	color: #3498db;
 	font-weight: bold;
+}
+
+.badge:hover {
+	transform: scale(1.05);
+	box-shadow: 0 4rpx 8rpx rgba(0, 0, 0, 0.15);
 }
 
 .record-content {
@@ -932,11 +1145,19 @@ const generateTags = (record) => {
 }
 
 .tag {
-	background-color: #e8f5e8;
-	color: #27ae60;
+	background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+	color: #3498db;
 	padding: 8rpx 16rpx;
 	border-radius: 20rpx;
 	font-size: 22rpx;
+	transition: all 0.3s ease;
+	box-shadow: 0 2rpx 4rpx rgba(52, 152, 219, 0.1);
+	border: 1rpx solid rgba(52, 152, 219, 0.2);
+}
+
+.tag:hover {
+	transform: translateY(-2rpx);
+	box-shadow: 0 4rpx 8rpx rgba(52, 152, 219, 0.2);
 }
 
 .record-actions {
@@ -950,18 +1171,88 @@ const generateTags = (record) => {
 	border-radius: 50rpx;
 	font-size: 24rpx;
 	border: none;
+	transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+	position: relative;
+	overflow: hidden;
+}
+
+.action-btn::before {
+	content: '';
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: 0;
+	height: 0;
+	border-radius: 50%;
+	background: rgba(255, 255, 255, 0.3);
+	transform: translate(-50%, -50%);
+	transition: width 0.4s ease, height 0.4s ease;
+}
+
+.action-btn:active::before {
+	width: 300rpx;
+	height: 300rpx;
+}
+
+.action-btn {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8rpx;
+}
+
+.btn-icon {
+	flex-shrink: 0;
+	display: flex;
+	align-items: center;
+}
+
+.btn-text {
+	line-height: 1;
 }
 
 .action-btn.secondary {
-	background-color: #f8f9fa;
-	color: #27ae60;
-	border: 2rpx solid #27ae60;
+	background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+	color: #3498db;
+	border: 2rpx solid #3498db;
+	box-shadow: 0 2rpx 8rpx rgba(52, 152, 219, 0.1);
+}
+
+.action-btn.secondary .icon-svg {
+	color: #3498db !important;
+}
+
+.action-btn.secondary:active {
+	background: linear-gradient(135deg, #3498db 0%, #5dade2 100%);
+	color: white;
+	transform: scale(0.95);
+	box-shadow: 0 4rpx 12rpx rgba(52, 152, 219, 0.3);
+}
+
+.action-btn.secondary:active .icon-svg {
+	color: #ffffff !important;
 }
 
 .action-btn.danger {
-	background-color: #f8f9fa;
+	background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
 	color: #e74c3c;
 	border: 2rpx solid #e74c3c;
+	box-shadow: 0 2rpx 8rpx rgba(231, 76, 60, 0.1);
+}
+
+.action-btn.danger .icon-svg {
+	color: #e74c3c !important;
+}
+
+.action-btn.danger:active {
+	background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+	color: white;
+	transform: scale(0.95);
+	box-shadow: 0 4rpx 12rpx rgba(231, 76, 60, 0.3);
+}
+
+.action-btn.danger:active .icon-svg {
+	color: #ffffff !important;
 }
 
 /* 加载状态 */
@@ -1007,9 +1298,11 @@ const generateTags = (record) => {
 
 /* 健康趋势图表 */
 .chart-section {
-	padding: 30rpx;
+	padding: 40rpx;
 	background-color: white;
 	margin-bottom: 20rpx;
+	animation: fadeInUp 0.6s ease-out 0.5s both;
+	box-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.03);
 }
 
 .chart-controls {
@@ -1020,22 +1313,54 @@ const generateTags = (record) => {
 .period-btn {
 	padding: 12rpx 24rpx;
 	border-radius: 50rpx;
-	background-color: #f8f9fa;
+	background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
 	border: 2rpx solid #e9ecef;
+	transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+	position: relative;
+	overflow: hidden;
+	box-shadow: 0 2rpx 4rpx rgba(0, 0, 0, 0.05);
+}
+
+.period-btn::before {
+	content: '';
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: 0;
+	height: 0;
+	border-radius: 50%;
+	background: rgba(52, 152, 219, 0.1);
+	transform: translate(-50%, -50%);
+	transition: width 0.4s ease, height 0.4s ease;
+}
+
+.period-btn:active::before {
+	width: 200rpx;
+	height: 200rpx;
+}
+
+.period-btn:active {
+	transform: scale(0.95);
 }
 
 .period-btn.active {
-	background-color: #27ae60;
-	border-color: #27ae60;
+	background: linear-gradient(135deg, #3498db 0%, #5dade2 100%);
+	border-color: #3498db;
+	box-shadow: 0 4rpx 12rpx rgba(52, 152, 219, 0.3);
+	transform: scale(1.05);
 }
 
 .period-text {
 	font-size: 24rpx;
 	color: #666;
+	transition: all 0.3s ease;
+	position: relative;
+	z-index: 1;
 }
 
 .period-btn.active .period-text {
 	color: white;
+	font-weight: 600;
 }
 
 .chart-container {
@@ -1132,7 +1457,53 @@ const generateTags = (record) => {
 .grid-line:nth-child(3) { top: 60%; }
 .grid-line:nth-child(4) { top: 80%; }
 
+.chart-area-fill {
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	z-index: 1;
+	pointer-events: none;
+}
+
+.area-svg {
+	width: 100%;
+	height: 100%;
+}
+
+.area-fallback {
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	display: flex;
+	align-items: flex-end;
+}
+
+.area-segment {
+	position: absolute;
+	background: linear-gradient(to top, rgba(52, 152, 219, 0.3), rgba(52, 152, 219, 0.05));
+	border-radius: 2rpx;
+}
+
 .chart-line {
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	z-index: 2;
+	pointer-events: none;
+}
+
+.line-svg {
+	width: 100%;
+	height: 100%;
+}
+
+.line-connector {
 	position: absolute;
 	top: 0;
 	left: 0;
@@ -1140,19 +1511,42 @@ const generateTags = (record) => {
 	bottom: 0;
 }
 
-.data-point {
+.line-segment {
 	position: absolute;
-	width: 20rpx;
-	height: 20rpx;
-	border-radius: 50%;
-	border: 3rpx solid white;
-	box-shadow: 0 2rpx 8rpx rgba(0,0,0,0.1);
-	transform: translate(-50%, 50%);
+	height: 4rpx;
+	background: linear-gradient(90deg, #3498db 0%, #5dade2 100%);
+	border-radius: 2rpx;
+	box-shadow: 0 1rpx 3rpx rgba(52, 152, 219, 0.3);
+}
+
+.chart-points {
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 0;
+	bottom: 0;
 	z-index: 10;
 }
 
-.data-point:active {
-	transform: translate(-50%, 50%) scale(1.2);
+.data-point {
+	position: absolute;
+	transform: translate(-50%, 50%);
+	cursor: pointer;
+	transition: all 0.3s ease;
+}
+
+.point-circle {
+	width: 16rpx;
+	height: 16rpx;
+	border-radius: 50%;
+	border: 3rpx solid white;
+	box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.15);
+	transition: all 0.3s ease;
+}
+
+.data-point:active .point-circle {
+	transform: scale(1.5);
+	box-shadow: 0 4rpx 12rpx rgba(52, 152, 219, 0.4);
 }
 
 .point-tooltip {
@@ -1245,10 +1639,16 @@ const generateTags = (record) => {
 	padding: 100rpx 40rpx;
 }
 
-.empty-icon {
-	font-size: 80rpx;
+.chart-empty .empty-icon-wrapper {
+	display: flex;
+	align-items: center;
+	justify-content: center;
 	margin-bottom: 30rpx;
 	opacity: 0.5;
+}
+
+.chart-empty .empty-icon-wrapper .icon-svg {
+	opacity: 0.6;
 }
 
 .empty-text {
@@ -1271,18 +1671,95 @@ const generateTags = (record) => {
 	bottom: 120rpx;
 	width: 100rpx;
 	height: 100rpx;
-	background-color: #27ae60;
+	background: linear-gradient(135deg, #3498db 0%, #5dade2 100%);
 	border-radius: 50%;
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	box-shadow: 0 8rpx 20rpx rgba(39, 174, 96, 0.3);
+	box-shadow: 0 8rpx 24rpx rgba(52, 152, 219, 0.4);
 	z-index: 999;
+	transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+	animation: float 3s ease-in-out infinite;
+}
+
+.floating-add::before {
+	content: '';
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: 0;
+	height: 0;
+	border-radius: 50%;
+	background: rgba(255, 255, 255, 0.3);
+	transform: translate(-50%, -50%);
+	transition: width 0.4s ease, height 0.4s ease;
+}
+
+.floating-add:active::before {
+	width: 200rpx;
+	height: 200rpx;
+}
+
+.floating-add:active {
+	transform: scale(0.9);
+	box-shadow: 0 4rpx 16rpx rgba(52, 152, 219, 0.5);
 }
 
 .add-icon {
-	font-size: 40rpx;
-	color: white;
-	font-weight: bold;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	transition: transform 0.3s ease;
+	position: relative;
+	z-index: 1;
+}
+
+.add-icon .icon-svg {
+	color: #ffffff !important;
+}
+
+.floating-add:active .add-icon {
+	transform: rotate(90deg);
+}
+
+/* 动画定义 */
+@keyframes fadeIn {
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
+	}
+}
+
+@keyframes fadeInUp {
+	from {
+		opacity: 0;
+		transform: translateY(30rpx);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+@keyframes slideInUp {
+	from {
+		opacity: 0;
+		transform: translateY(20rpx);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+@keyframes float {
+	0%, 100% {
+		transform: translateY(0);
+	}
+	50% {
+		transform: translateY(-10rpx);
+	}
 }
 </style>

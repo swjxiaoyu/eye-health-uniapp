@@ -2,7 +2,11 @@
 	<view class="container">
 		<!-- 头部 -->
 		<view class="header">
+			<view class="header-left" @click="goBack">
+				<component :is="renderIcon(ArrowLeft, 32, '#333')" />
+			</view>
 			<text class="title">我的收藏</text>
+			<view class="header-right"></view>
 		</view>
 		
 		<!-- 分类标签 -->
@@ -47,15 +51,20 @@
 						</view>
 						<view class="product-actions">
 							<view class="action-btn" @click.stop="removeFromFavorites(product.id, 'product')">
-								<text class="action-icon">❤️</text>
+								<component :is="renderIcon(StarFilled, 24, '#e74c3c')" />
 							</view>
 						</view>
 					</view>
 				</view>
 				<view v-else class="empty-state">
-					<image class="empty-icon" src="/static/images/empty-favorite.png" mode="aspectFit"></image>
+					<view class="empty-icon-wrapper">
+						<component :is="renderIcon(Star, 120, '#ccc')" />
+					</view>
 					<text class="empty-text">暂无收藏的护眼产品</text>
-					<button class="go-shopping-btn" @click="goShopping">去逛逛</button>
+					<button class="go-shopping-btn" @click="goShopping">
+						<component :is="renderIcon(ShoppingBag, 28, '#ffffff')" class="btn-icon" />
+						<text class="btn-text">去逛逛</text>
+					</button>
 				</view>
 			</view>
 			
@@ -68,7 +77,9 @@
 						:key="record.id"
 						@click="viewRecord(record)"
 					>
-						<view class="record-icon">📋</view>
+						<view class="record-icon-wrapper">
+							<component :is="renderIcon(Document, 48, '#3498db')" />
+						</view>
 						<view class="record-info">
 							<text class="record-name">{{ record.name }}</text>
 							<text class="record-desc">{{ record.description }}</text>
@@ -76,15 +87,20 @@
 						</view>
 						<view class="record-actions">
 							<view class="action-btn" @click.stop="removeFromFavorites(record.id, 'record')">
-								<text class="action-icon">❤️</text>
+								<component :is="renderIcon(StarFilled, 24, '#e74c3c')" />
 							</view>
 						</view>
 					</view>
 				</view>
 				<view v-else class="empty-state">
-					<image class="empty-icon" src="/static/images/empty-favorite.png" mode="aspectFit"></image>
+					<view class="empty-icon-wrapper">
+						<component :is="renderIcon(Document, 120, '#ccc')" />
+					</view>
 					<text class="empty-text">暂无收藏的健康档案</text>
-					<button class="go-shopping-btn" @click="goToHealthRecord">去创建</button>
+					<button class="go-shopping-btn" @click="goToHealthRecord">
+						<component :is="renderIcon(Plus, 28, '#ffffff')" class="btn-icon" />
+						<text class="btn-text">去创建</text>
+					</button>
 				</view>
 			</view>
 			
@@ -109,15 +125,20 @@
 						</view>
 						<view class="article-actions">
 							<view class="action-btn" @click.stop="removeFromFavorites(article.id, 'article')">
-								<text class="action-icon">❤️</text>
+								<component :is="renderIcon(StarFilled, 24, '#e74c3c')" />
 							</view>
 						</view>
 					</view>
 				</view>
 				<view v-else class="empty-state">
-					<image class="empty-icon" src="/static/images/empty-favorite.png" mode="aspectFit"></image>
+					<view class="empty-icon-wrapper">
+						<component :is="renderIcon(Document, 120, '#ccc')" />
+					</view>
 					<text class="empty-text">暂无收藏的健康知识</text>
-					<button class="go-shopping-btn" @click="goToKnowledge">去学习</button>
+					<button class="go-shopping-btn" @click="goToKnowledge">
+						<component :is="renderIcon(Reading, 28, '#ffffff')" class="btn-icon" />
+						<text class="btn-text">去学习</text>
+					</button>
 				</view>
 			</view>
 			
@@ -130,7 +151,9 @@
 						:key="service.id"
 						@click="viewService(service)"
 					>
-						<view class="service-icon">🏥</view>
+						<view class="service-icon-wrapper">
+							<component :is="renderIcon(Service, 48, '#3498db')" />
+						</view>
 						<view class="service-info">
 							<text class="service-name">{{ service.name }}</text>
 							<text class="service-desc">{{ service.description }}</text>
@@ -141,15 +164,20 @@
 						</view>
 						<view class="service-actions">
 							<view class="action-btn" @click.stop="removeFromFavorites(service.id, 'service')">
-								<text class="action-icon">❤️</text>
+								<component :is="renderIcon(StarFilled, 24, '#e74c3c')" />
 							</view>
 						</view>
 					</view>
 				</view>
 				<view v-else class="empty-state">
-					<image class="empty-icon" src="/static/images/empty-favorite.png" mode="aspectFit"></image>
+					<view class="empty-icon-wrapper">
+						<component :is="renderIcon(Service, 120, '#ccc')" />
+					</view>
 					<text class="empty-text">暂无收藏的服务项目</text>
-					<button class="go-shopping-btn" @click="goToServices">去预约</button>
+					<button class="go-shopping-btn" @click="goToServices">
+						<component :is="renderIcon(Calendar, 28, '#ffffff')" class="btn-icon" />
+						<text class="btn-text">去预约</text>
+					</button>
 				</view>
 			</view>
 		</view>
@@ -162,10 +190,29 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, h } from 'vue'
 import { navigation } from '@/utils/navigation.js'
 import api from '@/utils/api.js'
 import { checkLoginAndRedirect } from '@/utils/auth.js'
+// ElementPlus 图标
+import { ArrowLeft, StarFilled, ShoppingBag, Plus, Reading, Calendar, Document, Service } from '@element-plus/icons-vue'
+
+// 图标渲染函数
+const renderIcon = (IconComponent, size = 28, color = '#333') => {
+	return h(IconComponent, { 
+		class: 'icon-svg', 
+		style: { 
+			width: size + 'rpx', 
+			height: size + 'rpx',
+			color: color
+		} 
+	})
+}
+
+// 返回上一页
+const goBack = () => {
+	navigation.goBack()
+}
 
 // 响应式数据
 const currentTab = ref('products')
@@ -402,22 +449,49 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.container {
-	min-height: 100vh;
-	background-color: #f5f5f5;
+.header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 50rpx 30rpx 30rpx;
+	background-color: white;
+	color: #333;
+	box-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.05);
+	position: relative;
 }
 
-.header {
-	padding: 30rpx;
-	background-color: white;
-	text-align: center;
-	border-bottom: 1rpx solid #eee;
+.header-left {
+	width: 60rpx;
+	height: 60rpx;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 50%;
+	background: rgba(0, 0, 0, 0.05);
+	transition: all 0.3s ease;
+}
+
+.header-left:active {
+	background: rgba(0, 0, 0, 0.1);
+	transform: scale(0.95);
 }
 
 .title {
-	font-size: 32rpx;
-	font-weight: bold;
+	font-size: 36rpx;
+	font-weight: 600;
 	color: #333;
+	flex: 1;
+	text-align: center;
+	letter-spacing: 2rpx;
+}
+
+.header-right {
+	width: 60rpx;
+}
+
+.container {
+	min-height: 100vh;
+	background-color: #f5f5f5;
 }
 
 .category-tabs {
@@ -452,7 +526,7 @@ onMounted(() => {
 	transform: translateX(-50%);
 	width: 60rpx;
 	height: 4rpx;
-	background-color: #4CAF50;
+	background: linear-gradient(135deg, #3498db 0%, #5dade2 100%);
 	border-radius: 2rpx;
 }
 
@@ -462,8 +536,8 @@ onMounted(() => {
 }
 
 .tab-item.active .tab-text {
-	color: #4CAF50;
-	font-weight: bold;
+	color: #3498db;
+	font-weight: 600;
 }
 
 .favorites-content {
@@ -494,11 +568,16 @@ onMounted(() => {
 	margin-right: 20rpx;
 }
 
-.record-icon, .service-icon {
-	font-size: 60rpx;
-	margin-right: 20rpx;
+.record-icon-wrapper, .service-icon-wrapper {
 	width: 120rpx;
-	text-align: center;
+	height: 120rpx;
+	border-radius: 12rpx;
+	background: linear-gradient(135deg, rgba(52, 152, 219, 0.1) 0%, rgba(52, 152, 219, 0.05) 100%);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	margin-right: 20rpx;
+	flex-shrink: 0;
 }
 
 .product-info, .record-info, .article-info, .service-info {
@@ -548,8 +627,8 @@ onMounted(() => {
 
 .tag {
 	font-size: 20rpx;
-	color: #4CAF50;
-	background-color: #E8F5E8;
+	color: #3498db;
+	background-color: #EBF5FB;
 	padding: 4rpx 8rpx;
 	border-radius: 8rpx;
 }
@@ -591,11 +670,30 @@ onMounted(() => {
 	align-items: center;
 	justify-content: center;
 	border-radius: 30rpx;
-	background-color: #FFEBEE;
+	background-color: rgba(231, 76, 60, 0.1);
+	transition: all 0.3s ease;
 }
 
-.action-icon {
-	font-size: 24rpx;
+.action-btn:active {
+	background-color: rgba(231, 76, 60, 0.2);
+	transform: scale(0.95);
+}
+
+.empty-icon-wrapper {
+	width: 200rpx;
+	height: 200rpx;
+	margin-bottom: 40rpx;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	opacity: 0.4;
+}
+
+.empty-text {
+	font-size: 28rpx;
+	color: #333;
+	margin-bottom: 40rpx;
+	font-weight: 600;
 }
 
 .empty-state {
@@ -606,26 +704,31 @@ onMounted(() => {
 	padding: 100rpx 40rpx;
 }
 
-.empty-icon {
-	width: 200rpx;
-	height: 200rpx;
-	margin-bottom: 40rpx;
-	opacity: 0.6;
-}
-
-.empty-text {
-	font-size: 28rpx;
-	color: #999;
-	margin-bottom: 40rpx;
-}
-
 .go-shopping-btn {
 	padding: 20rpx 40rpx;
-	background-color: #4CAF50;
+	background: linear-gradient(135deg, #3498db 0%, #5dade2 100%);
 	color: white;
 	border-radius: 30rpx;
 	font-size: 28rpx;
 	border: none;
+	display: flex;
+	align-items: center;
+	gap: 12rpx;
+	box-shadow: 0 4rpx 16rpx rgba(52, 152, 219, 0.3);
+	transition: all 0.3s ease;
+}
+
+.go-shopping-btn:active {
+	transform: translateY(1rpx);
+	box-shadow: 0 2rpx 8rpx rgba(52, 152, 219, 0.2);
+}
+
+.btn-icon {
+	flex-shrink: 0;
+}
+
+.btn-text {
+	font-weight: 600;
 }
 
 .loading-state {

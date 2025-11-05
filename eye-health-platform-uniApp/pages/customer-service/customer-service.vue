@@ -1,12 +1,20 @@
 <template>
 	<view class="container">
 		<!-- 头部 -->
-	
+		<view class="header">
+			<view class="header-left" @click="goBack">
+				<component :is="renderIcon(ArrowLeft, 32, '#333')" />
+			</view>
+			<text class="title">客服中心</text>
+			<view class="header-right"></view>
+		</view>
 		
 		<!-- 在线客服入口 -->
 		<view class="online-service-section">
 			<view class="service-card" @click="startOnlineChat">
-				<view class="service-icon">💬</view>
+				<view class="service-icon-wrapper">
+					<component :is="renderIcon(ChatDotRound, 48, '#3498db')" />
+				</view>
 				<view class="service-info">
 					<text class="service-title">在线客服</text>
 					<text class="service-desc">7×24小时在线服务</text>
@@ -20,40 +28,52 @@
 		
 		<!-- 联系方式 -->
 		<view class="contact-section">
-			<text class="section-title">联系方式</text>
+			<view class="section-header">
+				<component :is="renderIcon(Phone, 28, '#3498db')" class="section-icon" />
+				<text class="section-title">联系方式</text>
+			</view>
 			<view class="contact-list">
 				<view class="contact-item" @click="makePhoneCall">
-					<view class="contact-icon phone">📞</view>
+					<view class="contact-icon-wrapper">
+						<component :is="renderIcon(Phone, 28, '#3498db')" />
+					</view>
 					<view class="contact-info">
 						<text class="contact-title">客服热线</text>
 						<text class="contact-desc">400-888-8888</text>
 					</view>
-					<text class="contact-arrow">></text>
+					<component :is="renderIcon(ArrowLeft, 20, '#ccc')" class="contact-arrow" style="transform: rotate(180deg);" />
 				</view>
 				
 				<view class="contact-item" @click="sendEmail">
-					<view class="contact-icon email">📧</view>
+					<view class="contact-icon-wrapper">
+						<component :is="renderIcon(Message, 28, '#3498db')" />
+					</view>
 					<view class="contact-info">
 						<text class="contact-title">邮箱客服</text>
 						<text class="contact-desc">service@eyehealth.com</text>
 					</view>
-					<text class="contact-arrow">></text>
+					<component :is="renderIcon(ArrowLeft, 20, '#ccc')" class="contact-arrow" style="transform: rotate(180deg);" />
 				</view>
 				
 				<view class="contact-item" @click="openWechat">
-					<view class="contact-icon wechat">💬</view>
+					<view class="contact-icon-wrapper">
+						<component :is="renderIcon(ChatDotRound, 28, '#3498db')" />
+					</view>
 					<view class="contact-info">
 						<text class="contact-title">微信客服</text>
 						<text class="contact-desc">扫码添加客服微信</text>
 					</view>
-					<text class="contact-arrow">></text>
+					<component :is="renderIcon(ArrowLeft, 20, '#ccc')" class="contact-arrow" style="transform: rotate(180deg);" />
 				</view>
 			</view>
 		</view>
 		
 		<!-- 常见问题 -->
 		<view class="faq-section">
-			<text class="section-title">常见问题</text>
+			<view class="section-header">
+				<component :is="renderIcon(QuestionFilled, 28, '#3498db')" class="section-icon" />
+				<text class="section-title">常见问题</text>
+			</view>
 			<view class="faq-list">
 				<view 
 					class="faq-item" 
@@ -63,7 +83,7 @@
 				>
 					<view class="faq-question">
 						<text class="question-text">{{ faq.question }}</text>
-						<text class="question-arrow" :class="{ active: faq.expanded }">></text>
+						<component :is="renderIcon(ArrowLeft, 20, '#999')" class="question-arrow" :class="{ active: faq.expanded }" style="transform: rotate(90deg);" />
 					</view>
 					<view class="faq-answer" v-if="faq.expanded">
 						<text class="answer-text">{{ faq.answer }}</text>
@@ -74,7 +94,10 @@
 		
 		<!-- 服务时间 -->
 		<view class="service-time-section">
-			<text class="section-title">服务时间</text>
+			<view class="section-header">
+				<component :is="renderIcon(Clock, 28, '#3498db')" class="section-icon" />
+				<text class="section-title">服务时间</text>
+			</view>
 			<view class="time-card">
 				<view class="time-item">
 					<text class="time-label">在线客服</text>
@@ -94,12 +117,14 @@
 		<!-- 意见反馈 -->
 		<view class="feedback-section">
 			<view class="feedback-card" @click="openFeedback">
-				<view class="feedback-icon">📝</view>
+				<view class="feedback-icon-wrapper">
+					<component :is="renderIcon(Edit, 32, '#3498db')" />
+				</view>
 				<view class="feedback-info">
 					<text class="feedback-title">意见反馈</text>
 					<text class="feedback-desc">您的建议是我们改进的动力</text>
 				</view>
-				<text class="feedback-arrow">></text>
+				<component :is="renderIcon(ArrowLeft, 20, '#ccc')" class="feedback-arrow" style="transform: rotate(180deg);" />
 			</view>
 		</view>
 		
@@ -108,7 +133,9 @@
 			<view class="modal-content" @click.stop>
 				<view class="modal-header">
 					<text class="modal-title">微信客服</text>
-					<text class="modal-close" @click="closeWechatModal">×</text>
+					<view class="modal-close" @click="closeWechatModal">
+						<component :is="renderIcon(CircleClose, 40, '#999')" />
+					</view>
 				</view>
 				<view class="modal-body">
 					<image class="qr-code" src="/static/images/wechat-qr.jpg" mode="aspectFit"></image>
@@ -121,8 +148,27 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, h } from 'vue'
 import { navigation } from '@/utils/navigation.js'
+// ElementPlus 图标
+import { ArrowLeft, ChatDotRound, Phone, Message, QuestionFilled, Clock, Edit, CircleClose } from '@element-plus/icons-vue'
+
+// 图标渲染函数
+const renderIcon = (IconComponent, size = 28, color = '#333') => {
+	return h(IconComponent, { 
+		class: 'icon-svg', 
+		style: { 
+			width: size + 'rpx', 
+			height: size + 'rpx',
+			color: color
+		} 
+	})
+}
+
+// 返回上一页
+const goBack = () => {
+	navigation.goBack()
+}
 
 // 响应式数据
 const showWechatModal = ref(false)
@@ -232,22 +278,50 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.container {
-	min-height: 100vh;
-	background-color: #f5f5f5;
+/* 头部样式 */
+.header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 50rpx 30rpx 30rpx;
+	background-color: white;
+	color: #333;
+	box-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.05);
+	position: relative;
 }
 
-.header {
-	padding: 30rpx;
-	background-color: white;
-	text-align: center;
-	border-bottom: 1rpx solid #eee;
+.header-left {
+	width: 60rpx;
+	height: 60rpx;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 50%;
+	background: rgba(0, 0, 0, 0.05);
+	transition: all 0.3s ease;
+}
+
+.header-left:active {
+	background: rgba(0, 0, 0, 0.1);
+	transform: scale(0.95);
 }
 
 .title {
-	font-size: 32rpx;
-	font-weight: bold;
+	font-size: 36rpx;
+	font-weight: 600;
 	color: #333;
+	flex: 1;
+	text-align: center;
+	letter-spacing: 2rpx;
+}
+
+.header-right {
+	width: 60rpx;
+}
+
+.container {
+	min-height: 100vh;
+	background-color: #f5f5f5;
 }
 
 .online-service-section {
@@ -263,59 +337,58 @@ onMounted(() => {
 	box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.1);
 }
 
-.service-icon {
-	font-size: 60rpx;
+.service-icon-wrapper {
+	width: 100rpx;
+	height: 100rpx;
+	border-radius: 20rpx;
+	background: linear-gradient(135deg, rgba(52, 152, 219, 0.1) 0%, rgba(52, 152, 219, 0.05) 100%);
+	display: flex;
+	align-items: center;
+	justify-content: center;
 	margin-right: 20rpx;
-}
-
-.service-info {
-	flex: 1;
-}
-
-.service-title {
-	font-size: 32rpx;
-	font-weight: bold;
-	color: #333;
-	display: block;
-	margin-bottom: 8rpx;
-}
-
-.service-desc {
-	font-size: 24rpx;
-	color: #666;
 }
 
 .service-status {
 	display: flex;
 	align-items: center;
+	gap: 8rpx;
 }
 
 .status-dot {
 	width: 16rpx;
 	height: 16rpx;
 	border-radius: 8rpx;
-	margin-right: 8rpx;
 }
 
 .status-dot.online {
-	background-color: #4CAF50;
+	background-color: #27ae60;
 }
 
 .status-text {
 	font-size: 24rpx;
-	color: #4CAF50;
+	color: #27ae60;
+	font-weight: 500;
 }
 
 .contact-section, .faq-section, .service-time-section, .feedback-section {
 	padding: 20rpx;
 }
 
+.section-header {
+	display: flex;
+	align-items: center;
+	gap: 12rpx;
+	margin-bottom: 20rpx;
+}
+
+.section-icon {
+	flex-shrink: 0;
+}
+
 .section-title {
 	font-size: 28rpx;
-	font-weight: bold;
+	font-weight: 600;
 	color: #333;
-	margin-bottom: 20rpx;
-	display: block;
 }
 
 .contact-list {
@@ -335,33 +408,29 @@ onMounted(() => {
 	border-bottom: none;
 }
 
-.contact-icon {
-	font-size: 40rpx;
-	margin-right: 20rpx;
+.contact-icon-wrapper {
 	width: 60rpx;
-	text-align: center;
-}
-
-.contact-info {
-	flex: 1;
-}
-
-.contact-title {
-	font-size: 28rpx;
-	color: #333;
-	font-weight: bold;
-	display: block;
-	margin-bottom: 8rpx;
-}
-
-.contact-desc {
-	font-size: 24rpx;
-	color: #666;
+	height: 60rpx;
+	border-radius: 12rpx;
+	background: linear-gradient(135deg, rgba(52, 152, 219, 0.1) 0%, rgba(52, 152, 219, 0.05) 100%);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	margin-right: 20rpx;
+	flex-shrink: 0;
 }
 
 .contact-arrow {
-	font-size: 24rpx;
-	color: #ccc;
+	flex-shrink: 0;
+}
+
+.question-arrow {
+	flex-shrink: 0;
+	transition: transform 0.3s ease;
+}
+
+.question-arrow.active {
+	transform: rotate(270deg);
 }
 
 .faq-list {
@@ -388,17 +457,7 @@ onMounted(() => {
 	flex: 1;
 	font-size: 28rpx;
 	color: #333;
-}
-
-.question-arrow {
-	font-size: 24rpx;
-	color: #ccc;
-	transform: rotate(90deg);
-	transition: transform 0.3s ease;
-}
-
-.question-arrow.active {
-	transform: rotate(270deg);
+	font-weight: 500;
 }
 
 .faq-answer {
@@ -449,31 +508,36 @@ onMounted(() => {
 	align-items: center;
 }
 
-.feedback-icon {
-	font-size: 40rpx;
+.feedback-icon-wrapper {
+	width: 60rpx;
+	height: 60rpx;
+	border-radius: 12rpx;
+	background: linear-gradient(135deg, rgba(52, 152, 219, 0.1) 0%, rgba(52, 152, 219, 0.05) 100%);
+	display: flex;
+	align-items: center;
+	justify-content: center;
 	margin-right: 20rpx;
-}
-
-.feedback-info {
-	flex: 1;
-}
-
-.feedback-title {
-	font-size: 28rpx;
-	color: #333;
-	font-weight: bold;
-	display: block;
-	margin-bottom: 8rpx;
-}
-
-.feedback-desc {
-	font-size: 24rpx;
-	color: #666;
+	flex-shrink: 0;
 }
 
 .feedback-arrow {
-	font-size: 24rpx;
-	color: #ccc;
+	flex-shrink: 0;
+}
+
+.modal-close {
+	width: 60rpx;
+	height: 60rpx;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 50%;
+	background: rgba(0, 0, 0, 0.05);
+	transition: all 0.3s ease;
+}
+
+.modal-close:active {
+	background: rgba(0, 0, 0, 0.1);
+	transform: scale(0.95);
 }
 
 .wechat-modal {
@@ -511,8 +575,19 @@ onMounted(() => {
 }
 
 .modal-close {
-	font-size: 40rpx;
-	color: #ccc;
+	width: 60rpx;
+	height: 60rpx;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 50%;
+	background: rgba(0, 0, 0, 0.05);
+	transition: all 0.3s ease;
+}
+
+.modal-close:active {
+	background: rgba(0, 0, 0, 0.1);
+	transform: scale(0.95);
 }
 
 .modal-body {

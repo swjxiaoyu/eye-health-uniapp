@@ -2,6 +2,7 @@ package com.eyehealth.goods.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.StrUtil;
+import com.alibaba.fastjson2.JSON;
 import com.eyehealth.common.constant.CommonConstant;
 import com.eyehealth.goods.dto.GoodsQueryDTO;
 import com.eyehealth.goods.entity.Goods;
@@ -308,44 +309,90 @@ public class GoodsServiceImpl implements GoodsService {
         GoodsVO goodsVO = new GoodsVO();
         BeanUtil.copyProperties(goods, goodsVO);
         
-        // 处理图片JSON
+        // 处理图片JSON - 使用 fastjson2 正确解析 JSON 数组
         if (StrUtil.isNotBlank(goods.getImages())) {
             try {
-                // 处理JSON格式的图片数据
-                String imagesStr = goods.getImages();
+                String imagesStr = goods.getImages().trim();
                 
-                // 如果是JSON数组格式 ["url1", "url2"]
+                // 尝试解析为 JSON 数组
                 if (imagesStr.startsWith("[") && imagesStr.endsWith("]")) {
-                    // 简单的JSON解析，提取URL
-                    String[] imageArray = imagesStr.replaceAll("\\[|\\]|\"", "").split(",");
+                    // 使用 fastjson2 解析 JSON 数组
+                    List<String> imageList = JSON.parseArray(imagesStr, String.class);
+                    
+                    if (imageList != null && !imageList.isEmpty()) {
+                        // 过滤空值并去除空格
+                        List<String> filteredList = new ArrayList<>();
+                        for (String imgUrl : imageList) {
+                            if (StrUtil.isNotBlank(imgUrl)) {
+                                filteredList.add(imgUrl.trim());
+                            }
+                        }
+                        
+                        if (!filteredList.isEmpty()) {
+                            goodsVO.setImages(filteredList);
+                            // 设置第一张图片作为主图
+                            goodsVO.setImage(filteredList.get(0));
+                        } else {
+                            // 过滤后为空，设置为空列表
+                            goodsVO.setImages(new ArrayList<>());
+                            goodsVO.setImage(null);
+                        }
+                    } else {
+                        // JSON 数组为空，设置为空列表
+                        goodsVO.setImages(new ArrayList<>());
+                        goodsVO.setImage(null);
+                    }
+                } else {
+                    // 不是 JSON 数组格式，可能是逗号分隔的字符串或单个 URL
+                    if (imagesStr.contains(",")) {
+                        // 逗号分隔的字符串
+                        String[] imageArray = imagesStr.split(",");
+                        List<String> imageList = new ArrayList<>();
+                        for (String img : imageArray) {
+                            String trimmed = img.trim();
+                            if (StrUtil.isNotBlank(trimmed)) {
+                                imageList.add(trimmed);
+                            }
+                        }
+                        goodsVO.setImages(imageList);
+                        if (!imageList.isEmpty()) {
+                            goodsVO.setImage(imageList.get(0));
+                        }
+                    } else {
+                        // 单个 URL 字符串
+                        List<String> imageList = new ArrayList<>();
+                        imageList.add(imagesStr.trim());
+                        goodsVO.setImages(imageList);
+                        goodsVO.setImage(imagesStr.trim());
+                    }
+                }
+            } catch (Exception e) {
+                // JSON 解析失败，尝试作为普通字符串处理
+                System.err.println("解析图片JSON失败: " + e.getMessage());
+                e.printStackTrace();
+                
+                String imagesStr = goods.getImages();
+                // 如果包含逗号，按逗号分割
+                if (imagesStr.contains(",")) {
+                    String[] imageArray = imagesStr.split(",");
                     List<String> imageList = new ArrayList<>();
                     for (String img : imageArray) {
-                        imageList.add(img.trim());
+                        String trimmed = img.trim();
+                        if (StrUtil.isNotBlank(trimmed)) {
+                            imageList.add(trimmed);
+                        }
                     }
                     goodsVO.setImages(imageList);
-                    
-                    // 设置第一张图片作为主图
                     if (!imageList.isEmpty()) {
                         goodsVO.setImage(imageList.get(0));
                     }
                 } else {
-                    // 如果是逗号分隔的字符串
-                    String[] imageArray = imagesStr.split(",");
+                    // 单个 URL
                     List<String> imageList = new ArrayList<>();
-                    for (String img : imageArray) {
-                        imageList.add(img.trim());
-                    }
+                    imageList.add(imagesStr.trim());
                     goodsVO.setImages(imageList);
-                    
-                    // 设置第一张图片作为主图
-                    if (!imageList.isEmpty()) {
-                        goodsVO.setImage(imageList.get(0));
-                    }
+                    goodsVO.setImage(imagesStr.trim());
                 }
-            } catch (Exception e) {
-                // 解析失败，使用原始字符串
-                goodsVO.setImages(List.of(goods.getImages()));
-                goodsVO.setImage(goods.getImages());
             }
         }
         
@@ -381,10 +428,12 @@ public class GoodsServiceImpl implements GoodsService {
         // 检查是否已收藏
         UserFavorite existingFavorite = userFavoriteMapper.selectByUserIdAndGoodsId(userId, goodsId);
         if (existingFavorite != null) {
-            throw new RuntimeException("商品已在收藏列表中");
+            // 如果已收藏，则删除（实现切换功能）
+            userFavoriteMapper.deleteByUserIdAndGoodsId(userId, goodsId);
+            return;
         }
         
-        // 添加收藏
+        // 如果未收藏，则添加收藏
         UserFavorite userFavorite = new UserFavorite();
         userFavorite.setUserId(userId);
         userFavorite.setGoodsId(goodsId);
@@ -401,10 +450,8 @@ public class GoodsServiceImpl implements GoodsService {
             throw new RuntimeException("用户ID和商品ID不能为空");
         }
         
-        int result = userFavoriteMapper.deleteByUserIdAndGoodsId(userId, goodsId);
-        if (result == 0) {
-            throw new RuntimeException("收藏记录不存在");
-        }
+        // 物理删除收藏记录（不再检查deleted字段）
+        userFavoriteMapper.deleteByUserIdAndGoodsId(userId, goodsId);
     }
     
     @Override

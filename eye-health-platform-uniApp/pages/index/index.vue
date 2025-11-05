@@ -4,20 +4,44 @@
 		<view class="header">
 			<view class="header-content">
 				<view class="header-text">
-					<text class="title">全球去中心化眼健康平台</text>
-					<text class="subtitle">守护您的眼部健康</text>
+					<text class="title">EyeHealth</text>
 				</view>
 				<view class="user-section" @click="handleUserClick">
+					<component :is="renderIcon(User, 20, '#3498db')" class="user-icon" />
 					<text class="user-name">{{ userInfo.nickname || '用户' }}</text>
 				</view>
 			</view>
 		</view>
 
-		<!-- 搜索栏 -->
-		<view class="search-bar">
-			<view class="search-input" @click="handleSearch">
-				<text class="search-icon">🔍</text>
-				<text class="search-placeholder">搜索产品、症状...</text>
+		<!-- 轮播图 -->
+		<view class="banner-wrapper">
+			<swiper 
+				v-if="banners.length > 0"
+				class="banner-swiper" 
+				:indicator-dots="true" 
+				:autoplay="true" 
+				:interval="3000" 
+				:duration="500"
+				:circular="true"
+				indicator-color="rgba(255, 255, 255, 0.5)"
+				indicator-active-color="#333"
+				@change="onBannerChange"
+			>
+				<swiper-item v-for="(banner, index) in banners" :key="banner.id || index" @click="handleBannerClick(banner)">
+					<image 
+						:src="banner.image" 
+						class="banner-image" 
+						mode="aspectFill"
+						:lazy-load="true"
+					></image>
+					<view class="banner-overlay" v-if="banner.title || banner.desc">
+						<text class="banner-title" v-if="banner.title">{{ banner.title }}</text>
+						<text class="banner-desc" v-if="banner.desc">{{ banner.desc }}</text>
+					</view>
+				</swiper-item>
+			</swiper>
+			<view v-else-if="isLoadingBanners" class="banner-loading">
+				<text class="loading-text">加载中...</text>
 			</view>
 		</view>
 
@@ -25,25 +49,29 @@
 		<view class="quick-functions">
 			<view class="section-title">快捷功能</view>
 			<view class="function-grid">
-				<view class="function-item" @click="navigateTo('/pages/health-record/health-record')">
-					<view class="function-icon health">📋</view>
-					<text class="function-text">健康档案</text>
+				<view class="function-item" @click="navigateTo('/pages/vision-test/vision-test')">
+					<view class="function-icon vision">
+						<component :is="renderIcon(Vision)" />
+					</view>
+					<text class="function-text">视力检测</text>
 				</view>
-			<view class="function-item" @click="navigateToBlockchain">
-				<view class="function-icon blockchain">⛓️</view>
-				<text class="function-text">区块链溯源</text>
-			</view>
-			<view class="function-item" @click="navigateTo('/pages/data-authorization/data-authorization')">
-				<view class="function-icon authorization">🔐</view>
-				<text class="function-text">数据授权</text>
-			</view>
-			<view class="function-item" @click="navigateTo('/pages/ai-recommend/ai-recommend')">
-				<view class="function-icon ai">🤖</view>
-				<text class="function-text">AI推荐</text>
-			</view>
-				<view class="function-item" @click="navigateTo('/pages/multimodal-chat/multimodal-chat')">
-					<view class="function-icon chat">💬</view>
-					<text class="function-text">AI对话</text>
+				<view class="function-item" @click="navigateToScanTrace">
+					<view class="function-icon scan">
+						<component :is="renderIcon(Camera)" />
+					</view>
+					<text class="function-text">扫码溯源</text>
+				</view>
+				<view class="function-item" @click="navigateTo('/pages/my-orders/my-orders')">
+					<view class="function-icon orders">
+						<component :is="renderIcon(Box)" />
+					</view>
+					<text class="function-text">我的订单</text>
+				</view>
+				<view class="function-item" @click="navigateTo('/pages/customer-service/customer-service')">
+					<view class="function-icon service">
+						<component :is="renderIcon(ChatDotRound)" />
+					</view>
+					<text class="function-text">客服中心</text>
 				</view>
 			</view>
 		</view>
@@ -61,19 +89,50 @@
 			</view>
 			
 			<!-- 产品列表 -->
-			<scroll-view v-else class="product-scroll" scroll-x="true" show-scrollbar="false">
+			<scroll-view 
+				v-else 
+				class="product-scroll" 
+				scroll-x="true" 
+				show-scrollbar="false"
+				scroll-with-animation="true"
+				enable-flex="true"
+			>
 				<view class="product-list">
 					<view 
-						v-for="product in recommendedProducts" 
+						v-for="(product, index) in recommendedProducts" 
 						:key="product.id" 
 						class="product-card"
+						:data-id="product.id"
+						:style="{ animationDelay: index * 0.1 + 's' }"
 						@click="navigateToProductDetail(product.id)"
 					>
-						<image :src="product.image" class="product-image" mode="aspectFill" @error="handleImageError"></image>
+						<view class="product-image-wrapper">
+							<image 
+								:src="product.image" 
+								class="product-image" 
+								mode="aspectFill" 
+								:lazy-load="true"
+								@load="handleImageLoad"
+								@error="handleImageError"
+							></image>
+							<view class="image-overlay"></view>
+							<!-- 标签徽章 -->
+							<view v-if="product.isNew || product.isHot || product.discount" class="product-badges">
+								<view v-if="product.isNew" class="badge badge-new">新品</view>
+								<view v-if="product.isHot" class="badge badge-hot">热销</view>
+								<view v-if="product.discount" class="badge badge-discount">{{ product.discount }}折</view>
+							</view>
+						</view>
 						<view class="product-info">
 							<text class="product-name">{{ product.name }}</text>
-							<text class="product-price">¥{{ product.price }}</text>
-							<text class="product-desc">{{ product.description }}</text>
+							<view class="product-rating-row">
+								<text class="rating-text">⭐ {{ product.rating }}</text>
+								<text class="sales-text">已售{{ product.sales > 1000 ? (product.sales / 1000).toFixed(1) + 'k' : product.sales }}</text>
+							</view>
+							<view class="product-price-row">
+								<text class="product-price">¥{{ product.price }}</text>
+								<text v-if="product.originalPrice && product.originalPrice > product.price" class="product-original-price">¥{{ product.originalPrice }}</text>
+							</view>
 						</view>
 					</view>
 				</view>
@@ -107,27 +166,44 @@
 				<button class="action-btn primary" @click="navigateTo('/pages/health-record/health-record')">
 					查看档案
 				</button>
-				<button class="action-btn secondary" @click="addHealthRecord">
-					添加记录
-				</button>
 				<button class="action-btn tertiary" @click="navigateTo('/pages/health-record-blockchain/health-record-blockchain')">
 					区块链档案
 				</button>
 			</view>
 		</view>
 
-		<!-- 悬浮购物车按钮 -->
-		<view class="floating-cart" @click="navigateTo('/pages/cart/cart')">
+		<!-- 悬浮购物车按钮 - 已隐藏 -->
+		<!-- <view class="floating-cart" @click="navigateTo('/pages/cart/cart')">
 			<text class="cart-icon">🛒</text>
 			<view v-if="cartCount > 0" class="cart-badge">{{ cartCount }}</view>
-		</view>
+		</view> -->
+		
+		<!-- 自定义底部导航栏 -->
+		<custom-tabbar />
 	</view>
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, onUnmounted } from 'vue'
+import { ref, reactive, onMounted, onUnmounted, h } from 'vue'
 import { navigation } from '@/utils/navigation.js'
 import { api } from '@/utils/api.js'
+// ElementPlus 图标
+import { Folder, Camera, ShoppingCart, MagicStick, View, Box, ChatDotRound, User } from '@element-plus/icons-vue'
+
+// 使用View图标作为视力检测图标
+const Vision = View
+
+// 图标渲染函数
+const renderIcon = (IconComponent) => {
+	return h(IconComponent, { 
+		class: 'icon-svg', 
+		style: { 
+			width: '48rpx', 
+			height: '48rpx', 
+			color: '#333' 
+		} 
+	})
+}
 
 // 响应式数据
 const userInfo = reactive({
@@ -146,7 +222,49 @@ const healthStats = reactive({
 
 const cartCount = ref(0)
 
+// 轮播图数据
+const banners = ref([])
+const currentBannerIndex = ref(0)
+const isLoadingBanners = ref(false)
+
 // 方法
+const onBannerChange = (e) => {
+	currentBannerIndex.value = e.detail.current
+}
+
+const handleBannerClick = async (banner) => {
+	// 记录点击
+	if (banner.id) {
+		try {
+			await api.banner.clickBanner(banner.id)
+		} catch (error) {
+			console.error('记录轮播图点击失败:', error)
+		}
+	}
+	
+	// 跳转链接
+	if (banner.linkUrl) {
+		navigation.navigate(banner.linkUrl)
+	} else if (banner.linkType === 1 && banner.linkValue) {
+		// 商品详情
+		navigation.navigate(`/pages/product-detail/product-detail?id=${banner.linkValue}`)
+	} else if (banner.linkType === 2 && banner.linkValue) {
+		// 分类页面
+		navigation.navigate(`/pages/mall/mall?categoryId=${banner.linkValue}`)
+	} else if (banner.linkType === 3 && banner.linkValue) {
+		// 外部链接
+		// #ifdef H5
+		window.open(banner.linkValue, '_blank')
+		// #endif
+		// #ifndef H5
+		uni.showToast({
+			title: '外部链接功能暂不支持',
+			icon: 'none'
+		})
+		// #endif
+	}
+}
+
 const handleUserClick = () => {
 	if (userInfo.isLogin) {
 		navigation.switchTab('/pages/profile/profile')
@@ -170,25 +288,100 @@ const navigateToBlockchain = () => {
 	})
 }
 
+// 扫码溯源
+const navigateToScanTrace = () => {
+	// 跳转到区块链溯源页面（扫码页面）
+	uni.navigateTo({
+		url: '/pages/product-trace-blockchain/product-trace-blockchain'
+	})
+}
+
 const navigateToProductDetail = (productId) => {
 	uni.navigateTo({
 		url: `/pages/product-detail/product-detail?id=${productId}`
 	})
 }
 
-const addHealthRecord = () => {
-	navigation.navigate('/pages/add-health-record/add-health-record')
-}
-
 const navigateToVisionTest = () => {
 	console.log('点击健康档案')
-	navigation.navigate('/pages/add-health-record/add-health-record')
+	navigation.navigate('/pages/health-record/health-record')
+}
+
+// 加载轮播图
+const loadBanners = async () => {
+	try {
+		isLoadingBanners.value = true
+		const response = await api.banner.getBannerList()
+		if (response.data && Array.isArray(response.data)) {
+			// 转换为前端需要的格式
+			banners.value = response.data.map(banner => ({
+				id: banner.id,
+				image: banner.image,
+				title: banner.title,
+				desc: banner.description,
+				url: banner.linkUrl,
+				linkType: banner.linkType,
+				linkValue: banner.linkValue
+			}))
+		}
+		
+		// 如果没有数据，使用默认数据
+		if (banners.value.length === 0) {
+			banners.value = [
+				{
+					image: 'https://via.placeholder.com/750x300/27ae60/ffffff?text=EyeHealth',
+					title: '守护您的眼部健康',
+					desc: '专业眼科服务，呵护双眼',
+					url: '/pages/health-record/health-record'
+				},
+				{
+					image: 'https://via.placeholder.com/750x300/3498db/ffffff?text=区块链溯源',
+					title: '区块链产品溯源',
+					desc: '真伪验证，品质保障',
+					url: '/pages/product-trace-blockchain/product-trace-blockchain'
+				},
+				{
+					image: 'https://via.placeholder.com/750x300/9b59b6/ffffff?text=AI智能推荐',
+					title: 'AI智能推荐',
+					desc: '个性化眼健康方案',
+					url: '/pages/ai-recommend/ai-recommend'
+				}
+			]
+		}
+	} catch (error) {
+		console.error('加载轮播图失败:', error)
+		// 使用默认数据
+		banners.value = [
+			{
+				image: 'https://via.placeholder.com/750x300/27ae60/ffffff?text=眼健康平台',
+				title: '守护您的眼部健康',
+				desc: '专业眼科服务，呵护双眼',
+				url: '/pages/health-record/health-record'
+			},
+			{
+				image: 'https://via.placeholder.com/750x300/3498db/ffffff?text=区块链溯源',
+				title: '区块链产品溯源',
+				desc: '真伪验证，品质保障',
+				url: '/pages/product-trace-blockchain/product-trace-blockchain'
+			},
+			{
+				image: 'https://via.placeholder.com/750x300/9b59b6/ffffff?text=AI智能推荐',
+				title: 'AI智能推荐',
+				desc: '个性化眼健康方案',
+				url: '/pages/ai-recommend/ai-recommend'
+			}
+		]
+	} finally {
+		isLoadingBanners.value = false
+	}
 }
 
 // 生命周期
 onMounted(() => {
 	// 检查登录状态
 	checkLoginStatus()
+	// 加载轮播图
+	loadBanners()
 	// 加载推荐产品
 	loadRecommendedProducts()
 	// 加载购物车数量
@@ -253,13 +446,25 @@ const loadRecommendedProducts = async () => {
 		console.log('推荐产品API响应:', response)
 		
 		if (response.data && response.data.length > 0) {
-			recommendedProducts.value = response.data.map(product => ({
-				id: product.id,
-				name: product.name,
-				price: product.price,
-				description: product.description || '优质护眼产品',
-				image: product.image || product.images?.[0] || '/static/images/default-product.jpg'
-			}))
+			recommendedProducts.value = response.data.map((product, index) => {
+				const originalPrice = product.originalPrice || (product.price * 1.3)
+				const hasDiscount = originalPrice > product.price
+				const discount = hasDiscount ? Math.round((product.price / originalPrice) * 10) : null
+				
+				return {
+					id: product.id,
+					name: product.name,
+					price: product.price,
+					originalPrice: hasDiscount ? originalPrice : null,
+					description: product.description || '优质护眼产品',
+					image: product.image || product.images?.[0] || '/static/images/default-product.jpg',
+					rating: product.rating || (4.2 + Math.random() * 0.8).toFixed(1),
+					sales: product.sales || Math.floor(100 + Math.random() * 500),
+					isNew: index < 2, // 前两个显示新品标签
+					isHot: product.sales > 200 || index === 0, // 销量大于200或第一个显示热销标签
+					discount: discount
+				}
+			})
 		} else {
 			// 如果没有数据，使用默认推荐产品
 			recommendedProducts.value = [
@@ -267,36 +472,65 @@ const loadRecommendedProducts = async () => {
 					id: 1,
 					name: '护眼叶黄素',
 					price: 89.00,
+					originalPrice: 119.00,
 					description: '天然叶黄素，保护视网膜',
-					image: 'http://47.110.78.6/images/1.jpg'
+					image: 'http://47.110.78.6/images/1.jpg',
+					rating: '4.8',
+					sales: 256,
+					isNew: true,
+					isHot: true,
+					discount: 7
 				},
 				{
 					id: 2,
 					name: '蓝光护目镜',
 					price: 199.00,
+					originalPrice: 259.00,
 					description: '防蓝光，减少眼疲劳',
-					image: 'http://47.110.78.6/images/2.jpg'
+					image: 'http://47.110.78.6/images/2.jpg',
+					rating: '4.6',
+					sales: 189,
+					isNew: true,
+					isHot: false,
+					discount: 7
 				},
 				{
 					id: 3,
 					name: '眼部按摩仪',
 					price: 299.00,
+					originalPrice: 399.00,
 					description: '智能按摩，缓解眼疲劳',
-					image: 'http://47.110.78.6/images/3.jpg'
+					image: 'http://47.110.78.6/images/3.jpg',
+					rating: '4.9',
+					sales: 312,
+					isNew: false,
+					isHot: true,
+					discount: 7
 				},
 				{
 					id: 4,
 					name: '护眼灯',
 					price: 159.00,
+					originalPrice: 199.00,
 					description: '无频闪，护眼更健康',
-					image: 'http://47.110.78.6/images/4.jpg'
+					image: 'http://47.110.78.6/images/4.jpg',
+					rating: '4.7',
+					sales: 145,
+					isNew: false,
+					isHot: false,
+					discount: 8
 				},
 				{
 					id: 5,
 					name: '眼贴',
 					price: 39.00,
 					description: '草本精华，舒缓眼部',
-					image: 'http://47.110.78.6/images/5.jpg'
+					image: 'http://47.110.78.6/images/5.jpg',
+					rating: '4.5',
+					sales: 432,
+					isNew: false,
+					isHot: true,
+					discount: null
 				}
 			]
 		}
@@ -351,6 +585,13 @@ const handleImageError = (e) => {
 	console.log('图片加载失败:', e)
 	// 可以设置默认图片
 	e.target.src = '/static/images/default-product.jpg'
+}
+
+const handleImageLoad = (e) => {
+	const img = e.target
+	if (img) {
+		img.style.opacity = '1'
+	}
 }
 
 // 计算健康评分（从区块链记录）
@@ -464,9 +705,10 @@ const loadHealthStats = async () => {
 
 /* 头部样式 */
 .header {
-	background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
+	background: white;
 	padding: 40rpx 40rpx 30rpx;
-	color: white;
+	color: #333;
+	border-bottom: 1rpx solid #f0f0f0;
 }
 
 .header-content {
@@ -481,63 +723,118 @@ const loadHealthStats = async () => {
 
 .title {
 	font-size: 36rpx;
-	font-weight: bold;
+	font-weight: 600;
+	color: #333;
 	display: block;
-	margin-bottom: 10rpx;
-}
-
-.subtitle {
-	font-size: 24rpx;
-	opacity: 0.9;
 }
 
 .user-section {
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	padding: 10rpx 20rpx;
-	background-color: rgba(255, 255, 255, 0.2);
-	border-radius: 30rpx;
-	min-width: 80rpx;
+	gap: 8rpx;
+	padding: 12rpx 24rpx;
+	background-color: transparent;
+	border-radius: 40rpx;
+	min-width: 100rpx;
+	transition: all 0.3s ease;
+}
+
+.user-section:active {
+	transform: scale(0.95);
+	background-color: rgba(52, 152, 219, 0.1);
+}
+
+.user-icon {
+	flex-shrink: 0;
 }
 
 .user-name {
-	font-size: 28rpx;
-	color: white;
-	font-weight: bold;
+	font-size: 26rpx;
+	color: #3498db;
+	font-weight: 600;
+	max-width: 120rpx;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
-/* 搜索栏 */
+/* 搜索栏 - 已隐藏 */
 .search-bar {
-	padding: 30rpx 40rpx;
-	background-color: white;
+	display: none;
 }
 
-.search-input {
+/* 轮播图 */
+.banner-wrapper {
+	width: 100%;
+	margin-bottom: 20rpx;
+	padding: 0 30rpx;
+	box-sizing: border-box;
+}
+
+.banner-swiper {
+	width: 100%;
+	height: 300rpx;
+	position: relative;
+	border-radius: 24rpx;
+	overflow: hidden;
+}
+
+.banner-loading {
+	width: 100%;
+	height: 300rpx;
 	display: flex;
 	align-items: center;
-	padding: 20rpx 30rpx;
+	justify-content: center;
 	background-color: #f8f9fa;
-	border-radius: 50rpx;
-	border: 2rpx solid #e9ecef;
+	border-radius: 24rpx;
 }
 
-.search-icon {
+.banner-loading .loading-text {
 	font-size: 28rpx;
-	margin-right: 20rpx;
-	color: #6c757d;
+	color: #999;
 }
 
-.search-placeholder {
-	font-size: 28rpx;
-	color: #6c757d;
+.banner-image {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	border-radius: 24rpx;
 }
+
+.banner-overlay {
+	position: absolute;
+	bottom: 0;
+	left: 0;
+	right: 0;
+	padding: 40rpx;
+	background: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.6) 100%);
+	color: white;
+}
+
+.banner-title {
+	font-size: 36rpx;
+	font-weight: bold;
+	margin-bottom: 10rpx;
+	display: block;
+	text-shadow: 0 2rpx 4rpx rgba(0, 0, 0, 0.3);
+}
+
+.banner-desc {
+	font-size: 24rpx;
+	opacity: 0.9;
+	display: block;
+	text-shadow: 0 1rpx 2rpx rgba(0, 0, 0, 0.3);
+}
+
+/* 搜索栏 - 已隐藏 */
 
 /* 快捷功能 */
 .quick-functions {
 	padding: 40rpx;
 	background-color: white;
 	margin-bottom: 20rpx;
+	animation: fadeInUp 0.6s ease-out 0.2s both;
 }
 
 .section-title {
@@ -557,6 +854,11 @@ const loadHealthStats = async () => {
 	flex-direction: column;
 	align-items: center;
 	flex: 1;
+	transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.function-item:active {
+	transform: scale(0.95);
 }
 
 .function-icon {
@@ -568,22 +870,59 @@ const loadHealthStats = async () => {
 	justify-content: center;
 	font-size: 40rpx;
 	margin-bottom: 20rpx;
+	background-color: #f8f9fa;
+	transition: all 0.3s ease;
 }
 
-.function-icon.health {
-	background-color: #e8f5e8;
+.icon-wrapper {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	height: 100%;
 }
 
-.function-icon.trace {
-	background-color: #e3f2fd;
+.icon-svg {
+	width: 48rpx;
+	height: 48rpx;
+	color: #333;
 }
 
-.function-icon.ai {
-	background-color: #f3e5f5;
+.function-icon.vision {
+	background-color: #EBF5FB;
 }
 
-.function-icon.chat {
-	background-color: #fff3e0;
+.function-icon.vision .icon-svg {
+	color: #3498db;
+}
+
+.function-icon.scan {
+	background-color: #EBF5FB;
+}
+
+.function-icon.scan .icon-svg {
+	color: #3498db;
+}
+
+.function-icon.orders {
+	background-color: #EBF5FB;
+}
+
+.function-icon.orders .icon-svg {
+	color: #3498db;
+}
+
+.function-icon.service {
+	background-color: #EBF5FB;
+}
+
+.function-icon.service .icon-svg {
+	color: #3498db;
+}
+
+.function-item:active .function-icon {
+	transform: scale(0.95);
+	background-color: #D6EAF8;
 }
 
 .function-text {
@@ -596,6 +935,7 @@ const loadHealthStats = async () => {
 	padding: 40rpx;
 	background-color: white;
 	margin-bottom: 20rpx;
+	animation: fadeInUp 0.6s ease-out 0.4s both;
 }
 
 .section-header {
@@ -607,34 +947,116 @@ const loadHealthStats = async () => {
 
 .more-btn {
 	font-size: 24rpx;
-	color: #27ae60;
+	color: #666;
 }
 
 .product-scroll {
 	white-space: nowrap;
+	-webkit-overflow-scrolling: touch;
+	scroll-behavior: smooth;
+	overflow-x: auto;
 }
 
 .product-list {
 	display: flex;
-	gap: 30rpx;
+	gap: 24rpx;
+	padding: 0 10rpx;
 }
 
 .product-card {
 	width: 280rpx;
-	background-color: #f8f9fa;
-	border-radius: 20rpx;
+	background-color: white;
+	border-radius: 16rpx;
 	overflow: hidden;
 	flex-shrink: 0;
+	transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+	box-shadow: 0 4rpx 20rpx rgba(0, 0, 0, 0.1);
+	opacity: 0;
+	transform: translateX(50rpx) scale(0.95);
+	animation: slideInRight 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+	will-change: transform, box-shadow;
+	cursor: pointer;
+	position: relative;
+}
+
+.product-card:hover {
+	transform: translateY(-8rpx);
+	box-shadow: 0 12rpx 32rpx rgba(0, 0, 0, 0.15);
+}
+
+.product-card::before {
+	content: '';
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	background: linear-gradient(135deg, rgba(255, 255, 255, 0.15) 0%, transparent 100%);
+	opacity: 0;
+	transition: opacity 0.3s ease;
+	pointer-events: none;
+	z-index: 1;
+	border-radius: 16rpx;
+}
+
+.product-card.touching::before,
+.product-card:hover::before {
+	opacity: 1;
+}
+
+.product-card.touching {
+	transform: scale(0.94) translateY(-6rpx);
+	box-shadow: 0 12rpx 32rpx rgba(0, 0, 0, 0.2);
+}
+
+.product-image-wrapper {
+	position: relative;
+	width: 100%;
+	height: 200rpx;
+	overflow: hidden;
+	background-color: #f8f9fa;
 }
 
 .product-image {
 	width: 100%;
-	height: 200rpx;
-	background-color: #e9ecef;
+	height: 100%;
+	object-fit: cover;
+	transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.5s ease;
+	opacity: 0;
+	transform: scale(1.05);
+	will-change: transform;
+}
+
+.product-card .product-image {
+	opacity: 1;
+	transform: scale(1);
+	animation: imageFadeIn 0.6s ease-out forwards;
+}
+
+.product-card:hover .product-image,
+.product-card.touching .product-image {
+	transform: scale(1.1);
+}
+
+.image-overlay {
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	background: linear-gradient(to bottom, transparent 0%, transparent 60%, rgba(0, 0, 0, 0.02) 100%);
+	pointer-events: none;
 }
 
 .product-info {
-	padding: 20rpx;
+	padding: 20rpx 20rpx 24rpx;
+	position: relative;
+	z-index: 2;
+	transition: all 0.3s ease;
+}
+
+.product-card:hover .product-info {
+	transform: translateY(-2rpx);
 }
 
 .product-name {
@@ -643,20 +1065,81 @@ const loadHealthStats = async () => {
 	color: #333;
 	display: block;
 	margin-bottom: 10rpx;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	line-height: 1.4;
+}
+
+.product-rating-row {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	margin-bottom: 12rpx;
+}
+
+.rating-text {
+	font-size: 22rpx;
+	color: #ff9500;
+	font-weight: 500;
+}
+
+.sales-text {
+	font-size: 22rpx;
+	color: #999;
+}
+
+.product-price-row {
+	display: flex;
+	align-items: center;
+	gap: 10rpx;
 }
 
 .product-price {
 	font-size: 32rpx;
-	color: #27ae60;
+	color: #e74c3c;
 	font-weight: bold;
-	display: block;
-	margin-bottom: 10rpx;
 }
 
-.product-desc {
-	font-size: 22rpx;
-	color: #666;
-	line-height: 1.4;
+.product-original-price {
+	font-size: 24rpx;
+	color: #999;
+	text-decoration: line-through;
+}
+
+/* 标签徽章 */
+.product-badges {
+	position: absolute;
+	top: 10rpx;
+	left: 10rpx;
+	display: flex;
+	flex-direction: column;
+	gap: 6rpx;
+	z-index: 3;
+}
+
+.badge {
+	padding: 4rpx 12rpx;
+	border-radius: 8rpx;
+	font-size: 20rpx;
+	font-weight: bold;
+	color: white;
+	line-height: 1.2;
+	white-space: nowrap;
+	box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.15);
+}
+
+.badge-new {
+	background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.badge-hot {
+	background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+}
+
+.badge-discount {
+	background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+	color: #333;
 }
 
 /* 加载状态 */
@@ -687,8 +1170,72 @@ const loadHealthStats = async () => {
 	color: #999;
 }
 
+/* 动画定义 */
+@keyframes fadeInDown {
+	from {
+		opacity: 0;
+		transform: translateY(-30rpx);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+@keyframes fadeInUp {
+	from {
+		opacity: 0;
+		transform: translateY(30rpx);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+@keyframes fadeIn {
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
+	}
+}
+
+@keyframes slideInRight {
+	from {
+		opacity: 0;
+		transform: translateX(50rpx) scale(0.95);
+	}
+	to {
+		opacity: 1;
+		transform: translateX(0) scale(1);
+	}
+}
+
+@keyframes imageFadeIn {
+	from {
+		opacity: 0;
+		transform: scale(1.05);
+	}
+	to {
+		opacity: 1;
+		transform: scale(1);
+	}
+}
+
+@keyframes float {
+	0%, 100% {
+		transform: translateY(0);
+	}
+	50% {
+		transform: translateY(-6rpx);
+	}
+}
+
 /* 健康档案预览 */
 .health-preview {
+	animation: fadeInUp 0.6s ease-out 0.6s both;
 	padding: 40rpx;
 	background-color: white;
 	margin-bottom: 20rpx;
@@ -707,7 +1254,7 @@ const loadHealthStats = async () => {
 .stat-number {
 	font-size: 48rpx;
 	font-weight: bold;
-	color: #27ae60;
+	color: #333;
 	display: block;
 	margin-bottom: 10rpx;
 }
@@ -731,14 +1278,14 @@ const loadHealthStats = async () => {
 }
 
 .action-btn.primary {
-	background-color: #27ae60;
+	background-color: #333;
 	color: white;
 }
 
 .action-btn.secondary {
 	background-color: #f8f9fa;
-	color: #27ae60;
-	border: 2rpx solid #27ae60;
+	color: #333;
+	border: 2rpx solid #dee2e6;
 }
 
 .action-btn.tertiary {

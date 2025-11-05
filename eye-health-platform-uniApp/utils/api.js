@@ -204,6 +204,33 @@ export const api = {
 		})
 	},
 	
+	// 轮播图相关
+	banner: {
+		// 获取轮播图列表
+		getBannerList() {
+			return request({
+				url: '/banner/list',
+				method: 'GET'
+			})
+		},
+		
+		// 获取轮播图详情
+		getBannerDetail(id) {
+			return request({
+				url: `/banner/${id}`,
+				method: 'GET'
+			})
+		},
+		
+		// 点击轮播图
+		clickBanner(id) {
+			return request({
+				url: `/banner/click/${id}`,
+				method: 'POST'
+			})
+		}
+	},
+	
 	// 商品相关
 	goods: {
 		// 获取商品列表

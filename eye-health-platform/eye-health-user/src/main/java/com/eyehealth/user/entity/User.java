@@ -51,6 +51,11 @@ public class User extends BaseEntity {
     private String avatar;
     
     /**
+     * 背景图URL
+     */
+    private String backgroundImage;
+    
+    /**
      * 性别 0-未知 1-男 2-女
      */
     private Integer gender;

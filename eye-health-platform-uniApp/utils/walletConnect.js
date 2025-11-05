@@ -83,7 +83,7 @@ export const initWalletConnect = async () => {
       enableNetworkSwitching: false,
       disableProviderPing: true,
       metadata: {
-        name: '全球去中心化眼健康平台',
+        name: 'EyeHealth',
         description: '眼健康数据管理和区块链溯源平台',
         url: typeof window !== 'undefined' ? window.location.origin : 'http://localhost:5173',
         icons: ['https://avatars.githubusercontent.com/u/37784886']

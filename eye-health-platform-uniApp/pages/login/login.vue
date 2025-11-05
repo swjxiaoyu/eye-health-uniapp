@@ -1,21 +1,20 @@
 <template>
 	<view class="container">
-	<!-- 头部Logo -->
-	<view class="header">
-		<view class="logo">
-			<text class="logo-icon">👁️</text>
-		</view>
-		<text class="app-name">全球去中心化眼健康平台</text>
-		<text class="app-desc">守护您的眼部健康</text>
-	</view>
-
 		<!-- 登录表单 -->
 		<view class="login-form">
-			<view class="form-title">欢迎登录</view>
+			<view class="form-header">
+				<view class="logo-wrapper">
+					<component :is="renderIcon(InfoFilled, 80, '#3498db')" class="logo-icon" />
+				</view>
+				<text class="app-name">EyeHealth</text>
+				<text class="form-title">欢迎登录</text>
+			</view>
 			
 			<view class="input-group">
 				<view class="input-item">
-					<text class="input-icon">👤</text>
+					<view class="input-icon-wrapper">
+						<component :is="renderIcon(User, 24, '#999')" />
+					</view>
 					<input 
 						v-model="loginForm.username" 
 						placeholder="请输入用户名/手机号" 
@@ -28,7 +27,9 @@
 
 			<view class="input-group">
 				<view class="input-item">
-					<text class="input-icon">🔒</text>
+					<view class="input-icon-wrapper">
+						<component :is="renderIcon(Lock, 24, '#999')" />
+					</view>
 					<input 
 						v-model="loginForm.password" 
 						placeholder="请输入密码" 
@@ -42,9 +43,9 @@
 
 			<view class="form-options">
 				<view class="remember-me" @click="toggleRemember">
-					<text :class="['checkbox', { checked: loginForm.rememberMe }]">
-						{{ loginForm.rememberMe ? '✓' : '' }}
-					</text>
+					<view :class="['checkbox', { checked: loginForm.rememberMe }]">
+						<component v-if="loginForm.rememberMe" :is="renderIcon(Check, 16, '#ffffff')" />
+					</view>
 					<text class="option-text">记住我</text>
 				</view>
 				<text class="forgot-password" @click="forgotPassword">忘记密码？</text>
@@ -67,18 +68,24 @@
 				<view class="third-party-buttons">
 					<!-- MetaMask 登录 -->
 					<button class="third-party-btn metamask" @click="loginWithMetaMask" :disabled="isConnecting">
-						<text class="btn-icon">🦊</text>
+						<view class="btn-icon-wrapper">
+							<component :is="renderIcon(Connection, 32, '#f6851b')" />
+						</view>
 						<text class="btn-text">{{ isConnecting ? '连接中...' : 'MetaMask' }}</text>
 						<text class="btn-desc">浏览器钱包</text>
 					</button>
 					<!-- WalletConnect 登录 -->
 					<button class="third-party-btn walletconnect" @click="loginWithWalletConnect" :disabled="isConnecting">
-						<text class="btn-icon">🔗</text>
+						<view class="btn-icon-wrapper">
+							<component :is="renderIcon(Connection, 32, '#3b99fc')" />
+						</view>
 						<text class="btn-text">{{ isConnecting ? '连接中...' : 'WalletConnect' }}</text>
 						<text class="btn-desc">扫码连接</text>
 					</button>
 					<button class="third-party-btn phone" @click="loginWithPhone">
-						<text class="btn-icon">📱</text>
+						<view class="btn-icon-wrapper">
+							<component :is="renderIcon(Phone, 32, '#3498db')" />
+						</view>
 						<text class="btn-text">手机号</text>
 						<text class="btn-desc">验证码</text>
 					</button>
@@ -95,16 +102,16 @@
 		<!-- 协议同意 -->
 		<view class="agreement">
 			<view class="agreement-item" @click="toggleAgreement('privacy')">
-				<text :class="['checkbox', { checked: agreements.privacy }]">
-					{{ agreements.privacy ? '✓' : '' }}
-				</text>
+				<view :class="['checkbox', { checked: agreements.privacy }]">
+					<component v-if="agreements.privacy" :is="renderIcon(Check, 14, '#ffffff')" />
+				</view>
 				<text class="agreement-text">我已阅读并同意</text>
 				<text class="agreement-link" @click.stop="viewPrivacyPolicy">《隐私政策》</text>
 			</view>
 			<view class="agreement-item" @click="toggleAgreement('terms')">
-				<text :class="['checkbox', { checked: agreements.terms }]">
-					{{ agreements.terms ? '✓' : '' }}
-				</text>
+				<view :class="['checkbox', { checked: agreements.terms }]">
+					<component v-if="agreements.terms" :is="renderIcon(Check, 14, '#ffffff')" />
+				</view>
 				<text class="agreement-text">我已阅读并同意</text>
 				<text class="agreement-link" @click.stop="viewTermsOfService">《用户协议》</text>
 			</view>
@@ -113,11 +120,25 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted, h } from 'vue'
 import { navigation } from '../../utils/navigation.js'
 import { api } from '../../utils/api.js'
 import { connectWallet as connectMetaMask } from '../../utils/blockchain.js'
 import { connectWalletConnect, isWalletConnectConnected, getWalletConnectAccount } from '../../utils/walletConnect.js'
+// ElementPlus 图标
+import { User, Lock, Check, Connection, Phone, InfoFilled } from '@element-plus/icons-vue'
+
+// 图标渲染函数
+const renderIcon = (IconComponent, size = 28, color = '#333') => {
+	return h(IconComponent, { 
+		class: 'icon-svg', 
+		style: { 
+			width: size + 'rpx', 
+			height: size + 'rpx',
+			color: color
+		} 
+	})
+}
 
 // 响应式数据
 const loginForm = reactive({
@@ -428,17 +449,24 @@ onMounted(() => {
 <style scoped>
 .container {
 	min-height: 100vh;
-	background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
-	padding: 60rpx 40rpx 40rpx;
+	background-color: #f5f5f5;
+	padding-top: 60rpx;
 }
 
-/* 头部Logo */
-.header {
+/* 登录表单 */
+.login-form {
+	background-color: white;
+	border-radius: 30rpx 30rpx 0 0;
+	padding: 60rpx 40rpx;
+	margin-top: 0;
+}
+
+.form-header {
 	text-align: center;
-	margin-bottom: 80rpx;
+	margin-bottom: 60rpx;
 }
 
-.logo {
+.logo-wrapper {
 	display: flex;
 	justify-content: center;
 	align-items: center;
@@ -446,38 +474,21 @@ onMounted(() => {
 }
 
 .logo-icon {
-	font-size: 120rpx;
-	display: block;
+	opacity: 0.8;
 }
 
 .app-name {
-	font-size: 36rpx;
-	font-weight: bold;
-	color: white;
-	margin-bottom: 15rpx;
+	font-size: 28rpx;
+	color: #666;
+	margin-bottom: 20rpx;
 	display: block;
-}
-
-.app-desc {
-	font-size: 24rpx;
-	color: rgba(255, 255, 255, 0.8);
-}
-
-/* 登录表单 */
-.login-form {
-	background-color: white;
-	border-radius: 30rpx;
-	padding: 60rpx 40rpx;
-	margin-bottom: 40rpx;
-	box-shadow: 0 20rpx 40rpx rgba(0, 0, 0, 0.1);
 }
 
 .form-title {
 	font-size: 40rpx;
-	font-weight: bold;
+	font-weight: 600;
 	color: #333;
-	text-align: center;
-	margin-bottom: 60rpx;
+	display: block;
 }
 
 .input-group {
@@ -487,20 +498,30 @@ onMounted(() => {
 .input-item {
 	display: flex;
 	align-items: center;
-	padding: 25rpx 30rpx;
+	padding: 28rpx 30rpx;
 	background-color: #f8f9fa;
-	border-radius: 50rpx;
+	border-radius: 24rpx;
 	border: 2rpx solid #e9ecef;
+	transition: all 0.3s ease;
+}
+
+.input-item:focus-within {
+	border-color: #3498db;
+	background-color: #ffffff;
+	box-shadow: 0 0 0 4rpx rgba(52, 152, 219, 0.1);
 }
 
 .input-item.error {
 	border-color: #e74c3c;
+	background-color: #fff5f5;
 }
 
-.input-icon {
-	font-size: 32rpx;
+.input-icon-wrapper {
+	display: flex;
+	align-items: center;
+	justify-content: center;
 	margin-right: 20rpx;
-	color: #6c757d;
+	flex-shrink: 0;
 }
 
 .input-field {
@@ -508,13 +529,19 @@ onMounted(() => {
 	font-size: 28rpx;
 	border: none;
 	background: transparent;
+	color: #333;
+}
+
+.input-field::placeholder {
+	color: #999;
 }
 
 .error-text {
 	font-size: 22rpx;
 	color: #e74c3c;
-	margin-top: 10rpx;
+	margin-top: 12rpx;
 	margin-left: 30rpx;
+	display: block;
 }
 
 .form-options {
@@ -527,51 +554,61 @@ onMounted(() => {
 .remember-me {
 	display: flex;
 	align-items: center;
-	gap: 15rpx;
+	gap: 12rpx;
 }
 
 .checkbox {
-	width: 30rpx;
-	height: 30rpx;
+	width: 32rpx;
+	height: 32rpx;
 	border: 2rpx solid #ddd;
-	border-radius: 50%;
+	border-radius: 6rpx;
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	font-size: 20rpx;
-	color: white;
+	background-color: #ffffff;
+	transition: all 0.3s ease;
+	flex-shrink: 0;
 }
 
 .checkbox.checked {
-	background-color: #27ae60;
-	border-color: #27ae60;
+	background-color: #3498db;
+	border-color: #3498db;
 }
 
 .option-text {
-	font-size: 24rpx;
+	font-size: 26rpx;
 	color: #666;
 }
 
 .forgot-password {
-	font-size: 24rpx;
-	color: #27ae60;
+	font-size: 26rpx;
+	color: #3498db;
+	font-weight: 500;
 }
 
 .login-btn {
 	width: 100%;
-	background-color: #27ae60;
+	background: linear-gradient(135deg, #3498db 0%, #5dade2 100%);
 	color: white;
 	padding: 30rpx;
-	border-radius: 50rpx;
+	border-radius: 24rpx;
 	font-size: 32rpx;
-	font-weight: bold;
+	font-weight: 600;
 	border: none;
 	margin-bottom: 50rpx;
+	box-shadow: 0 4rpx 16rpx rgba(52, 152, 219, 0.3);
+	transition: all 0.3s ease;
+}
+
+.login-btn:active {
+	transform: translateY(1rpx);
+	box-shadow: 0 2rpx 8rpx rgba(52, 152, 219, 0.2);
 }
 
 .login-btn.disabled {
-	background-color: #ccc;
+	background: #e0e0e0;
 	color: #999;
+	box-shadow: none;
 }
 
 /* 第三方登录 */
@@ -600,6 +637,8 @@ onMounted(() => {
 	padding: 0 30rpx;
 	font-size: 24rpx;
 	color: #999;
+	position: relative;
+	z-index: 1;
 }
 
 .third-party-buttons {
@@ -615,23 +654,34 @@ onMounted(() => {
 	padding: 30rpx 20rpx;
 	background-color: #f8f9fa;
 	border-radius: 20rpx;
-	border: none;
+	border: 2rpx solid #e9ecef;
+	transition: all 0.3s ease;
 }
 
-.btn-icon {
-	font-size: 40rpx;
-	margin-bottom: 10rpx;
+.third-party-btn:active {
+	background-color: #ffffff;
+	border-color: #3498db;
+	transform: translateY(-2rpx);
+	box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.08);
+}
+
+.btn-icon-wrapper {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	margin-bottom: 12rpx;
 }
 
 .btn-text {
-	font-size: 22rpx;
-	color: #666;
+	font-size: 24rpx;
+	color: #333;
+	font-weight: 500;
+	margin-bottom: 8rpx;
 }
 
 .btn-desc {
 	font-size: 20rpx;
 	color: #999;
-	margin-top: 5rpx;
 }
 
 .third-party-btn:disabled {
@@ -641,41 +691,42 @@ onMounted(() => {
 /* 注册链接 */
 .register-link {
 	text-align: center;
-	margin-bottom: 40rpx;
+	margin: 40rpx 0;
+	padding: 0 40rpx;
 }
 
 .register-text {
 	font-size: 26rpx;
-	color: rgba(255, 255, 255, 0.8);
+	color: #666;
 }
 
 .register-btn {
 	font-size: 26rpx;
-	color: white;
-	font-weight: bold;
+	color: #3498db;
+	font-weight: 600;
 	margin-left: 10rpx;
 }
 
 /* 协议同意 */
 .agreement {
-	margin-top: 40rpx;
+	padding: 0 40rpx 40rpx;
 }
 
 .agreement-item {
 	display: flex;
 	align-items: center;
 	margin-bottom: 20rpx;
-	gap: 15rpx;
+	gap: 12rpx;
 }
 
 .agreement-text {
 	font-size: 22rpx;
-	color: rgba(255, 255, 255, 0.8);
+	color: #999;
 }
 
 .agreement-link {
 	font-size: 22rpx;
-	color: white;
+	color: #3498db;
 	text-decoration: underline;
 }
 </style>

@@ -179,6 +179,22 @@ public class UserServiceImpl implements UserService {
             throw new BusinessException("用户不存在");
         }
         
+        // 检查手机号是否已被其他用户使用
+        if (StrUtil.isNotBlank(userVO.getPhone()) && !userVO.getPhone().equals(user.getPhone())) {
+            User existingUser = findByPhone(userVO.getPhone());
+            if (existingUser != null && !existingUser.getId().equals(userId)) {
+                throw new BusinessException("该手机号已被其他用户使用");
+            }
+        }
+        
+        // 检查邮箱是否已被其他用户使用
+        if (StrUtil.isNotBlank(userVO.getEmail()) && !userVO.getEmail().equals(user.getEmail())) {
+            User existingUser = findByEmail(userVO.getEmail());
+            if (existingUser != null && !existingUser.getId().equals(userId)) {
+                throw new BusinessException("该邮箱已被其他用户使用");
+            }
+        }
+        
         // 更新用户信息
         user.setNickname(userVO.getNickname());
         user.setEmail(userVO.getEmail());
@@ -186,7 +202,14 @@ public class UserServiceImpl implements UserService {
         user.setGender(userVO.getGender());
         user.setBirthday(userVO.getBirthday());
         user.setAvatar(userVO.getAvatar());
+        // 背景图：与头像处理方式一致
+        user.setBackgroundImage(userVO.getBackgroundImage());
         user.setUpdatedTime(LocalDateTime.now());
+        
+        // 打印更新信息用于调试
+        System.out.println("更新用户信息 - ID: " + userId);
+        System.out.println("头像: " + user.getAvatar());
+        System.out.println("背景图: " + user.getBackgroundImage());
         
         userMapper.updateById(user);
         

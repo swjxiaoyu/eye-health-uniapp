@@ -1,5 +1,15 @@
 <template>
 	<view class="container">
+		<!-- 自定义头部 -->
+		<view class="header">
+			<view class="header-content">
+				<view class="header-left">
+					<text class="header-title">AI聊天</text>
+				</view>
+				<view class="header-right"></view>
+			</view>
+		</view>
+
 		<!-- 对话区域 -->
 		<scroll-view class="chat-container" scroll-y="true" :scroll-top="scrollTop" scroll-with-animation="true" show-scrollbar="true">
 			<view class="chat-messages">
@@ -11,13 +21,13 @@
 							<text class="message-time">{{ formatTime(message.timestamp) }}</text>
 						</view>
 						<view class="message-avatar">
-							<text class="avatar-text">👤</text>
+							<component :is="renderIcon(User, 32, '#ffffff')" />
 						</view>
 					</view>
 					<!-- AI 消息 -->
 					<view v-else class="message-content bot">
 						<view class="message-avatar">
-							<text class="avatar-text">👁️</text>
+							<component :is="renderIcon(ChatDotRound, 32, '#3498db')" />
 						</view>
 						<view class="message-bubble">
 							<view class="message-text" v-html="message.content"></view>
@@ -45,56 +55,12 @@
 			</view>
 		</scroll-view>
 
-		<!-- 快捷回复标签 -->
-		<view class="quick-replies">
-			<scroll-view class="quick-scroll" scroll-x="true" show-scrollbar="false">
-				<view class="quick-list">
-					<view 
-						v-for="reply in quickReplies" 
-						:key="reply"
-						class="quick-item"
-						@click="sendQuickReply(reply)"
-					>
-						<text class="quick-text">{{ reply }}</text>
-					</view>
-				</view>
-			</scroll-view>
-		</view>
-
-		<!-- 功能按钮区域 -->
-		<!-- <view class="feature-buttons">
-			<view class="feature-btn" @click="handleDeepThinking">
-				<view class="feature-icon deep-thinking">
-					<text class="icon-text">∞</text>
-				</view>
-				<text class="feature-text">深度思考</text>
-			</view>
-			<view class="feature-btn" @click="handleAIEdit">
-				<view class="feature-icon ai-edit">
-					<text class="icon-text">✨</text>
-				</view>
-				<text class="feature-text">AI 修图</text>
-			</view>
-			<view class="feature-btn" @click="handleTranslate">
-				<view class="feature-icon translate">
-					<text class="icon-text">🔄</text>
-				</view>
-				<text class="feature-text">翻译</text>
-			</view>
-			<view class="feature-btn" @click="handleAnalyze">
-				<view class="feature-icon analyze">
-					<text class="icon-text">🔗</text>
-				</view>
-				<text class="feature-text">分析研</text>
-			</view>
-		</view> -->
-
 		<!-- 输入区域 -->
 		<view class="input-area">
 			<view class="input-container" :class="{ 'recording': isRecording }">
 				<!-- 键盘/录音切换图标 -->
 				<view class="input-icon" @click="toggleInputMode">
-					<text class="icon-text">{{ inputMode === 'keyboard' ? '🎤' : '⌨️' }}</text>
+					<component :is="renderIcon(inputMode === 'keyboard' ? VideoCamera : Edit, 24, '#3498db')" />
 				</view>
 				
 				<!-- 键盘模式：显示输入框 -->
@@ -123,12 +89,28 @@
 				</view>
 				
 				<view class="input-icon" @click="toggleImageInput">
-					<text class="icon-text">📷</text>
+					<component :is="renderIcon(Camera, 24, '#3498db')" />
 				</view>
 				<view class="input-icon" @click="showMoreOptions">
-					<text class="icon-text">+</text>
+					<component :is="renderIcon(Plus, 24, '#3498db')" />
 				</view>
 			</view>
+		</view>
+
+		<!-- 快捷回复标签 -->
+		<view class="quick-replies">
+			<scroll-view class="quick-scroll" scroll-x="true" show-scrollbar="false">
+				<view class="quick-list">
+					<view 
+						v-for="reply in quickReplies" 
+						:key="reply"
+						class="quick-item"
+						@click="sendQuickReply(reply)"
+					>
+						<text class="quick-text">{{ reply }}</text>
+					</view>
+				</view>
+			</scroll-view>
 		</view>
 		
 		<!-- 拍照确认弹窗 -->
@@ -145,13 +127,30 @@
 			</view>
 		</uni-popup>
 		
+		<!-- 自定义底部导航栏 -->
+		<custom-tabbar />
 	</view>
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, nextTick } from 'vue'
+import { ref, reactive, onMounted, nextTick, h } from 'vue'
 import { api } from '@/utils/api.js'
 import MarkdownIt from 'markdown-it'
+// ElementPlus 图标
+import { User, ChatDotRound, VideoCamera, Edit, Camera, Plus } from '@element-plus/icons-vue'
+
+// 图标渲染函数
+const renderIcon = (IconComponent, size = 28, color = '#333') => {
+	return h(IconComponent, { 
+		class: 'icon-svg', 
+		style: { 
+			width: size + 'rpx', 
+			height: size + 'rpx',
+			color: color
+		} 
+	})
+}
+
 const md = new MarkdownIt()
 
 // 响应式数据
@@ -725,35 +724,71 @@ page {
 	flex-direction: column;
 	background-color: #f5f5f5;
 	position: relative;
-	overflow: hidden; /* 防止整体页面滚动 */
-	position: fixed; /* 固定定位，防止页面滚动 */
-	top: 0;
-	left: 0;
-	right: 0;
-	bottom: 0;
+	overflow: hidden;
+	padding-bottom: calc(100rpx + env(safe-area-inset-bottom));
+}
+
+/* 自定义头部 */
+.header {
+	background-color: white;
+	padding: 50rpx 30rpx 30rpx;
+	border-bottom: 1rpx solid #f0f0f0;
+	box-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.05);
+	position: relative;
+	z-index: 100;
+}
+
+.header-content {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+}
+
+.header-left {
+	flex: 1;
+}
+
+.header-title {
+	font-size: 36rpx;
+	font-weight: 600;
+	color: #333;
+}
+
+.header-right {
+	width: 60rpx;
 }
 
 /* 对话区域 */
 .chat-container {
 	flex: 1;
 	padding: 20rpx;
-	min-height: 0; /* 确保flex容器能正确计算高度 */
-	overflow: hidden; /* 防止内容溢出 */
+	padding-bottom: calc(260rpx + env(safe-area-inset-bottom));
+	min-height: 0;
+	overflow: hidden;
 	position: relative;
 	z-index: 1;
+	width: 100%;
+	box-sizing: border-box;
 }
 
 .chat-messages {
 	padding-bottom: 20rpx;
+	width: 100%;
+	box-sizing: border-box;
 }
 
 .message {
 	margin-bottom: 30rpx;
+	width: 100%;
+	box-sizing: border-box;
 }
 
 .message-content {
 	display: flex;
 	align-items: flex-start;
+	width: 100%;
+	max-width: 100%;
+	box-sizing: border-box;
 }
 
 .message-content.user {
@@ -769,11 +804,12 @@ page {
 	width: 60rpx;
 	height: 60rpx;
 	border-radius: 50%;
-	background-color: #e9ecef;
+	background-color: #f0f0f0;
 	flex-shrink: 0;
 	display: flex;
 	justify-content: center;
 	align-items: center;
+	overflow: hidden;
 }
 
 .avatar-text {
@@ -783,34 +819,40 @@ page {
 .message-content.user .message-avatar {
 	margin-left: 20rpx;
 	order: 2;
+	background-color: #3498db;
 }
 
 .message-content.bot .message-avatar {
 	margin-right: 20rpx;
 	order: 1;
 	align-self: flex-start;
+	background-color: #EBF5FB;
 }
 
 .message-bubble {
-	max-width: 500rpx;
+	max-width: calc(100% - 100rpx);
+	min-width: 0;
 	padding: 20rpx 30rpx;
 	border-radius: 30rpx;
 	position: relative;
-	flex: 1;
+	flex: 0 1 auto;
+	box-sizing: border-box;
+	overflow: hidden;
 }
 
 .message-content.user .message-bubble {
-	background-color: #27ae60;
+	background: linear-gradient(135deg, #3498db 0%, #5dade2 100%);
 	color: white;
 	border-bottom-right-radius: 10rpx;
 	order: 1;
+	box-shadow: 0 2rpx 8rpx rgba(52, 152, 219, 0.2);
 }
 
 .message-content.bot .message-bubble {
 	background-color: white;
 	color: #333;
 	border-bottom-left-radius: 10rpx;
-	box-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.1);
+	box-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.08);
 	order: 2;
 	align-self: flex-start;
 }
@@ -819,6 +861,10 @@ page {
 	font-size: 28rpx;
 	line-height: 1.5;
 	word-wrap: break-word;
+	word-break: break-word;
+	overflow-wrap: break-word;
+	max-width: 100%;
+	overflow: hidden;
 }
 
 .message-time {
@@ -881,9 +927,12 @@ page {
 	border-top: 1rpx solid #eee;
 	flex-shrink: 0;
 	overflow: hidden;
-	min-height: 100rpx; /* 设置最小高度 */
-	max-height: 120rpx; /* 设置最大高度 */
-	position: relative; /* 确保位置固定 */
+	min-height: 100rpx;
+	max-height: 120rpx;
+	position: fixed;
+	bottom: calc(240rpx + env(safe-area-inset-bottom));
+	left: 0;
+	right: 0;
 	z-index: 10;
 }
 
@@ -902,11 +951,19 @@ page {
 .quick-item {
 	padding: 16rpx 24rpx;
 	background-color: #f8f9fa;
-	border-radius: 25rpx;
+	border-radius: 24rpx;
 	flex-shrink: 0;
-	min-height: 60rpx; /* 设置最小高度 */
+	min-height: 60rpx;
 	display: flex;
 	align-items: center;
+	border: 2rpx solid #e9ecef;
+	transition: all 0.3s ease;
+}
+
+.quick-item:active {
+	background-color: #EBF5FB;
+	border-color: #3498db;
+	transform: scale(0.98);
 }
 
 .quick-text {
@@ -973,12 +1030,16 @@ page {
 .input-area {
 	background-color: white;
 	padding: 20rpx;
+	padding-bottom: calc(20rpx + env(safe-area-inset-bottom));
 	border-top: 1rpx solid #eee;
 	flex-shrink: 0;
 	overflow: hidden;
-	min-height: 120rpx; /* 设置最小高度 */
-	max-height: 140rpx; /* 设置最大高度 */
-	position: relative; /* 确保位置固定 */
+	min-height: 120rpx;
+	max-height: 140rpx;
+	position: fixed;
+	bottom: calc(100rpx + env(safe-area-inset-bottom));
+	left: 0;
+	right: 0;
 	z-index: 10;
 }
 
@@ -986,23 +1047,37 @@ page {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	padding: 20rpx 30rpx;
+	padding: 16rpx 24rpx;
 	background-color: #f8f9fa;
 	border-radius: 50rpx;
 	box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.05);
-	min-height: 80rpx; /* 设置最小高度 */
-	overflow: hidden; /* 防止内容溢出 */
+	min-height: 80rpx;
+	overflow: hidden;
+	border: 2rpx solid #e9ecef;
+	transition: all 0.3s ease;
+}
+
+.input-container:focus-within {
+	border-color: #3498db;
+	background-color: #ffffff;
+	box-shadow: 0 0 0 4rpx rgba(52, 152, 219, 0.1);
 }
 
 .input-icon {
-	width: 60rpx;
-	height: 60rpx;
-	background-color: #007bff;
+	width: 56rpx;
+	height: 56rpx;
+	background-color: #EBF5FB;
 	border-radius: 50%;
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	box-shadow: 0 2rpx 6rpx rgba(0, 123, 255, 0.3);
+	flex-shrink: 0;
+	transition: all 0.3s ease;
+}
+
+.input-icon:active {
+	background-color: #3498db;
+	transform: scale(0.95);
 }
 
 .input-icon .icon-text {
@@ -1018,12 +1093,17 @@ page {
 
 .keyboard-input .text-input {
 	width: 100%;
-	padding: 20rpx 30rpx;
-	background-color: #f8f9fa;
+	padding: 16rpx 20rpx;
+	background-color: transparent;
 	border-radius: 50rpx;
 	font-size: 28rpx;
 	border: none;
 	outline: none;
+	color: #333;
+}
+
+.keyboard-input .text-input::placeholder {
+	color: #999;
 }
 
 .voice-input {
@@ -1035,14 +1115,14 @@ page {
 
 .voice-text {
 	font-size: 28rpx;
-	color: #007bff;
+	color: #3498db;
 	font-weight: 500;
 }
 
 /* 录音状态样式 */
 .input-container.recording {
-	background-color: #e3f2fd;
-	border: 2rpx solid #2196f3;
+	background-color: #EBF5FB;
+	border-color: #3498db;
 }
 
 .recording-indicator {
@@ -1055,14 +1135,14 @@ page {
 .recording-dot {
 	width: 12rpx;
 	height: 12rpx;
-	background-color: #f44336;
+	background-color: #3498db;
 	border-radius: 50%;
 	animation: pulse 1s infinite;
 }
 
 .recording-text {
 	font-size: 28rpx;
-	color: #f44336;
+	color: #3498db;
 	font-weight: 500;
 }
 

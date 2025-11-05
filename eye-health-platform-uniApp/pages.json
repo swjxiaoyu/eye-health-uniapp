@@ -3,32 +3,37 @@
 		{
 			"path": "pages/index/index",
 			"style": {
-				"navigationBarTitleText": "眼健康平台",
+				"navigationBarTitleText": "EyeHealth",
 				"navigationStyle": "custom"
 			}
 		},
 		{
 			"path": "pages/mall/mall",
 			"style": {
-				"navigationBarTitleText": "商城"
+				"navigationBarTitleText": "商城",
+				"navigationStyle": "custom"
 			}
 		},
 		{
 			"path": "pages/product-detail/product-detail",
 			"style": {
-				"navigationBarTitleText": "产品详情"
+				"navigationBarTitleText": "产品详情",
+				"navigationStyle": "custom"
 			}
 		},
 		{
 			"path": "pages/cart/cart",
 			"style": {
-				"navigationBarTitleText": "购物车"
+				"navigationBarTitleText": "购物车",
+				"navigationStyle": "custom"
 			}
 		},
 		{
 			"path": "pages/order-confirm/order-confirm",
 			"style": {
-				"navigationBarTitleText": "订单确认"
+				"navigationBarTitleText": "订单确认",
+				"navigationBarBackgroundColor": "#ffffff",
+				"navigationBarTextStyle": "black"
 			}
 		},
 		{
@@ -46,13 +51,8 @@
 		{
 			"path": "pages/health-record/health-record",
 			"style": {
-				"navigationBarTitleText": "健康档案"
-			}
-		},
-		{
-			"path": "pages/add-health-record/add-health-record",
-			"style": {
-				"navigationBarTitleText": "添加健康档案"
+				"navigationBarTitleText": "健康档案",
+				"navigationStyle": "custom"
 			}
 		},
 		{
@@ -76,7 +76,8 @@
 		{
 			"path": "pages/ai-recommend/ai-recommend",
 			"style": {
-				"navigationBarTitleText": "AI智能推荐"
+				"navigationBarTitleText": "AI智能推荐",
+				"navigationStyle": "custom"
 			}
 		},
 	{
@@ -103,67 +104,78 @@
 		{
 			"path": "pages/multimodal-chat/multimodal-chat",
 			"style": {
-				"navigationBarTitleText": "AI对话"
+				"navigationBarTitleText": "AI对话",
+				"navigationStyle": "custom"
 			}
 		},
 		{
 			"path": "pages/profile/profile",
 			"style": {
-				"navigationBarTitleText": "个人中心"
+				"navigationBarTitleText": "个人中心",
+				"navigationStyle": "custom"
 			}
 		},
 		{
 			"path": "pages/edit-profile/edit-profile",
 			"style": {
-				"navigationBarTitleText": "编辑资料"
+				"navigationBarTitleText": "编辑资料",
+				"navigationStyle": "custom"
 			}
 		},
 		{
 			"path": "pages/login/login",
 			"style": {
-				"navigationBarTitleText": "登录"
+				"navigationBarTitleText": "登录",
+				"navigationStyle": "custom"
 			}
 		},
 		{
 			"path": "pages/register/register",
 			"style": {
-				"navigationBarTitleText": "注册"
+				"navigationBarTitleText": "注册",
+				"navigationStyle": "custom"
 			}
 		},
 		{
 			"path": "pages/my-orders/my-orders",
 			"style": {
-				"navigationBarTitleText": "我的订单"
+				"navigationBarTitleText": "我的订单",
+				"navigationStyle": "custom"
 			}
 		},
 		{
 			"path": "pages/order-detail/order-detail",
 			"style": {
-				"navigationBarTitleText": "订单详情"
+				"navigationBarTitleText": "订单详情",
+				"navigationStyle": "custom"
 			}
 		},
 		{
 			"path": "pages/address-manage/address-manage",
 			"style": {
-				"navigationBarTitleText": "收货地址"
+				"navigationBarTitleText": "收货地址",
+				"navigationStyle": "custom"
 			}
 		},
 		{
 			"path": "pages/my-favorites/my-favorites",
 			"style": {
-				"navigationBarTitleText": "我的收藏"
+				"navigationBarTitleText": "我的收藏",
+				"navigationStyle": "custom"
 			}
 		},
 		{
 			"path": "pages/coupons/coupons",
 			"style": {
-				"navigationBarTitleText": "优惠券"
+				"navigationBarTitleText": "优惠券",
+				"navigationStyle": "custom"
 			}
 		},
 		{
 			"path": "pages/customer-service/customer-service",
 			"style": {
-				"navigationBarTitleText": "客服中心"
+				"navigationBarTitleText": "客服中心",
+				"navigationStyle": "custom"
 			}
 		},
 		{
@@ -175,13 +187,15 @@
 		{
 			"path": "pages/edit-address/edit-address",
 			"style": {
-				"navigationBarTitleText": "编辑地址"
+				"navigationBarTitleText": "编辑地址",
+				"navigationStyle": "custom"
 			}
 		},
 		{
 			"path": "pages/account-settings/account-settings",
 			"style": {
-				"navigationBarTitleText": "账户设置"
+				"navigationBarTitleText": "账户设置",
+				"navigationStyle": "custom"
 			}
 		},
 		{
@@ -196,12 +210,13 @@
 				"navigationBarTitleText": "评价商品"
 			}
 		},
-	{
-		"path": "pages/my-reviews/my-reviews",
-		"style": {
-			"navigationBarTitleText": "我的评价"
-		}
-	},
+		{
+			"path": "pages/my-reviews/my-reviews",
+			"style": {
+				"navigationBarTitleText": "我的评价",
+				"navigationStyle": "custom"
+			}
+		},
 	{
 		"path": "pages/refund-request/refund-request",
 		"style": {
@@ -211,11 +226,12 @@
 	],
 	"globalStyle": {
 		"navigationBarTextStyle": "white",
-		"navigationBarTitleText": "眼健康平台",
+		"navigationBarTitleText": "EyeHealth",
 		"navigationBarBackgroundColor": "#27ae60",
 		"backgroundColor": "#f5f5f5"
 	},
 	"tabBar": {
+		"custom": true,
 		"color": "#7A7E83",
 		"selectedColor": "#27ae60",
 		"borderStyle": "black",
@@ -223,19 +239,23 @@
 		"list": [
 			{
 				"pagePath": "pages/index/index",
-				"text": "🏠 首页"
+				"text": "首页"
 			},
 			{
 				"pagePath": "pages/mall/mall",
-				"text": "🛒 商城"
+				"text": "商城"
+			},
+			{
+				"pagePath": "pages/multimodal-chat/multimodal-chat",
+				"text": "AI聊天"
 			},
 			{
 				"pagePath": "pages/health-record/health-record",
-				"text": "📋 档案"
+				"text": "档案"
 			},
 			{
 				"pagePath": "pages/profile/profile",
-				"text": "👤 我的"
+				"text": "我的"
 			}
 		]
 	},

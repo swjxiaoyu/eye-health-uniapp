@@ -1,5 +1,14 @@
 <template>
 	<view class="container">
+		<!-- 头部 -->
+		<view class="header">
+			<view class="header-left" @click="goBack">
+				<component :is="renderIcon(ArrowLeft, 32, '#333')" />
+			</view>
+			<text class="title">我的评价</text>
+			<view class="header-right"></view>
+		</view>
+		
 		<!-- 评价列表 -->
 		<view class="reviews-list" v-if="reviews.length > 0">
 			<view 
@@ -68,15 +77,23 @@
 				
 				<!-- 底部操作 -->
 				<view class="review-actions">
-					<button class="action-btn primary" @click="viewGoodsDetail(review.goodsId)">查看商品</button>
-					<button class="action-btn secondary" @click="deleteReview(review.id)">删除评价</button>
+					<button class="action-btn primary" @click="viewGoodsDetail(review.goodsId)">
+						<component :is="renderIcon(ShoppingBag, 20, '#ffffff')" class="btn-icon" />
+						<text class="btn-text">查看商品</text>
+					</button>
+					<button class="action-btn secondary" @click="deleteReview(review.id)">
+						<component :is="renderIcon(Delete, 20, '#e74c3c')" class="btn-icon" />
+						<text class="btn-text">删除评价</text>
+					</button>
 				</view>
 			</view>
 		</view>
 		
 		<!-- 空状态 -->
 		<view class="empty-state" v-else>
-			<text class="empty-icon">⭐</text>
+			<view class="empty-icon-wrapper">
+				<component :is="renderIcon(Star, 120, '#ccc')" />
+			</view>
 			<text class="empty-text">还没有评价</text>
 			<text class="empty-tip">快去购买商品并留下评价吧</text>
 		</view>
@@ -84,10 +101,30 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, h } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { api } from '@/utils/api.js'
 import { checkLoginAndRedirect } from '@/utils/auth.js'
+import { navigation } from '@/utils/navigation.js'
+// ElementPlus 图标
+import { ArrowLeft, ShoppingBag, Delete, Star } from '@element-plus/icons-vue'
+
+// 图标渲染函数
+const renderIcon = (IconComponent, size = 28, color = '#333') => {
+	return h(IconComponent, { 
+		class: 'icon-svg', 
+		style: { 
+			width: size + 'rpx', 
+			height: size + 'rpx',
+			color: color
+		} 
+	})
+}
+
+// 返回上一页
+const goBack = () => {
+	navigation.goBack()
+}
 
 // 响应式数据
 const reviews = ref([])
@@ -192,9 +229,51 @@ onMounted(() => {
 </script>
 
 <style scoped>
+/* 头部样式 */
+.header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 50rpx 30rpx 30rpx;
+	background-color: white;
+	color: #333;
+	box-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.05);
+	position: relative;
+}
+
+.header-left {
+	width: 60rpx;
+	height: 60rpx;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 50%;
+	background: rgba(0, 0, 0, 0.05);
+	transition: all 0.3s ease;
+}
+
+.header-left:active {
+	background: rgba(0, 0, 0, 0.1);
+	transform: scale(0.95);
+}
+
+.title {
+	font-size: 36rpx;
+	font-weight: 600;
+	color: #333;
+	flex: 1;
+	text-align: center;
+	letter-spacing: 2rpx;
+}
+
+.header-right {
+	width: 60rpx;
+}
+
 .container {
 	min-height: 100vh;
 	background-color: #f5f5f5;
+	padding-top: 0;
 	padding: 20rpx;
 	padding-bottom: 40rpx;
 }
@@ -285,8 +364,8 @@ onMounted(() => {
 
 .tag {
 	padding: 8rpx 20rpx;
-	background-color: #e8f5e8;
-	color: #27ae60;
+	background-color: #EBF5FB;
+	color: #3498db;
 	border-radius: 20rpx;
 	font-size: 24rpx;
 }
@@ -342,14 +421,30 @@ onMounted(() => {
 }
 
 .action-btn.primary {
-	background-color: #27ae60;
+	background-color: #3498db;
 	color: white;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8rpx;
 }
 
 .action-btn.secondary {
-	background-color: #f8f9fa;
-	color: #666;
-	border: 1rpx solid #ddd;
+	background-color: #ffffff;
+	color: #e74c3c;
+	border: 2rpx solid #e74c3c;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8rpx;
+}
+
+.btn-icon {
+	flex-shrink: 0;
+}
+
+.btn-text {
+	font-size: 26rpx;
 }
 
 .empty-state {
@@ -360,20 +455,26 @@ onMounted(() => {
 	padding-top: 200rpx;
 }
 
-.empty-icon {
-	font-size: 120rpx;
+.empty-icon-wrapper {
+	width: 200rpx;
+	height: 200rpx;
 	margin-bottom: 30rpx;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	opacity: 0.4;
 }
 
 .empty-text {
 	font-size: 32rpx;
-	color: #999;
+	color: #333;
 	margin-bottom: 20rpx;
+	font-weight: 600;
 }
 
 .empty-tip {
 	font-size: 26rpx;
-	color: #ccc;
+	color: #999;
 }
 </style>
 

@@ -1,5 +1,6 @@
 {
   "dependencies": {
+    "@element-plus/icons-vue": "^2.3.2",
     "@reown/appkit": "^1.8.11",
     "@walletconnect/client": "^1.8.0",
     "@walletconnect/ethereum-provider": "^2.22.4",

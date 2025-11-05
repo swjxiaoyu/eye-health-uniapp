@@ -14,6 +14,7 @@
         <result column="gender" property="gender" jdbcType="INTEGER"/>
         <result column="birthday" property="birthday" jdbcType="DATE"/>
         <result column="avatar" property="avatar" jdbcType="VARCHAR"/>
+        <result column="background_image" property="backgroundImage" jdbcType="VARCHAR"/>
         <result column="status" property="status" jdbcType="INTEGER"/>
         <result column="wallet_address" property="walletAddress" jdbcType="VARCHAR"/>
         <result column="login_type" property="loginType" jdbcType="INTEGER"/>
@@ -26,10 +27,10 @@
     <insert id="insert" parameterType="com.eyehealth.user.entity.User" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO user_info (
             uuid, username, password, nickname, email, phone, 
-            gender, birthday, avatar, status, wallet_address, login_type, created_time, updated_time, deleted
+            gender, birthday, avatar, background_image, status, wallet_address, login_type, created_time, updated_time, deleted
         ) VALUES (
             #{uuid}, #{username}, #{password}, #{nickname}, #{email}, #{phone},
-            #{gender}, #{birthday}, #{avatar}, #{status}, #{walletAddress}, #{loginType}, #{createdTime}, #{updatedTime}, 0
+            #{gender}, #{birthday}, #{avatar}, #{backgroundImage}, #{status}, #{walletAddress}, #{loginType}, #{createdTime}, #{updatedTime}, 0
         )
     </insert>
 
@@ -48,6 +49,7 @@
             gender = #{gender},
             birthday = #{birthday},
             avatar = #{avatar},
+            background_image = #{backgroundImage},
             password = #{password},
             login_type = #{loginType},
             updated_time = #{updatedTime}

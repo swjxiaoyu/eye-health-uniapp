@@ -1,7 +1,23 @@
 <template>
 	<view class="container">
+		<!-- 头部 -->
+		<view class="header">
+			<view class="header-left" @click="goBack">
+				<component :is="renderIcon(ArrowLeft, 32, '#333')" />
+			</view>
+			<text class="title">产品详情</text>
+			<view class="header-right"></view>
+		</view>
+		
 		<!-- 产品图片轮播 -->
-		<swiper class="product-swiper" :indicator-dots="true" :autoplay="false" :circular="true">
+		<swiper 
+			class="product-swiper" 
+			:indicator-dots="true" 
+			:autoplay="true" 
+			:circular="true"
+			:interval="3000"
+			:duration="500"
+		>
 			<swiper-item v-for="(image, index) in product.images" :key="index">
 				<image :src="image" class="product-image" mode="aspectFill"></image>
 			</swiper-item>
@@ -12,7 +28,10 @@
 			<view class="product-header">
 				<text class="product-name">{{ product.name }}</text>
 				<view class="product-rating">
-					<text class="rating-text">⭐ {{ product.rating }}</text>
+					<view class="rating-stars">
+						<component :is="renderIcon(StarFilled, 24)" class="star-icon filled" />
+					</view>
+					<text class="rating-text">{{ product.rating }}</text>
 					<text class="rating-count">({{ product.reviewCount }}条评价)</text>
 				</view>
 			</view>
@@ -62,56 +81,75 @@
 		<view class="quantity-section">
 			<text class="quantity-label">数量</text>
 			<view class="quantity-control">
-				<text class="quantity-btn" @click="decreaseQuantity">-</text>
+				<view class="quantity-btn" @click="decreaseQuantity">
+					<component :is="renderIcon(Minus, 20)" />
+				</view>
 				<text class="quantity-value">{{ quantity }}</text>
-				<text class="quantity-btn" @click="increaseQuantity">+</text>
+				<view class="quantity-btn" @click="increaseQuantity">
+					<component :is="renderIcon(Plus, 20)" />
+				</view>
 			</view>
 		</view>
 
 		<!-- 产品详情 -->
 		<view class="detail-section">
-			<view class="section-title">产品详情</view>
+			<view class="section-header-wrapper">
+				<component :is="renderIcon(Document, 28, '#3498db')" class="section-icon" />
+				<text class="section-title">产品详情</text>
+			</view>
 			<view class="detail-content">
-				<view class="detail-item">
+				<view class="detail-item" v-if="product.ingredients">
 					<text class="detail-label">主要成分</text>
 					<text class="detail-value">{{ product.ingredients }}</text>
 				</view>
-				<view class="detail-item">
+				<view class="detail-item" v-if="product.usage">
 					<text class="detail-label">使用方法</text>
 					<text class="detail-value">{{ product.usage }}</text>
 				</view>
-				<view class="detail-item">
+				<view class="detail-item" v-if="product.notes">
 					<text class="detail-label">注意事项</text>
 					<text class="detail-value">{{ product.notes }}</text>
 				</view>
-				<view class="detail-item">
+				<view class="detail-item" v-if="product.expiryDate">
 					<text class="detail-label">保质期</text>
 					<text class="detail-value">{{ product.expiryDate }}</text>
+				</view>
+				<view class="empty-detail" v-if="!product.ingredients && !product.usage && !product.notes && !product.expiryDate">
+					<text class="empty-text">暂无产品详情信息</text>
 				</view>
 			</view>
 		</view>
 
 		<!-- 区块链溯源 -->
 		<view class="trace-section">
-			<view class="section-title">区块链溯源</view>
+			<view class="section-header-wrapper">
+				<component :is="renderIcon(Connection, 28, '#3498db')" class="section-icon" />
+				<text class="section-title">区块链溯源</text>
+			</view>
 			<view class="trace-content">
-				<view class="trace-item">
+				<view class="trace-item" v-if="product.productionDate">
 					<text class="trace-label">生产日期</text>
 					<text class="trace-value">{{ product.productionDate }}</text>
 				</view>
-				<view class="trace-item">
+				<view class="trace-item" v-if="product.batchNumber">
 					<text class="trace-label">批次号</text>
 					<text class="trace-value">{{ product.batchNumber }}</text>
 				</view>
-				<view class="trace-item">
+				<view class="trace-item" v-if="product.blockchainHash">
 					<text class="trace-label">区块链哈希</text>
 					<text class="trace-value">{{ product.blockchainHash }}</text>
 				</view>
 				<view class="trace-item">
 					<text class="trace-label">认证状态</text>
 					<view class="certification-status">
-						<text class="status-text verified">✓ 已验证</text>
+						<view class="status-badge" :class="{ verified: product.blockchainRegistered === 1, unverified: product.blockchainRegistered !== 1 }">
+							<component :is="renderIcon(Check, 16, product.blockchainRegistered === 1 ? '#3498db' : '#999')" class="status-icon" />
+							<text class="status-text">{{ product.blockchainRegistered === 1 ? '已验证' : '未验证' }}</text>
+						</view>
 					</view>
+				</view>
+				<view class="empty-trace" v-if="!product.productionDate && !product.batchNumber && !product.blockchainHash">
+					<text class="empty-text">暂无区块链溯源信息</text>
 				</view>
 			</view>
 		</view>
@@ -119,8 +157,14 @@
 		<!-- 用户评价 -->
 		<view class="reviews-section">
 			<view class="section-header">
-				<text class="section-title">用户评价</text>
-				<text class="more-reviews" @click="viewAllReviews" v-if="product.reviews.length > 0">查看全部 ></text>
+				<view class="section-header-wrapper">
+					<component :is="renderIcon(Star, 28, '#3498db')" class="section-icon" />
+					<text class="section-title">用户评价</text>
+				</view>
+				<view class="more-reviews" @click="viewAllReviews" v-if="product.reviews.length > 0">
+					<text class="more-text">查看全部</text>
+					<component :is="renderIcon(ArrowLeft, 20, '#3498db')" class="more-icon" style="transform: rotate(180deg);" />
+				</view>
 			</view>
 			<view class="reviews-list" v-if="product.reviews.length > 0">
 				<view v-for="review in product.reviews" :key="review.id" class="review-item">
@@ -134,14 +178,12 @@
 						<view class="review-info">
 							<text class="review-name">{{ review.name }}</text>
 							<view class="review-rating">
-								<text 
+								<component 
 									v-for="(star, index) in 5" 
 									:key="index"
-									class="star"
-									:class="{ active: review.rating >= star }"
-								>
-									⭐
-								</text>
+									:is="renderIcon(review.rating >= index + 1 ? StarFilled : Star, 20)"
+									:class="['star-icon', { active: review.rating >= index + 1 }]"
+								/>
 								<text class="rating-text">{{ review.rating }}分</text>
 							</view>
 						</view>
@@ -171,18 +213,24 @@
 				</view>
 			</view>
 			<view class="empty-reviews" v-else>
+				<view class="empty-icon-wrapper">
+					<component :is="renderIcon(Star, 120, '#ccc')" />
+				</view>
 				<text class="empty-text">暂无评价</text>
 			</view>
 		</view>
 
 		<!-- 底部操作栏 -->
 		<view class="bottom-bar">
-			<view class="favorite-btn" @click="toggleFavorite">
-				<text class="favorite-icon">{{ isFavorite ? '❤️' : '🤍' }}</text>
+			<view class="favorite-btn" @click="toggleFavorite" :class="{ active: isFavorite }">
+				<component 
+					:is="renderIcon(StarFilled, 32, isFavorite ? '#ff6b6b' : '#999')" 
+					class="favorite-icon"
+				/>
 			</view>
 			<view class="action-buttons">
 				<button class="action-btn secondary" @click="addToCart">
-					<text class="btn-icon">🛒</text>
+					<component :is="renderIcon(ShoppingCart, 20)" class="btn-icon" />
 					<text class="btn-text">{{ isInCart ? '已在购物车' : '加入购物车' }}</text>
 				</button>
 				<button class="action-btn primary" @click="buyNow">
@@ -194,10 +242,31 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, h } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { api } from '@/utils/api.js'
 import { cartManager } from '@/utils/cartManager.js'
+// ElementPlus 图标
+import { Star, StarFilled, ShoppingCart, Minus, Plus, ArrowLeft, Document, Connection, Check } from '@element-plus/icons-vue'
+
+// 图标渲染函数
+const renderIcon = (IconComponent, size = 28, color = '#333') => {
+	return h(IconComponent, { 
+		class: 'icon-svg', 
+		style: { 
+			width: size + 'rpx', 
+			height: size + 'rpx',
+			color: color
+		} 
+	})
+}
+
+// 返回上一页
+const goBack = () => {
+	uni.navigateBack({
+		delta: 1
+	})
+}
 
 // 响应式数据
 const product = reactive({
@@ -232,13 +301,14 @@ const product = reactive({
 			]
 		}
 	],
-	ingredients: '叶黄素、玉米黄质、维生素E、明胶、甘油',
-	usage: '每日1-2粒，饭后服用，建议连续服用3个月以上效果更佳',
-	notes: '本品不能代替药物，如有不适请停止使用',
-	expiryDate: '24个月',
-	productionDate: '2024-01-15',
-	batchNumber: 'LT20240115001',
-	blockchainHash: '0x1234567890abcdef...',
+	ingredients: '',
+	usage: '',
+	notes: '',
+	expiryDate: '',
+	productionDate: '',
+	batchNumber: '',
+	blockchainHash: '',
+	blockchainRegistered: 0,
 	reviews: []
 })
 
@@ -333,18 +403,13 @@ const productId = ref(null)
 
 // 生命周期
 onMounted(() => {
-	// 如果productId已经通过onLoad获取，则加载产品详情
-	if (productId.value) {
-		loadProductDetail(productId.value)
-		
-		// 设置默认规格
-		if (product.specs.length > 0) {
-			product.specs.forEach(spec => {
-				if (spec.options.length > 0) {
-					selectedSpecs[spec.name] = spec.options[0].value
-				}
-			})
-		}
+	// 设置默认规格
+	if (product.specs && product.specs.length > 0) {
+		product.specs.forEach(spec => {
+			if (spec.options && spec.options.length > 0) {
+				selectedSpecs[spec.name] = spec.options[0].value
+			}
+		})
 	}
 })
 
@@ -495,6 +560,9 @@ onLoad((options) => {
 	
 	console.log('成功获取产品ID:', productId.value)
 	
+	// 加载产品详情
+	loadProductDetail(productId.value)
+	
 	// 更新购物车状态
 	updateCartStatus()
 	
@@ -511,31 +579,122 @@ const loadProductDetail = async (productId) => {
 		const productData = response.data
 		
 		if (productData) {
-			// 更新产品信息
-			product.id = productData.id
-			product.name = productData.name
-			product.price = productData.price
-			product.originalPrice = productData.originalPrice
-			product.description = productData.description
-			product.rating = productData.rating || 4.5
-			product.sales = productData.sales || 0
-			product.stock = productData.stock || 0
-			
-			// 处理图片
-			if (productData.image) {
+		// 更新产品信息
+		product.id = productData.id
+		product.name = productData.name
+		product.price = productData.price
+		product.originalPrice = productData.originalPrice
+		product.description = productData.description
+		product.rating = productData.rating || 4.5
+		product.sales = productData.sales || 0
+		product.stock = productData.stock || 0
+		
+		// 处理产品详情数据
+		// 先处理规格参数（可能包含成分和保质期信息）
+		if (productData.specifications) {
+			try {
+				const specs = typeof productData.specifications === 'string' 
+					? JSON.parse(productData.specifications) 
+					: productData.specifications
+				
+				// 如果规格参数是数组格式，用于规格选择
+				if (specs && Array.isArray(specs)) {
+					product.specs = specs
+				} else if (specs && typeof specs === 'object') {
+					// 如果是对象格式，尝试提取信息
+					// 如果规格参数中包含成分信息，提取出来
+					if (specs.ingredients || specs.主要成分) {
+						product.ingredients = specs.ingredients || specs.主要成分 || ''
+					}
+					// 如果规格参数中包含保质期信息，提取出来
+					if (specs.expiryDate || specs.shelfLife || specs.保质期) {
+						product.expiryDate = specs.expiryDate || specs.shelfLife || specs.保质期 || ''
+					}
+					// 如果规格参数中包含规格数组，提取出来
+					if (specs.specs && Array.isArray(specs.specs)) {
+						product.specs = specs.specs
+					} else {
+						product.specs = []
+					}
+				}
+			} catch (e) {
+				console.error('解析规格参数失败:', e)
+				product.specs = []
+			}
+		} else {
+			product.specs = []
+		}
+		
+		// 使用方法
+		product.usage = productData.usageMethod || ''
+		
+		// 注意事项
+		product.notes = productData.precautions || ''
+		
+		// 如果没有从规格参数中提取到成分，则使用默认值或空字符串
+		if (!product.ingredients) {
+			product.ingredients = ''
+		}
+		
+		// 如果没有从规格参数中提取到保质期，则使用默认值或空字符串
+		if (!product.expiryDate) {
+			product.expiryDate = ''
+		}
+		
+		// 处理区块链溯源数据
+		// 生产日期（Unix时间戳转换为日期字符串）
+		if (productData.productionDate) {
+			const productionDate = new Date(productData.productionDate * 1000)
+			const year = productionDate.getFullYear()
+			const month = String(productionDate.getMonth() + 1).padStart(2, '0')
+			const day = String(productionDate.getDate()).padStart(2, '0')
+			product.productionDate = `${year}-${month}-${day}`
+		} else {
+			product.productionDate = ''
+		}
+		
+		// 批次号
+		product.batchNumber = productData.batchNumber || ''
+		
+		// 区块链交易哈希
+		product.blockchainHash = productData.blockchainTxHash || ''
+		
+		// 是否已注册到区块链
+		product.blockchainRegistered = productData.blockchainRegistered || 0
+		
+		// 处理图片 - 优先使用 images 数组，如果不存在或为空，再使用 image 字段
+			if (productData.images) {
+				// images 存在，优先使用
+				if (Array.isArray(productData.images) && productData.images.length > 0) {
+					// 过滤掉空值
+					product.images = productData.images.filter(img => img && img.trim())
+				} else if (productData.images && typeof productData.images === 'string') {
+					// 如果是字符串，转为数组
+					product.images = [productData.images]
+				} else if (productData.image) {
+					// images 无效，使用 image 字段
+					product.images = [productData.image]
+				} else {
+					// 都没有，使用默认图片
+					product.images = ['/static/images/default-product.jpg']
+				}
+			} else if (productData.image) {
+				// images 不存在，使用 image 字段
 				product.images = [productData.image]
-			} else if (productData.images) {
-				product.images = Array.isArray(productData.images) ? productData.images : [productData.images]
+			} else {
+				// 都没有，使用默认图片
+				product.images = ['/static/images/default-product.jpg']
 			}
 			
-			// 处理规格
-			if (productData.specifications) {
-				try {
-					product.specs = JSON.parse(productData.specifications)
-				} catch (e) {
-					console.error('解析规格失败:', e)
-					product.specs = []
-				}
+			console.log('处理后的图片数组:', product.images)
+			
+			// 设置默认规格
+			if (product.specs && product.specs.length > 0) {
+				product.specs.forEach(spec => {
+					if (spec.options && spec.options.length > 0 && !selectedSpecs[spec.name]) {
+						selectedSpecs[spec.name] = spec.options[0].value
+					}
+				})
 			}
 			
 			console.log('产品详情加载成功:', product)
@@ -600,6 +759,48 @@ const loadMockProductDetail = (productId) => {
 </script>
 
 <style scoped>
+/* 头部样式 */
+.header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 50rpx 30rpx 30rpx;
+	background-color: white;
+	color: #333;
+	box-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.05);
+	position: relative;
+	z-index: 100;
+}
+
+.header-left {
+	width: 60rpx;
+	height: 60rpx;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 50%;
+	background: rgba(0, 0, 0, 0.05);
+	transition: all 0.3s ease;
+}
+
+.header-left:active {
+	background: rgba(0, 0, 0, 0.1);
+	transform: scale(0.95);
+}
+
+.title {
+	font-size: 36rpx;
+	font-weight: 600;
+	color: #333;
+	flex: 1;
+	text-align: center;
+	letter-spacing: 2rpx;
+}
+
+.header-right {
+	width: 60rpx;
+}
+
 .container {
 	min-height: 100vh;
 	background-color: #f5f5f5;
@@ -643,9 +844,23 @@ const loadMockProductDetail = (productId) => {
 	gap: 10rpx;
 }
 
+.rating-stars {
+	display: flex;
+	align-items: center;
+}
+
+.star-icon {
+	color: #ff9500;
+}
+
+.star-icon.filled {
+	color: #ff9500;
+}
+
 .rating-text {
 	font-size: 26rpx;
 	color: #ff9500;
+	font-weight: 500;
 }
 
 .rating-count {
@@ -715,11 +930,21 @@ const loadMockProductDetail = (productId) => {
 	margin-bottom: 20rpx;
 }
 
+.section-header-wrapper {
+	display: flex;
+	align-items: center;
+	gap: 12rpx;
+	margin-bottom: 30rpx;
+}
+
+.section-icon {
+	flex-shrink: 0;
+}
+
 .section-title {
 	font-size: 32rpx;
-	font-weight: bold;
+	font-weight: 600;
 	color: #333;
-	margin-bottom: 30rpx;
 }
 
 .spec-item {
@@ -746,8 +971,8 @@ const loadMockProductDetail = (productId) => {
 }
 
 .spec-option.active {
-	border-color: #27ae60;
-	background-color: #e8f5e8;
+	border-color: #3498db;
+	background-color: #EBF5FB;
 }
 
 .option-text {
@@ -756,7 +981,8 @@ const loadMockProductDetail = (productId) => {
 }
 
 .spec-option.active .option-text {
-	color: #27ae60;
+	color: #3498db;
+	font-weight: 600;
 }
 
 /* 数量选择 */
@@ -788,8 +1014,15 @@ const loadMockProductDetail = (productId) => {
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	font-size: 32rpx;
+	border: 2rpx solid #e0e0e0;
 	color: #666;
+	transition: all 0.3s ease;
+}
+
+.quantity-btn:active {
+	background-color: rgba(52, 152, 219, 0.1);
+	border-color: #3498db;
+	color: #3498db;
 }
 
 .quantity-value {
@@ -865,22 +1098,51 @@ const loadMockProductDetail = (productId) => {
 	flex: 1;
 	text-align: right;
 	margin-left: 20rpx;
+	word-break: break-all;
+	word-wrap: break-word;
+	overflow-wrap: break-word;
 }
 
-.certification-status {
+.status-badge {
 	display: flex;
 	align-items: center;
+	gap: 6rpx;
+	padding: 8rpx 16rpx;
+	border-radius: 20rpx;
+	font-size: 26rpx;
+}
+
+.status-icon {
+	flex-shrink: 0;
 }
 
 .status-text {
-	font-size: 26rpx;
-	padding: 8rpx 16rpx;
-	border-radius: 20rpx;
+	font-weight: 500;
 }
 
-.status-text.verified {
-	background-color: #e8f5e8;
-	color: #27ae60;
+.status-badge.verified {
+	background-color: #EBF5FB;
+	color: #3498db;
+}
+
+.status-badge.unverified {
+	background-color: #f5f5f5;
+	color: #999;
+}
+
+.empty-detail {
+	padding: 40rpx 0;
+	text-align: center;
+}
+
+.empty-trace {
+	padding: 40rpx 0;
+	text-align: center;
+}
+
+.empty-text {
+	font-size: 26rpx;
+	color: #999;
 }
 
 /* 用户评价 */
@@ -897,9 +1159,45 @@ const loadMockProductDetail = (productId) => {
 	margin-bottom: 30rpx;
 }
 
+.section-header {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	margin-bottom: 30rpx;
+	gap: 16rpx;
+}
+
 .more-reviews {
+	display: flex;
+	align-items: center;
+	gap: 8rpx;
 	font-size: 24rpx;
-	color: #27ae60;
+	color: #3498db;
+	font-weight: 500;
+}
+
+.more-text {
+	font-weight: 500;
+}
+
+.more-icon {
+	flex-shrink: 0;
+}
+
+.empty-icon-wrapper {
+	width: 200rpx;
+	height: 200rpx;
+	margin: 0 auto 30rpx;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	opacity: 0.4;
+}
+
+.empty-text {
+	font-size: 26rpx;
+	color: #999;
+	font-weight: 500;
 }
 
 .reviews-list {
@@ -950,12 +1248,13 @@ const loadMockProductDetail = (productId) => {
 	margin-top: 5rpx;
 }
 
-.review-rating .star {
-	font-size: 20rpx;
+.review-rating .star-icon {
+	color: #ff9500;
 	opacity: 0.3;
+	transition: opacity 0.3s ease;
 }
 
-.review-rating .star.active {
+.review-rating .star-icon.active {
 	opacity: 1;
 }
 
@@ -979,10 +1278,11 @@ const loadMockProductDetail = (productId) => {
 
 .review-tag {
 	padding: 8rpx 20rpx;
-	background-color: #e8f5e8;
-	color: #27ae60;
+	background-color: #EBF5FB;
+	color: #3498db;
 	border-radius: 20rpx;
 	font-size: 24rpx;
+	font-weight: 500;
 }
 
 .review-content {
@@ -1021,12 +1321,12 @@ const loadMockProductDetail = (productId) => {
 	left: 0;
 	right: 0;
 	background-color: white;
-	padding: 20rpx 30rpx;
+	padding: 15rpx 30rpx;
 	border-top: 1rpx solid #eee;
 	z-index: 999;
 	display: flex;
 	align-items: center;
-	gap: 20rpx;
+	gap: 16rpx;
 }
 
 .favorite-btn {
@@ -1035,19 +1335,71 @@ const loadMockProductDetail = (productId) => {
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	border-radius: 40rpx;
-	background-color: #f8f9fa;
-	border: 2rpx solid #eee;
+	border-radius: 50%;
+	background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+	border: 2rpx solid #e0e0e0;
+	transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+	position: relative;
+	box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.06);
+}
+
+.favorite-btn::before {
+	content: '';
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: 0;
+	height: 0;
+	border-radius: 50%;
+	background: rgba(255, 107, 107, 0.1);
+	transform: translate(-50%, -50%);
+	transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+	opacity: 0;
+}
+
+.favorite-btn:active {
+	transform: scale(0.92);
+}
+
+.favorite-btn.active {
+	background: linear-gradient(135deg, #fff5f5 0%, #ffeef0 100%);
+	border-color: #ff6b6b;
+	box-shadow: 0 4rpx 16rpx rgba(255, 107, 107, 0.25);
+}
+
+.favorite-btn.active::before {
+	width: 100%;
+	height: 100%;
+	opacity: 1;
 }
 
 .favorite-icon {
-	font-size: 40rpx;
+	position: relative;
+	z-index: 1;
+	transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+	filter: drop-shadow(0 2rpx 4rpx rgba(0, 0, 0, 0.1));
+}
+
+.favorite-btn.active .favorite-icon {
+	animation: starPulse 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes starPulse {
+	0% {
+		transform: scale(1);
+	}
+	50% {
+		transform: scale(1.2);
+	}
+	100% {
+		transform: scale(1);
+	}
 }
 
 .action-buttons {
 	flex: 1;
 	display: flex;
-	gap: 20rpx;
+	gap: 16rpx;
 }
 
 .action-btn {
@@ -1055,29 +1407,43 @@ const loadMockProductDetail = (productId) => {
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	padding: 24rpx;
-	border-radius: 50rpx;
-	font-size: 28rpx;
+	padding: 20rpx 24rpx;
+	border-radius: 40rpx;
+	font-size: 26rpx;
 	border: none;
-	gap: 10rpx;
+	gap: 8rpx;
 }
 
 .action-btn.secondary {
 	background-color: #f8f9fa;
-	color: #27ae60;
-	border: 2rpx solid #27ae60;
+	color: #3498db;
+	border: 2rpx solid #3498db;
+	font-weight: 600;
 }
 
 .action-btn.primary {
-	background-color: #27ae60;
+	background: linear-gradient(135deg, #3498db 0%, #5dade2 100%);
 	color: white;
+	font-weight: 600;
+	box-shadow: 0 4rpx 16rpx rgba(52, 152, 219, 0.3);
+	transition: all 0.3s ease;
+}
+
+.action-btn.primary:active {
+	transform: translateY(1rpx);
+	box-shadow: 0 2rpx 8rpx rgba(52, 152, 219, 0.2);
 }
 
 .btn-icon {
-	font-size: 32rpx;
+	color: inherit;
+}
+
+.icon-svg {
+	display: inline-block;
+	vertical-align: middle;
 }
 
 .btn-text {
-	font-size: 28rpx;
+	font-size: 26rpx;
 }
 </style>

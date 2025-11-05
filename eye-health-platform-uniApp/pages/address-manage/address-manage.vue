@@ -1,5 +1,14 @@
 <template>
 	<view class="container">
+		<!-- 头部 -->
+		<view class="header">
+			<view class="header-left" @click="goBack">
+				<component :is="renderIcon(ArrowLeft, 32, '#333')" />
+			</view>
+			<text class="title">收货地址</text>
+			<view class="header-right"></view>
+		</view>
+		
 		<!-- 地址列表 -->
 		<view v-if="addressList.length > 0" class="address-list">
 			<view 
@@ -20,12 +29,15 @@
 				</view>
 				<view class="address-actions">
 					<view class="action-btn" @click.stop="editAddress(address)">
+						<component :is="renderIcon(Edit, 20, '#3498db')" class="action-icon" />
 						<text class="action-text">编辑</text>
 					</view>
 					<view class="action-btn" @click.stop="deleteAddress(address.id)">
+						<component :is="renderIcon(Delete, 20, '#e74c3c')" class="action-icon" />
 						<text class="action-text">删除</text>
 					</view>
 					<view v-if="address.isDefault !== 1" class="action-btn" @click.stop="setDefault(address.id)">
+						<component :is="renderIcon(Star, 20, '#f39c12')" class="action-icon" />
 						<text class="action-text">设为默认</text>
 					</view>
 				</view>
@@ -34,22 +46,44 @@
 
 		<!-- 空状态 -->
 		<view v-else class="empty-state">
-			<text class="empty-icon">📍</text>
+			<view class="empty-icon-wrapper">
+				<component :is="renderIcon(Location, 120, '#ccc')" />
+			</view>
 			<text class="empty-text">暂无收货地址</text>
 			<text class="empty-desc">请添加收货地址以便正常下单</text>
 		</view>
 
 		<!-- 添加地址按钮 -->
 		<view class="add-address-btn" @click="addAddress">
-			<text class="add-btn-text">+ 添加新地址</text>
+			<component :is="renderIcon(Plus, 32, '#ffffff')" class="add-icon" />
+			<text class="add-btn-text">添加新地址</text>
 		</view>
 	</view>
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted, onUnmounted, h } from 'vue'
 import { navigation } from '@/utils/navigation.js'
 import { api } from '@/utils/api.js'
+// ElementPlus 图标
+import { ArrowLeft, Edit, Delete, Star, Location, Plus } from '@element-plus/icons-vue'
+
+// 图标渲染函数
+const renderIcon = (IconComponent, size = 28, color = '#333') => {
+	return h(IconComponent, { 
+		class: 'icon-svg', 
+		style: { 
+			width: size + 'rpx', 
+			height: size + 'rpx',
+			color: color
+		} 
+	})
+}
+
+// 返回上一页
+const goBack = () => {
+	navigation.goBack()
+}
 
 // 响应式数据
 const addressList = ref([])
@@ -181,10 +215,45 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-.container {
-	min-height: 100vh;
-	background-color: #f5f5f5;
-	padding-bottom: 120rpx;
+/* 头部样式 */
+.header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 50rpx 30rpx 30rpx;
+	background-color: white;
+	color: #333;
+	box-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.05);
+	position: relative;
+}
+
+.header-left {
+	width: 60rpx;
+	height: 60rpx;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 50%;
+	background: rgba(0, 0, 0, 0.05);
+	transition: all 0.3s ease;
+}
+
+.header-left:active {
+	background: rgba(0, 0, 0, 0.1);
+	transform: scale(0.95);
+}
+
+.title {
+	font-size: 36rpx;
+	font-weight: 600;
+	color: #333;
+	flex: 1;
+	text-align: center;
+	letter-spacing: 2rpx;
+}
+
+.header-right {
+	width: 60rpx;
 }
 
 /* 地址列表 */
@@ -248,34 +317,45 @@ onUnmounted(() => {
 
 .action-btn {
 	padding: 16rpx 24rpx;
-	border: 2rpx solid #27ae60;
+	border: 2rpx solid #3498db;
 	border-radius: 50rpx;
 	background-color: white;
+	display: flex;
+	align-items: center;
+	gap: 8rpx;
+	transition: all 0.3s ease;
+}
+
+.action-btn:active {
+	background-color: rgba(52, 152, 219, 0.1);
+	transform: scale(0.95);
+}
+
+.action-icon {
+	flex-shrink: 0;
 }
 
 .action-text {
 	font-size: 24rpx;
-	color: #27ae60;
+	color: #3498db;
+	font-weight: 500;
 }
 
-/* 空状态 */
-.empty-state {
+.empty-icon-wrapper {
+	width: 200rpx;
+	height: 200rpx;
+	margin-bottom: 30rpx;
 	display: flex;
-	flex-direction: column;
 	align-items: center;
 	justify-content: center;
-	padding: 100rpx 40rpx;
-}
-
-.empty-icon {
-	font-size: 80rpx;
-	margin-bottom: 30rpx;
+	opacity: 0.4;
 }
 
 .empty-text {
 	font-size: 32rpx;
 	color: #333;
 	margin-bottom: 15rpx;
+	font-weight: 600;
 }
 
 .empty-desc {
@@ -290,16 +370,29 @@ onUnmounted(() => {
 	bottom: 40rpx;
 	left: 40rpx;
 	right: 40rpx;
-	background-color: #27ae60;
+	background: linear-gradient(135deg, #3498db 0%, #5dade2 100%);
 	border-radius: 50rpx;
 	padding: 30rpx;
-	text-align: center;
-	box-shadow: 0 8rpx 20rpx rgba(39, 174, 96, 0.3);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 12rpx;
+	box-shadow: 0 8rpx 20rpx rgba(52, 152, 219, 0.3);
+	transition: all 0.3s ease;
+}
+
+.add-address-btn:active {
+	transform: translateY(-2rpx);
+	box-shadow: 0 10rpx 24rpx rgba(52, 152, 219, 0.4);
+}
+
+.add-icon {
+	flex-shrink: 0;
 }
 
 .add-btn-text {
 	font-size: 32rpx;
 	color: white;
-	font-weight: bold;
+	font-weight: 600;
 }
 </style>

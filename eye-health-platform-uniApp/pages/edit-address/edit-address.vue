@@ -1,9 +1,21 @@
 <template>
 	<view class="container">
+		<!-- 头部 -->
+		<view class="header">
+			<view class="header-left" @click="goBack">
+				<component :is="renderIcon(ArrowLeft, 32, '#333')" />
+			</view>
+			<text class="title">编辑地址</text>
+			<view class="header-right"></view>
+		</view>
+		
 		<!-- 表单 -->
 		<view class="form-container">
 			<view class="form-item">
-				<text class="form-label">收货人</text>
+				<view class="form-label-wrapper">
+					<component :is="renderIcon(User, 28, '#3498db')" class="form-icon" />
+					<text class="form-label">收货人</text>
+				</view>
 				<input 
 					v-model="form.name" 
 					placeholder="请输入收货人姓名" 
@@ -13,7 +25,10 @@
 			</view>
 			
 			<view class="form-item">
-				<text class="form-label">手机号</text>
+				<view class="form-label-wrapper">
+					<component :is="renderIcon(Phone, 28, '#3498db')" class="form-icon" />
+					<text class="form-label">手机号</text>
+				</view>
 				<input 
 					v-model="form.phone" 
 					placeholder="请输入手机号" 
@@ -24,15 +39,21 @@
 			</view>
 			
 			<view class="form-item">
-				<text class="form-label">所在地区</text>
+				<view class="form-label-wrapper">
+					<component :is="renderIcon(Location, 28, '#3498db')" class="form-icon" />
+					<text class="form-label">所在地区</text>
+				</view>
 				<view class="region-selector" @click="showRegionPicker">
 					<text class="region-text">{{ regionText }}</text>
-					<text class="arrow">></text>
+					<component :is="renderIcon(ArrowLeft, 20, '#999')" class="region-arrow" style="transform: rotate(180deg);" />
 				</view>
 			</view>
 			
 			<view class="form-item">
-				<text class="form-label">详细地址</text>
+				<view class="form-label-wrapper">
+					<component :is="renderIcon(Edit, 28, '#3498db')" class="form-icon" />
+					<text class="form-label">详细地址</text>
+				</view>
 				<textarea 
 					v-model="form.detail" 
 					placeholder="请输入详细地址（街道、门牌号等）" 
@@ -43,9 +64,9 @@
 			
 			<view class="form-item">
 				<view class="checkbox-item" @click="form.isDefault = !form.isDefault">
-					<text :class="['checkbox', { checked: form.isDefault }]">
-						{{ form.isDefault ? '✓' : '' }}
-					</text>
+					<view class="checkbox" :class="{ checked: form.isDefault }">
+						<component v-if="form.isDefault" :is="renderIcon(Check, 20, '#ffffff')" />
+					</view>
 					<text class="checkbox-text">设为默认地址</text>
 				</view>
 			</view>
@@ -53,11 +74,13 @@
 
 		<!-- 保存按钮 -->
 		<view class="save-btn" @click="saveAddress">
+			<component :is="renderIcon(Check, 28, '#ffffff')" class="save-icon" />
 			<text class="save-btn-text">保存地址</text>
 		</view>
 		
 		<!-- 删除按钮 -->
 		<view class="delete-btn" @click="deleteAddress">
+			<component :is="renderIcon(Delete, 24, '#e74c3c')" class="delete-icon" />
 			<text class="delete-btn-text">删除地址</text>
 		</view>
 
@@ -121,10 +144,63 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted, h } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { navigation } from '@/utils/navigation.js'
 import { api } from '@/utils/api.js'
+// ElementPlus 图标
+import { ArrowLeft, User, Phone, Location, Edit, Check, Delete } from '@element-plus/icons-vue'
+
+// 图标渲染函数
+const renderIcon = (IconComponent, size = 28, color = '#333') => {
+	return h(IconComponent, { 
+		class: 'icon-svg', 
+		style: { 
+			width: size + 'rpx', 
+			height: size + 'rpx',
+			color: color
+		} 
+	})
+}
+
+// 返回上一页
+const goBack = () => {
+	navigation.goBack()
+}
+
+// 删除地址
+const deleteAddress = () => {
+	uni.showModal({
+		title: '确认删除',
+		content: '确定要删除这个地址吗？',
+		success: async (res) => {
+			if (res.confirm) {
+				try {
+					await api.address.deleteAddress(form.id)
+					
+					uni.showToast({
+						title: '删除成功',
+						icon: 'success'
+					})
+					
+					// 触发地址更新事件
+					uni.$emit('addressUpdated')
+					
+					// 延迟跳转
+					setTimeout(() => {
+						navigation.goBack()
+					}, 1500)
+				} catch (error) {
+					console.error('删除地址失败:', error)
+					uni.showToast({
+						title: '删除失败，请重试',
+						icon: 'none'
+					})
+				}
+			}
+		}
+	})
+}
 
 // 响应式数据
 const form = reactive({
@@ -375,10 +451,63 @@ onMounted(() => {
 </script>
 
 <style scoped>
+/* 头部样式 */
+.header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 50rpx 30rpx 30rpx;
+	background-color: white;
+	color: #333;
+	box-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.05);
+	animation: fadeInDown 0.6s ease-out;
+	position: relative;
+}
+
+.header-left {
+	width: 60rpx;
+	height: 60rpx;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 50%;
+	background: rgba(0, 0, 0, 0.05);
+	transition: all 0.3s ease;
+}
+
+.header-left:active {
+	background: rgba(0, 0, 0, 0.1);
+	transform: scale(0.95);
+}
+
+.title {
+	font-size: 36rpx;
+	font-weight: 600;
+	color: #333;
+	flex: 1;
+	text-align: center;
+	letter-spacing: 2rpx;
+}
+
+.header-right {
+	width: 60rpx;
+}
+
+@keyframes fadeInDown {
+	from {
+		opacity: 0;
+		transform: translateY(-20rpx);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
 .container {
 	min-height: 100vh;
 	background-color: #f5f5f5;
-	padding-bottom: 120rpx;
+	padding-bottom: 200rpx;
 }
 
 /* 表单容器 */
@@ -398,12 +527,21 @@ onMounted(() => {
 	margin-bottom: 0;
 }
 
+.form-label-wrapper {
+	display: flex;
+	align-items: center;
+	gap: 12rpx;
+	margin-bottom: 20rpx;
+}
+
+.form-icon {
+	flex-shrink: 0;
+}
+
 .form-label {
 	font-size: 28rpx;
 	color: #333;
-	font-weight: bold;
-	display: block;
-	margin-bottom: 20rpx;
+	font-weight: 600;
 }
 
 .form-input {
@@ -416,7 +554,7 @@ onMounted(() => {
 }
 
 .form-input:focus {
-	border-color: #27ae60;
+	border-color: #3498db;
 	background-color: white;
 }
 
@@ -431,7 +569,7 @@ onMounted(() => {
 }
 
 .form-textarea:focus {
-	border-color: #27ae60;
+	border-color: #3498db;
 	background-color: white;
 }
 
@@ -451,15 +589,8 @@ onMounted(() => {
 	color: #333;
 }
 
-.arrow {
-	font-size: 24rpx;
-	color: #999;
-}
-
-/* 复选框 */
-.checkbox-item {
-	display: flex;
-	align-items: center;
+.region-arrow {
+	flex-shrink: 0;
 }
 
 .checkbox {
@@ -471,13 +602,13 @@ onMounted(() => {
 	align-items: center;
 	justify-content: center;
 	margin-right: 20rpx;
-	font-size: 24rpx;
-	color: white;
+	background-color: white;
+	transition: all 0.3s ease;
 }
 
 .checkbox.checked {
-	background-color: #27ae60;
-	border-color: #27ae60;
+	background-color: #3498db;
+	border-color: #3498db;
 }
 
 .checkbox-text {
@@ -488,20 +619,69 @@ onMounted(() => {
 /* 保存按钮 */
 .save-btn {
 	position: fixed;
-	bottom: 40rpx;
+	bottom: 140rpx;
 	left: 40rpx;
 	right: 40rpx;
-	background-color: #27ae60;
-	border-radius: 50rpx;
-	padding: 30rpx;
-	text-align: center;
-	box-shadow: 0 8rpx 20rpx rgba(39, 174, 96, 0.3);
+	background-color: #3498db;
+	border-radius: 24rpx;
+	padding: 28rpx;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 12rpx;
+	box-shadow: 0 4rpx 12rpx rgba(52, 152, 219, 0.2);
+	transition: all 0.3s ease;
+}
+
+.save-btn:active {
+	background-color: #2980b9;
+	transform: translateY(1rpx);
+	box-shadow: 0 2rpx 8rpx rgba(52, 152, 219, 0.2);
+}
+
+.save-icon {
+	flex-shrink: 0;
 }
 
 .save-btn-text {
-	font-size: 32rpx;
+	font-size: 30rpx;
 	color: white;
-	font-weight: bold;
+	font-weight: 600;
+	letter-spacing: 1rpx;
+}
+
+/* 删除按钮 */
+.delete-btn {
+	position: fixed;
+	bottom: 40rpx;
+	left: 40rpx;
+	right: 40rpx;
+	background-color: #ffffff;
+	border: 2rpx solid #e74c3c;
+	border-radius: 24rpx;
+	padding: 28rpx;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 12rpx;
+	transition: all 0.3s ease;
+}
+
+.delete-btn:active {
+	background-color: rgba(231, 76, 60, 0.1);
+	transform: translateY(1rpx);
+}
+
+.delete-icon {
+	flex-shrink: 0;
+	color: #e74c3c;
+}
+
+.delete-btn-text {
+	font-size: 30rpx;
+	color: #e74c3c;
+	font-weight: 600;
+	letter-spacing: 1rpx;
 }
 
 /* 地区选择弹窗样式 */
@@ -577,7 +757,7 @@ onMounted(() => {
 }
 
 .region-item.active {
-	background: #e3f2fd;
+	background: #EBF5FB;
 }
 
 .region-item-text {

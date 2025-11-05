@@ -2,7 +2,11 @@
 	<view class="container">
 		<!-- 头部 -->
 		<view class="header">
+			<view class="header-left" @click="goBack">
+				<component :is="renderIcon(ArrowLeft, 32, '#333')" />
+			</view>
 			<text class="title">账户设置</text>
+			<view class="header-right"></view>
 		</view>
 
 		<!-- 用户信息 -->
@@ -22,19 +26,28 @@
 				<text class="group-title">个人信息</text>
 				<view class="setting-items">
 					<view class="setting-item">
-						<text class="setting-label">昵称</text>
+						<view class="setting-label-wrapper">
+							<component :is="renderIcon(User, 28, '#3498db')" class="setting-icon" />
+							<text class="setting-label">昵称</text>
+						</view>
 						<view class="setting-value">
 							<text class="value-text">{{ userInfo.nickname }}</text>
 						</view>
 					</view>
 					<view class="setting-item">
-						<text class="setting-label">手机号</text>
+						<view class="setting-label-wrapper">
+							<component :is="renderIcon(Phone, 28, '#3498db')" class="setting-icon" />
+							<text class="setting-label">手机号</text>
+						</view>
 						<view class="setting-value">
 							<text class="value-text">{{ userInfo.phone }}</text>
 						</view>
 					</view>
 					<view class="setting-item">
-						<text class="setting-label">邮箱</text>
+						<view class="setting-label-wrapper">
+							<component :is="renderIcon(Message, 28, '#3498db')" class="setting-icon" />
+							<text class="setting-label">邮箱</text>
+						</view>
 						<view class="setting-value">
 							<text class="value-text">{{ userInfo.email || '未绑定' }}</text>
 						</view>
@@ -46,21 +59,30 @@
 				<text class="group-title">安全设置</text>
 				<view class="setting-items">
 					<view class="setting-item">
-						<text class="setting-label">修改密码</text>
+						<view class="setting-label-wrapper">
+							<component :is="renderIcon(Lock, 28, '#3498db')" class="setting-icon" />
+							<text class="setting-label">修改密码</text>
+						</view>
 						<view class="setting-value">
-							<text class="arrow">></text>
+							<component :is="renderIcon(ArrowLeft, 20, '#ccc')" class="arrow" style="transform: rotate(180deg);" />
 						</view>
 					</view>
 					<view class="setting-item">
-						<text class="setting-label">绑定手机</text>
+						<view class="setting-label-wrapper">
+							<component :is="renderIcon(Phone, 28, '#3498db')" class="setting-icon" />
+							<text class="setting-label">绑定手机</text>
+						</view>
 						<view class="setting-value">
 							<text class="value-text">{{ userInfo.phone ? '已绑定' : '未绑定' }}</text>
 						</view>
 					</view>
 					<view class="setting-item" @click="securitySettings">
-						<text class="setting-label">安全设置</text>
+						<view class="setting-label-wrapper">
+							<component :is="renderIcon(Setting, 28, '#3498db')" class="setting-icon" />
+							<text class="setting-label">安全设置</text>
+						</view>
 						<view class="setting-value">
-							<text class="arrow">></text>
+							<component :is="renderIcon(ArrowLeft, 20, '#ccc')" class="arrow" style="transform: rotate(180deg);" />
 						</view>
 					</view>
 				</view>
@@ -70,23 +92,32 @@
 				<text class="group-title">账户管理</text>
 				<view class="setting-items">
 					<view class="setting-item" @click="accountStatus">
-						<text class="setting-label">账户状态</text>
+						<view class="setting-label-wrapper">
+							<component :is="renderIcon(InfoFilled, 28, '#3498db')" class="setting-icon" />
+							<text class="setting-label">账户状态</text>
+						</view>
 						<view class="setting-value">
 							<text class="status-text active">正常</text>
-							<text class="arrow">></text>
+							<component :is="renderIcon(ArrowLeft, 20, '#ccc')" class="arrow" style="transform: rotate(180deg);" />
 						</view>
 					</view>
 					<view class="setting-item" @click="dataExport">
-						<text class="setting-label">数据导出</text>
+						<view class="setting-label-wrapper">
+							<component :is="renderIcon(Download, 28, '#3498db')" class="setting-icon" />
+							<text class="setting-label">数据导出</text>
+						</view>
 						<view class="setting-value">
-							<text class="arrow">></text>
+							<component :is="renderIcon(ArrowLeft, 20, '#ccc')" class="arrow" style="transform: rotate(180deg);" />
 						</view>
 					</view>
 					<view class="setting-item" @click="deleteAccount">
-						<text class="setting-label">注销账户</text>
+						<view class="setting-label-wrapper">
+							<component :is="renderIcon(Delete, 28, '#e74c3c')" class="setting-icon" />
+							<text class="setting-label">注销账户</text>
+						</view>
 						<view class="setting-value">
 							<text class="danger-text">注销</text>
-							<text class="arrow">></text>
+							<component :is="renderIcon(ArrowLeft, 20, '#ccc')" class="arrow" style="transform: rotate(180deg);" />
 						</view>
 					</view>
 				</view>
@@ -96,9 +127,28 @@
 </template>
 
 <script setup>
-import { reactive, onMounted } from 'vue'
+import { reactive, onMounted, h } from 'vue'
 import { navigation } from '@/utils/navigation.js'
 import { api } from '@/utils/api.js'
+// ElementPlus 图标
+import { ArrowLeft, User, Phone, Message, Lock, Setting, InfoFilled, Download, Delete } from '@element-plus/icons-vue'
+
+// 图标渲染函数
+const renderIcon = (IconComponent, size = 28, color = '#333') => {
+	return h(IconComponent, { 
+		class: 'icon-svg', 
+		style: { 
+			width: size + 'rpx', 
+			height: size + 'rpx',
+			color: color
+		} 
+	})
+}
+
+// 返回上一页
+const goBack = () => {
+	navigation.goBack()
+}
 
 // 响应式数据
 const userInfo = reactive({
@@ -241,23 +291,50 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.container {
-	min-height: 100vh;
-	background-color: #f5f5f5;
+/* 头部样式 */
+.header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 50rpx 30rpx 30rpx;
+	background-color: white;
+	color: #333;
+	box-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.05);
+	position: relative;
 }
 
-/* 头部 */
-.header {
-	padding: 30rpx;
-	background-color: white;
-	text-align: center;
-	border-bottom: 1rpx solid #eee;
+.header-left {
+	width: 60rpx;
+	height: 60rpx;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 50%;
+	background: rgba(0, 0, 0, 0.05);
+	transition: all 0.3s ease;
+}
+
+.header-left:active {
+	background: rgba(0, 0, 0, 0.1);
+	transform: scale(0.95);
 }
 
 .title {
-	font-size: 32rpx;
-	font-weight: bold;
+	font-size: 36rpx;
+	font-weight: 600;
 	color: #333;
+	flex: 1;
+	text-align: center;
+	letter-spacing: 2rpx;
+}
+
+.header-right {
+	width: 60rpx;
+}
+
+.container {
+	min-height: 100vh;
+	background-color: #f5f5f5;
 }
 
 /* 用户信息 */
@@ -335,9 +412,20 @@ onMounted(() => {
 	border-bottom: none;
 }
 
+.setting-label-wrapper {
+	display: flex;
+	align-items: center;
+	gap: 16rpx;
+}
+
+.setting-icon {
+	flex-shrink: 0;
+}
+
 .setting-label {
 	font-size: 28rpx;
 	color: #333;
+	font-weight: 500;
 }
 
 .setting-value {
@@ -358,17 +446,17 @@ onMounted(() => {
 }
 
 .status-text.active {
-	background-color: #e8f5e8;
-	color: #27ae60;
+	background-color: #EBF5FB;
+	color: #3498db;
 }
 
 .danger-text {
 	font-size: 26rpx;
 	color: #e74c3c;
+	font-weight: 500;
 }
 
 .arrow {
-	font-size: 24rpx;
-	color: #ccc;
+	flex-shrink: 0;
 }
 </style>

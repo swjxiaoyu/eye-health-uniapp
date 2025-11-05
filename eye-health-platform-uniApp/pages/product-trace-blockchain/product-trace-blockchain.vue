@@ -1,21 +1,29 @@
 <template>
   <view class="container">
-    <!-- 头部 -->
+    <!-- 自定义头部 -->
     <view class="header">
-      <text class="back-btn" @click="goBack">‹</text>
       <view class="header-content">
-        <text class="header-title">产品溯源</text>
-        <text class="header-subtitle">区块链真伪验证</text>
+        <view class="header-left" @click="goBack">
+          <component :is="renderIcon(ArrowLeft, 24, '#333')" />
+        </view>
+        <view class="header-center">
+          <text class="header-title">产品溯源</text>
+          <text class="header-subtitle">区块链真伪验证</text>
+        </view>
+        <view class="header-right">
+          <text v-if="isConnected" class="wallet-status" @click="handleDisconnect">
+            {{ shortAddress }}
+          </text>
+          <text v-else class="connect-btn" @click="connectMetaMask">连接钱包</text>
+        </view>
       </view>
-      <text v-if="isConnected" class="wallet-status" @click="handleDisconnect">
-        {{ shortAddress }}
-      </text>
-      <text v-else class="connect-btn" @click="connectMetaMask">连接钱包</text>
     </view>
 
     <!-- 连接提示 -->
     <view v-if="!isConnected" class="connect-prompt">
-      <view class="prompt-icon">🔗</view>
+      <view class="prompt-icon-wrapper">
+        <component :is="renderIcon(Connection, 80, '#3498db')" />
+      </view>
       <text class="prompt-text">请先连接MetaMask钱包</text>
       <text class="prompt-desc">使用区块链功能需要连接钱包</text>
       <button class="connect-wallet-btn" @click="connectMetaMask">连接钱包</button>
@@ -27,24 +35,21 @@
       <view class="scan-area">
         <view class="scan-box" @click="startScan">
           <view class="scan-icon-wrapper">
-            <view class="qr-code-icon">
-              <view class="qr-code-corner tl"></view>
-              <view class="qr-code-corner tr"></view>
-              <view class="qr-code-corner bl"></view>
-              <view class="qr-code-corner br"></view>
-            </view>
+            <component :is="renderIcon(Camera, 80, '#3498db')" />
           </view>
           <text class="scan-hint">点击扫码</text>
         </view>
         <text class="scan-text">扫描产品二维码或手动输入验证码</text>
         <!-- #ifdef H5 -->
         <button class="scan-btn-main" @click="startScan">
-          📷 使用摄像头扫描
+          <component :is="renderIcon(Camera, 24, '#ffffff')" class="btn-icon" />
+          <text class="btn-text">使用摄像头扫描</text>
         </button>
         <!-- #endif -->
         <!-- #ifndef H5 -->
         <button class="scan-btn-main" @click="startScan">
-          📷 打开摄像头
+          <component :is="renderIcon(Camera, 24, '#ffffff')" class="btn-icon" />
+          <text class="btn-text">打开摄像头</text>
         </button>
         <!-- #endif -->
       </view>
@@ -71,7 +76,7 @@
       <view v-if="traceabilityResult" class="traceability-result">
         <view class="result-header">
           <view class="result-icon" :class="{ verified: traceabilityResult.isVerified }">
-            <text>{{ traceabilityResult.isVerified ? '✓' : '✗' }}</text>
+            <component :is="renderIcon(traceabilityResult.isVerified ? CircleCheck : CircleClose, 56, traceabilityResult.isVerified ? '#27ae60' : '#e74c3c')" />
           </view>
           <view class="result-info">
             <text class="result-title">{{ traceabilityResult.isVerified ? '区块链验证通过' : '验证失败' }}</text>
@@ -129,7 +134,7 @@
 
       <!-- 区块链状态 -->
       <view v-if="isVerified" class="blockchain-status">
-        <text class="status-icon">⛓️</text>
+        <component :is="renderIcon(Connection, 32, '#3498db')" class="status-icon" />
         <text class="status-text">此产品已通过区块链验证，数据不可篡改</text>
       </view>
     </view>
@@ -147,7 +152,7 @@
             <text class="history-time">{{ formatTime(history.verifyTime) }}</text>
           </view>
           <view class="history-status" :class="{ verified: history.isVerified }">
-            <text class="status-text">{{ history.isVerified ? '✓' : '✗' }}</text>
+            <component :is="renderIcon(history.isVerified ? CircleCheck : CircleClose, 28, history.isVerified ? '#27ae60' : '#e74c3c')" />
           </view>
         </view>
       </view>
@@ -156,9 +161,24 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted, h } from 'vue'
 import { connectWallet, formatAddress, formatTimestamp, disconnectWallet, getContract } from '@/utils/blockchain'
 import { parseProductData, formatUnixTimestamp } from '@/utils/productData'
+// ElementPlus 图标
+import { ArrowLeft, Connection, Camera, CircleCheck, CircleClose } from '@element-plus/icons-vue'
+
+// 图标渲染函数
+const renderIcon = (IconComponent, size = 28, color = '#333') => {
+	return h(IconComponent, { 
+		class: 'icon-svg', 
+		style: { 
+			width: size + 'rpx', 
+			height: size + 'rpx',
+			color: color,
+			fill: 'currentColor'
+		} 
+	})
+}
 
 // 响应式数据
 const isConnected = ref(false)
@@ -595,12 +615,6 @@ onMounted(() => {
     
     currentAddress.value = savedWalletAddress
     isConnected.value = true
-    
-    uni.showToast({
-      title: '使用已登录钱包',
-      icon: 'success',
-      duration: 1500
-    })
   } else {
     // 没有保存的钱包地址，需要连接钱包
     console.log('未检测到钱包地址，需要连接钱包')
@@ -612,38 +626,59 @@ onMounted(() => {
 /* 整体容器 */
 .container {
   min-height: 100vh;
-  background: linear-gradient(180deg, #f8fffe 0%, #e8f5e9 100%);
+  background-color: #f5f5f5;
 }
 
 /* 头部区域 */
 .header {
-  background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
-  color: white;
-  padding: 80rpx 30rpx 40rpx;
+  background-color: white;
+  padding: 50rpx 30rpx 30rpx;
+  border-bottom: 1rpx solid #f0f0f0;
+  box-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.05);
   position: relative;
-  overflow: hidden;
+  z-index: 100;
 }
 
-.header::before {
-  content: '';
-  position: absolute;
-  top: -50%;
-  right: -20%;
-  width: 400rpx;
-  height: 400rpx;
-  background: rgba(255, 255, 255, 0.1);
+.header-content {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.header-left {
+  width: 60rpx;
+  height: 60rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(0, 0, 0, 0.05);
   border-radius: 50%;
 }
 
-.header::after {
-  content: '';
-  position: absolute;
-  bottom: -30%;
-  left: -10%;
-  width: 300rpx;
-  height: 300rpx;
-  background: rgba(255, 255, 255, 0.08);
-  border-radius: 50%;
+.header-center {
+  flex: 1;
+  text-align: center;
+}
+
+.header-title {
+  font-size: 36rpx;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 8rpx;
+  display: block;
+}
+
+.header-subtitle {
+  font-size: 24rpx;
+  color: #999;
+  display: block;
+}
+
+.header-right {
+  width: 60rpx;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
 }
 
 .back-btn {
@@ -654,48 +689,23 @@ onMounted(() => {
   position: relative;
 }
 
-.header-content {
-  flex: 1;
-  text-align: center;
-  z-index: 1;
-  position: relative;
-}
-
-.header-title {
-  font-size: 40rpx;
-  font-weight: bold;
-  margin-bottom: 12rpx;
-  display: block;
-}
-
-.header-subtitle {
-  font-size: 24rpx;
-  opacity: 0.9;
-}
-
 .connect-btn {
-  font-size: 24rpx;
-  color: white;
-  padding: 10rpx 24rpx;
-  background-color: rgba(255, 255, 255, 0.25);
+  font-size: 22rpx;
+  color: #3498db;
+  padding: 12rpx 20rpx;
+  background-color: #EBF5FB;
   border-radius: 40rpx;
-  border: 1rpx solid rgba(255, 255, 255, 0.3);
-  backdrop-filter: blur(10rpx);
-  z-index: 1;
-  position: relative;
+  border: 2rpx solid #3498db;
 }
 
 .wallet-status {
-  font-size: 22rpx;
-  color: white;
-  padding: 12rpx 24rpx;
-  background-color: rgba(255, 255, 255, 0.2);
+  font-size: 20rpx;
+  color: #3498db;
+  padding: 12rpx 20rpx;
+  background-color: #EBF5FB;
   border-radius: 40rpx;
-  border: 1rpx solid rgba(255, 255, 255, 0.3);
-  backdrop-filter: blur(10rpx);
+  border: 2rpx solid #3498db;
   font-family: monospace;
-  z-index: 1;
-  position: relative;
 }
 
 /* 连接提示区域 */
@@ -704,28 +714,24 @@ onMounted(() => {
   text-align: center;
 }
 
-.prompt-icon {
-  font-size: 160rpx;
+.prompt-icon-wrapper {
+  display: flex;
+  justify-content: center;
+  align-items: center;
   margin-bottom: 40rpx;
-  animation: pulse 2s infinite;
-}
-
-@keyframes pulse {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.05); }
 }
 
 .prompt-text {
   font-size: 36rpx;
   font-weight: bold;
-  color: #2c3e50;
+  color: #333;
   margin-bottom: 24rpx;
   display: block;
 }
 
 .prompt-desc {
   font-size: 26rpx;
-  color: #7f8c8d;
+  color: #999;
   margin-bottom: 60rpx;
   display: block;
   line-height: 1.6;
@@ -735,19 +741,19 @@ onMounted(() => {
   width: 70%;
   max-width: 500rpx;
   padding: 28rpx;
-  background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
+  background: linear-gradient(135deg, #3498db 0%, #5dade2 100%);
   color: white;
   border: none;
   border-radius: 50rpx;
   font-size: 30rpx;
   font-weight: bold;
-  box-shadow: 0 8rpx 24rpx rgba(39, 174, 96, 0.4);
+  box-shadow: 0 8rpx 24rpx rgba(52, 152, 219, 0.3);
   transition: all 0.3s;
 }
 
 .connect-wallet-btn:active {
   transform: translateY(2rpx);
-  box-shadow: 0 4rpx 12rpx rgba(39, 174, 96, 0.3);
+  box-shadow: 0 4rpx 12rpx rgba(52, 152, 219, 0.3);
 }
 
 /* 主要内容区域 */
@@ -761,7 +767,7 @@ onMounted(() => {
   border-radius: 30rpx;
   padding: 60rpx 40rpx;
   margin: 30rpx 0;
-  box-shadow: 0 4rpx 20rpx rgba(0, 0, 0, 0.06);
+  box-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.05);
   text-align: center;
 }
 
@@ -769,38 +775,20 @@ onMounted(() => {
   width: 300rpx;
   height: 300rpx;
   margin: 0 auto 40rpx;
-  border: 4rpx dashed #27ae60;
+  border: 4rpx dashed #3498db;
   border-radius: 30rpx;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #f8fff8 0%, #e8f5e8 100%);
+  background-color: #EBF5FB;
   transition: all 0.3s;
   position: relative;
 }
 
-.scan-box::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 180rpx;
-  height: 4rpx;
-  background: repeating-linear-gradient(
-    90deg,
-    #27ae60 0,
-    #27ae60 16rpx,
-    transparent 16rpx,
-    transparent 32rpx
-  );
-  opacity: 0.3;
-}
-
 .scan-box:active {
   transform: scale(0.95);
-  border-color: #2ecc71;
+  border-color: #5dade2;
 }
 
 /* 扫码图标包装器 */
@@ -813,55 +801,9 @@ onMounted(() => {
   margin-bottom: 20rpx;
 }
 
-/* 二维码图标样式 */
-.qr-code-icon {
-  position: relative;
-  width: 160rpx;
-  height: 160rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 2;
-}
-
-.qr-code-corner {
-  position: absolute;
-  width: 40rpx;
-  height: 40rpx;
-  border: 4rpx solid #27ae60;
-}
-
-.qr-code-corner.tl {
-  top: 0;
-  left: 0;
-  border-right: none;
-  border-bottom: none;
-}
-
-.qr-code-corner.tr {
-  top: 0;
-  right: 0;
-  border-left: none;
-  border-bottom: none;
-}
-
-.qr-code-corner.bl {
-  bottom: 0;
-  left: 0;
-  border-right: none;
-  border-top: none;
-}
-
-.qr-code-corner.br {
-  bottom: 0;
-  right: 0;
-  border-left: none;
-  border-top: none;
-}
-
 .scan-hint {
   font-size: 24rpx;
-  color: #7f8c8d;
+  color: #666;
   margin-top: 10rpx;
   z-index: 2;
   position: relative;
@@ -869,7 +811,7 @@ onMounted(() => {
 
 .scan-text {
   font-size: 26rpx;
-  color: #7f8c8d;
+  color: #999;
   margin-bottom: 40rpx;
   display: block;
 }
@@ -878,14 +820,26 @@ onMounted(() => {
   width: 100%;
   max-width: 400rpx;
   padding: 28rpx;
-  background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
+  background: linear-gradient(135deg, #3498db 0%, #5dade2 100%);
   color: white;
   border: none;
   border-radius: 50rpx;
   font-size: 28rpx;
   font-weight: bold;
-  box-shadow: 0 4rpx 16rpx rgba(39, 174, 96, 0.3);
+  box-shadow: 0 4rpx 16rpx rgba(52, 152, 219, 0.3);
   transition: all 0.3s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12rpx;
+}
+
+.btn-icon {
+  flex-shrink: 0;
+}
+
+.btn-text {
+  color: white;
 }
 
 .scan-btn-main:disabled {
@@ -895,7 +849,7 @@ onMounted(() => {
 
 .scan-btn-main:active:not(:disabled) {
   transform: translateY(2rpx);
-  box-shadow: 0 2rpx 8rpx rgba(39, 174, 96, 0.2);
+  box-shadow: 0 2rpx 8rpx rgba(52, 152, 219, 0.2);
 }
 
 /* 手动输入区域 */
@@ -938,9 +892,9 @@ onMounted(() => {
 }
 
 .input-field:focus {
-  border-color: #27ae60;
+  border-color: #3498db;
   background-color: white;
-  box-shadow: 0 0 0 4rpx rgba(39, 174, 96, 0.1);
+  box-shadow: 0 0 0 4rpx rgba(52, 152, 219, 0.1);
 }
 
 .input-field.error {
@@ -998,19 +952,16 @@ onMounted(() => {
   width: 100rpx;
   height: 100rpx;
   border-radius: 50%;
-  background: linear-gradient(135deg, #e8f5e8 0%, #d4e6d1 100%);
+  background-color: #EBF5FB;
   display: flex;
   align-items: center;
   justify-content: center;
   margin-right: 30rpx;
-  font-size: 56rpx;
-  color: #27ae60;
-  border: 3rpx solid #27ae60;
+  border: 3rpx solid #3498db;
 }
 
 .result-icon.verified {
-  background: linear-gradient(135deg, #e8f5e8 0%, #d4e6d1 100%);
-  color: #27ae60;
+  background-color: #EBF5FB;
   border-color: #27ae60;
 }
 
@@ -1033,17 +984,17 @@ onMounted(() => {
 
 /* 溯源信息 */
 .trace-info {
-  background: linear-gradient(135deg, #f8fffe 0%, #e8f5e9 100%);
+  background-color: #EBF5FB;
   border-radius: 24rpx;
   padding: 40rpx;
   margin-bottom: 30rpx;
-  border: 2rpx solid #d4e6d1;
+  border: 2rpx solid #3498db;
 }
 
 .trace-title {
   font-size: 28rpx;
   font-weight: bold;
-  color: #27ae60;
+  color: #3498db;
   margin-bottom: 30rpx;
   display: block;
 }
@@ -1078,7 +1029,7 @@ onMounted(() => {
   font-family: monospace;
   font-size: 24rpx;
   word-break: break-all;
-  color: #27ae60;
+  color: #3498db;
   text-decoration: underline;
 }
 
@@ -1113,7 +1064,7 @@ onMounted(() => {
   width: 60rpx;
   height: 60rpx;
   border-radius: 50%;
-  background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
+  background: linear-gradient(135deg, #3498db 0%, #5dade2 100%);
   color: white;
   display: flex;
   align-items: center;
@@ -1158,23 +1109,23 @@ onMounted(() => {
 
 /* 区块链状态 */
 .blockchain-status {
-  background: linear-gradient(135deg, #fff9e6 0%, #fff8dc 100%);
+  background-color: #EBF5FB;
   border-radius: 24rpx;
   padding: 30rpx;
   margin-bottom: 30rpx;
   display: flex;
   align-items: center;
-  border: 2rpx solid #ffd93d;
+  border: 2rpx solid #3498db;
 }
 
 .status-icon {
-  font-size: 48rpx;
+  flex-shrink: 0;
   margin-right: 20rpx;
 }
 
 .status-text {
   font-size: 26rpx;
-  color: #f39c12;
+  color: #3498db;
   flex: 1;
 }
 
@@ -1250,23 +1201,16 @@ onMounted(() => {
   width: 60rpx;
   height: 60rpx;
   border-radius: 50%;
-  background-color: #ecf0f1;
+  background-color: #EBF5FB;
   display: flex;
   align-items: center;
   justify-content: center;
+  border: 2rpx solid #e74c3c;
 }
 
 .history-status.verified {
-  background: linear-gradient(135deg, #e8f5e8 0%, #d4e6d1 100%);
-}
-
-.status-text {
-  font-size: 36rpx;
-  color: #e74c3c;
-}
-
-.history-status.verified .status-text {
-  color: #27ae60;
+  background-color: #EBF5FB;
+  border-color: #27ae60;
 }
 </style>
 
