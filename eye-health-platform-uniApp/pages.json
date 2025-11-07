@@ -120,7 +120,15 @@
 		{
 			"path": "pages/multimodal-chat/multimodal-chat",
 			"style": {
-				"navigationBarTitleText": "AI对话",
+				"navigationBarTitleText": "智能助手",
+				"navigationBarBackgroundColor": "#ffffff",
+				"navigationBarTextStyle": "black"
+			}
+		},
+		{
+			"path": "pages/ai-assistant/ai-assistant",
+			"style": {
+				"navigationBarTitleText": "AI助手",
 				"navigationBarBackgroundColor": "#ffffff",
 				"navigationBarTextStyle": "black"
 			}
@@ -278,8 +286,8 @@
 				"text": "商城"
 			},
 			{
-				"pagePath": "pages/eye-scan/eye-scan",
-				"text": "眼健康分析"
+				"pagePath": "pages/ai-assistant/ai-assistant",
+				"text": "AI助手"
 			},
 			{
 				"pagePath": "pages/health-record/health-record",

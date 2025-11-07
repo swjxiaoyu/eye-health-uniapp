@@ -927,7 +927,53 @@ export const api = {
 						try {
 							const data = JSON.parse(res.data)
 							if (data.code === 200) {
-								resolve(data)
+								resolve({
+									url: data.data || data.url,
+									fileId: data.data || data.url, // 使用URL作为fileId
+									size: data.size
+								})
+							} else {
+								reject(new Error(data.message || '上传失败'))
+							}
+						} catch (e) {
+							reject(new Error('解析响应失败'))
+						}
+					},
+					fail: (err) => {
+						reject(err)
+					}
+				})
+			})
+		},
+		
+		// 上传文件（通用接口，支持图片和文档）
+		uploadFile(filePath, fileName, folder = 'files') {
+			return new Promise((resolve, reject) => {
+				const token = uni.getStorageSync('token')
+				// 根据文件类型选择不同的上传接口
+				const isImage = /\.(png|jpg|jpeg|gif|bmp|webp)$/i.test(fileName || '')
+				const uploadUrl = isImage ? BASE_URL + '/upload/image' : BASE_URL + '/upload/file'
+				const uploadFolder = isImage ? 'images' : folder
+				
+				uni.uploadFile({
+					url: uploadUrl,
+					filePath: filePath,
+					name: 'file',
+					formData: {
+						folder: uploadFolder
+					},
+					header: {
+						'Authorization': token ? `Bearer ${token}` : ''
+					},
+					success: (res) => {
+						try {
+							const data = JSON.parse(res.data)
+							if (data.code === 200) {
+								resolve({
+									url: data.data || data.url,
+									fileId: data.data || data.url, // 使用URL作为fileId
+									size: data.size
+								})
 							} else {
 								reject(new Error(data.message || '上传失败'))
 							}

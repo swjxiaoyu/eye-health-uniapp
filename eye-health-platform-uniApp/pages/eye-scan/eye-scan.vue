@@ -46,6 +46,21 @@
 			</view>
 		</view>
 
+		<!-- 拍照预览卡片（仅在拍照后显示，放在选择分析方式上方） -->
+		<view v-if="capturedImage" class="card preview-card">
+			<view class="card-title">照片预览</view>
+			<view class="image-preview">
+				<image :src="capturedImage" mode="aspectFill" class="preview-image"></image>
+				<view class="preview-actions">
+					<button class="action-btn retake" @click="retakePhoto">重新拍照</button>
+					<button class="action-btn analyze" @click="analyzeImage" :disabled="isAnalyzing">
+						{{ isAnalyzing ? '分析中...' : '开始分析' }}
+					</button>
+				</view>
+			</view>
+		</view>
+
+
 		<!-- 选择分析方式 -->
 		<view class="card select-card">
 			<view class="card-title">选择分析方式</view>
@@ -127,20 +142,6 @@
 			</view>
 		</view>
 
-		<!-- 拍照预览卡片（仅在拍照后显示） -->
-		<view v-if="capturedImage" class="card preview-card">
-			<view class="card-title">照片预览</view>
-			<view class="image-preview">
-				<image :src="capturedImage" mode="aspectFill" class="preview-image"></image>
-				<view class="preview-actions">
-					<button class="action-btn retake" @click="retakePhoto">重新拍照</button>
-					<button class="action-btn analyze" @click="analyzeImage" :disabled="isAnalyzing">
-						{{ isAnalyzing ? '分析中...' : '开始分析' }}
-					</button>
-				</view>
-			</view>
-		</view>
-
 		<!-- 分析结果卡片 -->
 		<view v-if="analysisResult" class="card result-card">
 			<view class="result-header">
@@ -190,79 +191,6 @@
 			</view>
 		</view>
 
-		<!-- H5 摄像头弹层 -->
-		<!-- #ifdef H5 -->
-		<uni-popup ref="h5CameraPopup" type="fullscreen" background-color="#000000" v-if="showH5Camera">
-			<view class="live-camera-modal">
-				<view class="camera-nav">
-					<button class="camera-nav-btn" @click="closeH5Camera">
-						<text class="nav-icon">←</text>
-					</button>
-					<text class="camera-nav-title">眼部拍摄</text>
-					<button class="camera-nav-btn" @click="switchH5Camera">
-						<text class="nav-icon">🔄</text>
-					</button>
-				</view>
-				<view class="camera-preview-area">
-					<video ref="h5VideoElement" id="h5-camera-video" class="h5-camera-video" autoplay playsinline></video>
-					<view class="camera-guide">
-						<view class="guide-circle-outer">
-							<view class="guide-circle-inner"></view>
-						</view>
-						<view class="guide-text-badge">将眼睛对准圆圈内</view>
-					</view>
-				</view>
-				<view class="camera-controls">
-					<button class="control-btn" @click="chooseFromAlbum">
-						<component :is="renderIcon(Picture, 40, '#ffffff')" />
-					</button>
-					<button class="capture-btn" @click="takePhotoH5">
-						<view class="capture-btn-inner"></view>
-					</button>
-					<button class="control-btn" @click="closeH5Camera">
-						<component :is="renderIcon(Close, 40, '#ffffff')" />
-					</button>
-				</view>
-			</view>
-		</uni-popup>
-		<!-- #endif -->
-
-		<!-- 实时相机弹层（App/小程序支持） -->
-		<!-- #ifndef H5 -->
-		<uni-popup ref="cameraPopup" type="fullscreen" background-color="#000000">
-			<view v-if="showLiveCamera" class="live-camera-modal">
-				<view class="camera-nav">
-					<button class="camera-nav-btn" @click="closeLiveCamera">
-						<text class="nav-icon">←</text>
-					</button>
-					<text class="camera-nav-title">眼部拍摄</text>
-					<button class="camera-nav-btn" @click="switchCamera">
-						<text class="nav-icon">🔄</text>
-					</button>
-				</view>
-				<view class="camera-preview-area">
-					<camera class="live-camera" :device-position="devicePosition" flash="off"></camera>
-					<view class="camera-guide">
-						<view class="guide-circle-outer">
-							<view class="guide-circle-inner"></view>
-						</view>
-						<view class="guide-text-badge">将眼睛对准圆圈内</view>
-					</view>
-				</view>
-				<view class="camera-controls">
-					<button class="control-btn" @click="chooseFromAlbum">
-						<component :is="renderIcon(Picture, 40, '#ffffff')" />
-					</button>
-					<button class="capture-btn" @click="takePhotoByCamera">
-						<view class="capture-btn-inner"></view>
-					</button>
-					<button class="control-btn" @click="toggleFlash">
-						<text class="control-icon">💡</text>
-					</button>
-				</view>
-			</view>
-		</uni-popup>
-		<!-- #endif -->
 
 		<!-- 加载遮罩 -->
 		<view v-if="isAnalyzing" class="loading-mask">
@@ -272,6 +200,9 @@
 				<text class="loading-desc">请稍候，这可能需要几秒钟</text>
 			</view>
 		</view>
+		
+		<!-- 自定义底部导航栏 -->
+		<custom-tabbar />
 	</view>
 </template>
 
@@ -401,15 +332,8 @@ const takePhoto = () => {
 }
 
 const openLiveCamera = () => {
-	// #ifdef H5
-	// H5 平台：使用 getUserMedia API 打开摄像头
-	openH5Camera()
-	// #endif
-	// #ifndef H5
-	// App/小程序：优先使用实时相机预览
-	showLiveCamera.value = true
-	nextTickOpenCameraPopup()
-	// #endif
+	// 直接调用系统相机拍照，不使用 video 预览
+	takePhoto()
 }
 
 // H5 平台打开摄像头
@@ -991,6 +915,7 @@ onUnmounted(() => {
 .container {
 	min-height: 100vh;
 	background: var(--neutral);
+	padding-bottom: 100rpx;
 }
 
 /* 头部样式 - 参考HTML白色背景设计 */
@@ -1376,6 +1301,149 @@ onUnmounted(() => {
 	margin-bottom: 24rpx;
 }
 
+/* 内嵌相机卡片样式 */
+.camera-card {
+	margin-bottom: 24rpx;
+}
+
+.camera-card-header {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	padding: 24rpx 32rpx;
+	border-bottom: 1rpx solid #f0f0f0;
+}
+
+.camera-card-title {
+	font-size: 32rpx;
+	font-weight: 600;
+	color: #333;
+}
+
+.camera-card-close {
+	width: 60rpx;
+	height: 60rpx;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: transparent;
+	border: none;
+	padding: 0;
+}
+
+.camera-preview-container {
+	position: relative;
+	width: 100%;
+	height: 600rpx;
+	background: #000;
+	border-radius: 0;
+	overflow: hidden;
+}
+
+.inline-camera {
+	width: 100%;
+	height: 100%;
+}
+
+.h5-camera-video-inline {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	/* 隐藏播放控件，确保只作为摄像头预览 */
+	pointer-events: none;
+}
+
+.h5-camera-video-inline::-webkit-media-controls {
+	display: none !important;
+}
+
+.h5-camera-video-inline::-webkit-media-controls-enclosure {
+	display: none !important;
+}
+
+.h5-camera-video-inline::-webkit-media-controls-panel {
+	display: none !important;
+}
+
+.camera-guide {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	transform: translate(-50%, -50%);
+	pointer-events: none;
+	z-index: 10;
+}
+
+.guide-circle-outer {
+	width: 400rpx;
+	height: 300rpx;
+	border: 4rpx solid rgba(255, 255, 255, 0.8);
+	border-radius: 50%;
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.guide-circle-inner {
+	width: 300rpx;
+	height: 200rpx;
+	border: 2rpx solid rgba(255, 255, 255, 0.6);
+	border-radius: 50%;
+}
+
+.guide-text-badge {
+	position: absolute;
+	bottom: -60rpx;
+	left: 50%;
+	transform: translateX(-50%);
+	background: rgba(0, 0, 0, 0.6);
+	color: #fff;
+	padding: 12rpx 24rpx;
+	border-radius: 40rpx;
+	font-size: 24rpx;
+	white-space: nowrap;
+}
+
+.camera-controls-inline {
+	display: flex;
+	justify-content: space-around;
+	align-items: center;
+	padding: 32rpx;
+	background: #fff;
+}
+
+.control-btn-inline {
+	width: 80rpx;
+	height: 80rpx;
+	border-radius: 50%;
+	background: #f5f5f5;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border: none;
+	padding: 0;
+}
+
+.capture-btn-inline {
+	width: 120rpx;
+	height: 120rpx;
+	border-radius: 50%;
+	background: #fff;
+	border: 6rpx solid #333;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 0;
+}
+
+.capture-btn-inner-inline {
+	width: 100rpx;
+	height: 100rpx;
+	border-radius: 50%;
+	background: #333;
+}
+
 /* 实时相机弹层样式 */
 .live-camera-modal {
 	position: relative;
@@ -1553,21 +1621,24 @@ onUnmounted(() => {
 	font-size: 28rpx;
 	font-weight: 500;
 	border: none;
+	color: #333;
+	background: #fff;
 }
 
 .action-btn.retake {
-	background: var(--light);
-	color: var(--gray-dark);
-	border: 2rpx solid var(--gray-light);
+	background: #F2F3F5;
+	color: #4E5969;
+	border: 2rpx solid #C9CDD4;
 }
 
 .action-btn.analyze {
-	background: var(--primary);
-	color: white;
+	background: #165DFF;
+	color: #ffffff;
 }
 
 .action-btn:disabled {
 	opacity: 0.6;
+	cursor: not-allowed;
 }
 
 /* 分析结果 */

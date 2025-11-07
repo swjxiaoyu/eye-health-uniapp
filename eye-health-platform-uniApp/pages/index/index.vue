@@ -53,7 +53,7 @@
 					<view class="function-icon scan">
 						<component :is="renderIcon(Camera)" />
 					</view>
-					<text class="function-text">扫码溯源</text>
+					<text class="function-text">产品溯源</text>
 				</view>
 				<view class="function-item" @click="navigateTo('/pages/my-orders/my-orders')">
 					<view class="function-icon orders">
@@ -67,11 +67,11 @@
 					</view>
 					<text class="function-text">智能助手</text>
 				</view>
-				<view class="function-item" @click="navigateTo('/pages/customer-service/customer-service')">
-					<view class="function-icon service">
-						<component :is="renderIcon(ChatDotRound)" />
+				<view class="function-item" @click="navigateTo('/pages/ai-recommend/ai-recommend')">
+					<view class="function-icon ai-recommend">
+						<component :is="renderIcon(MagicStick)" />
 					</view>
-					<text class="function-text">客服中心</text>
+					<text class="function-text">智能推荐</text>
 				</view>
 			</view>
 		</view>
@@ -188,7 +188,7 @@ import { ref, reactive, onMounted, onUnmounted, h } from 'vue'
 import { navigation } from '@/utils/navigation.js'
 import { api } from '@/utils/api.js'
 // ElementPlus 图标
-import { Folder, Camera, ShoppingCart, Box, ChatDotRound, User, Service } from '@element-plus/icons-vue'
+import { Folder, Camera, ShoppingCart, Box, User, Service, MagicStick } from '@element-plus/icons-vue'
 
 // 图标渲染函数
 const renderIcon = (IconComponent) => {
@@ -912,11 +912,11 @@ const loadHealthStats = async () => {
 	color: #9b59b6;
 }
 
-.function-icon.service {
+.function-icon.ai-recommend {
 	background-color: #EBF5FB;
 }
 
-.function-icon.service .icon-svg {
+.function-icon.ai-recommend .icon-svg {
 	color: #3498db;
 }
 

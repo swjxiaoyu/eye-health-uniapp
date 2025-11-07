@@ -163,7 +163,7 @@
 						<view class="menu-icon chat">
 							<component :is="renderIcon(ChatDotRound, 28, '#3498db')" />
 						</view>
-						<text class="menu-text">AI对话</text>
+						<text class="menu-text">智能助手</text>
 						<component :is="renderIcon(Right, 20, '#ccc')" class="menu-arrow" />
 					</view>
 					<view class="menu-item" @click="showSettings">

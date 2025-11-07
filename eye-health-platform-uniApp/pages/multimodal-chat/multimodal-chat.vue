@@ -8,32 +8,43 @@
         <view v-if="messages.length === 0" class="welcome-container">
           <view class="welcome-content">
             <view class="welcome-icon">
-              <text class="icon-emoji">👋</text>
+              <component :is="renderIcon(ChatDotRound, 80, '#3498db')" />
             </view>
             <text class="welcome-title">欢迎使用AI眼健康助手</text>
             <text class="welcome-subtitle">我是您的专属眼健康顾问，可以为您提供专业的眼部护理建议</text>
 
             <view class="welcome-features">
               <view class="feature-item">
-                <text class="feature-icon">🔍</text>
+                <view class="feature-icon-wrapper">
+                  <component :is="renderIcon(View, 48, '#3498db')" />
+                </view>
                 <text class="feature-text">眼部症状分析</text>
               </view>
               <view class="feature-item">
-                <text class="feature-icon">💡</text>
+                <view class="feature-icon-wrapper">
+                  <component :is="renderIcon(MagicStick, 48, '#f39c12')" />
+                </view>
                 <text class="feature-text">护眼产品推荐</text>
               </view>
               <view class="feature-item">
-                <text class="feature-icon">📊</text>
+                <view class="feature-icon-wrapper">
+                  <component :is="renderIcon(DataLine, 48, '#27ae60')" />
+                </view>
                 <text class="feature-text">健康数据解读</text>
               </view>
               <view class="feature-item">
-                <text class="feature-icon">🛡️</text>
+                <view class="feature-icon-wrapper">
+                  <component :is="renderIcon(Lock, 48, '#e74c3c')" />
+                </view>
                 <text class="feature-text">预防保健指导</text>
               </view>
             </view>
 
             <view class="welcome-tips">
-              <text class="tips-title">💬 您可以这样问我：</text>
+              <view class="tips-title-wrapper">
+                <component :is="renderIcon(ChatRound, 32, '#27ae60')" />
+                <text class="tips-title">您可以这样问我：</text>
+              </view>
               <view class="tips-list">
                 <text class="tip-item">• 我的眼睛经常疲劳，有什么缓解方法？</text>
                 <text class="tip-item">• 推荐一些适合我的护眼产品</text>
@@ -65,13 +76,24 @@
                 </view>
               </view>
             </view>
-            <image :src="message.avatar" class="message-avatar"></image>
+            <view class="message-avatar user-avatar">
+              <component :is="renderIcon(User, 28, '#ffffff')" />
+            </view>
           </view>
           <!-- AI 消息 -->
           <view v-else class="message-content bot">
-            <image :src="message.avatar" class="message-avatar"></image>
+            <view class="message-avatar bot-avatar">
+              <image src="/static/icons/ai.jpg" class="avatar-image" mode="aspectFill"></image>
+            </view>
             <view class="message-bubble" @longpress.stop="handleLongPress(message, $event)">
-              <mp-html :content="message.content" :tag-style="tagStyle"></mp-html>
+              <!-- 如果内容为空，显示占位符 -->
+              <view v-if="!message.content || !message.content.trim()" class="empty-content">
+                <text class="empty-text">AI正在思考中...</text>
+              </view>
+              <!-- 如果有内容，使用 mp-html 渲染（支持 Markdown） -->
+              <view v-else class="message-content-wrapper">
+                <mp-html :content="message.content" :tag-style="tagStyle"></mp-html>
+              </view>
               <view v-if="message.isStreaming" class="streaming-indicator">
                 <view class="streaming-dot"></view>
                 <view class="streaming-dot"></view>
@@ -165,10 +187,9 @@
     <view class="input-area">
       <!-- 主输入框 -->
       <view class="main-input-container" :class="{ 'recording': isRecording }">
-        <!-- 左侧功能图标（键盘/录音，使用静态图标） -->
+        <!-- 左侧功能图标（键盘/录音，使用ElementPlus图标） -->
         <view class="input-icon left-icon" @click="toggleInputMode">
-          <image :src="inputMode === 'keyboard' ? '/static/icons/voice.svg' : '/static/icons/keyboard.svg'"
-                 class="icon-img" mode="widthFix"></image>
+          <component :is="renderIcon(inputMode === 'keyboard' ? VideoCamera : Edit, 24, '#3498db')" />
         </view>
 
         <!-- 中间输入区域 -->
@@ -191,11 +212,9 @@
           </view>
         </view>
 
-        <!-- 右侧加号/减号按钮（使用静态图标） -->
+        <!-- 右侧加号/减号按钮（使用ElementPlus图标） -->
         <view class="input-icon right-icon" :class="{ 'active': showFunctionPanel }" @click="toggleFunctionPanel">
-          <image :key="showFunctionPanel ? 'minus' : 'plus'"
-                 :src="showFunctionPanel ? '/static/icons/minus.svg' : '/static/icons/plus.svg'" class="icon-img"
-                 mode="widthFix"></image>
+          <component :is="renderIcon(showFunctionPanel ? Close : Plus, 24, '#3498db')" />
         </view>
       </view>
 
@@ -204,19 +223,19 @@
         <view class="function-buttons">
           <view class="function-btn" @click="handleTakePhoto">
             <view class="function-icon">
-              <image src="/static/icons/camera.svg" class="icon"></image>
+              <component :is="renderIcon(Camera, 28, '#3498db')" />
             </view>
             <text class="function-label">拍摄</text>
           </view>
           <view class="function-btn" @click="handleChooseAlbum">
             <view class="function-icon">
-              <image src="/static/icons/image.svg" class="icon"></image>
+              <component :is="renderIcon(PictureFilled, 28, '#3498db')" />
             </view>
             <text class="function-label">相册</text>
           </view>
           <view class="function-btn" @click="handleDocument">
             <view class="function-icon">
-              <image src="/static/icons/paperclip.svg" class="icon"></image>
+              <component :is="renderIcon(Paperclip, 28, '#3498db')" />
             </view>
             <text class="function-label">文档</text>
           </view>
@@ -308,12 +327,28 @@ import {
   reactive,
   onMounted,
   onUnmounted,
-  nextTick
+  nextTick,
+  h
 } from 'vue'
+import { onShow } from '@dcloudio/uni-app'
 import {
   api
 } from '@/utils/api.js'
 import MarkdownIt from 'markdown-it'
+// ElementPlus 图标
+import { VideoCamera, Edit, Plus, Close, Camera, PictureFilled, Paperclip, User, ChatDotRound, View, MagicStick, DataLine, Lock, ChatRound } from '@element-plus/icons-vue'
+
+// 图标渲染函数
+const renderIcon = (IconComponent, size = 28, color = '#333') => {
+  return h(IconComponent, {
+    class: 'icon-svg',
+    style: {
+      width: size + 'rpx',
+      height: size + 'rpx',
+      color: color
+    }
+  })
+}
 
 const md = new MarkdownIt({
   breaks: true, // ✅ 自动换行
@@ -450,8 +485,8 @@ const sendMessage = async () => {
     nextTick(() => {
       scrollToBottom()
     })
-    // 发送消息后刷新会话列表，确保显示最新会话信息
-    loadSessions().catch(err => {
+    // 发送消息后刷新会话列表，确保显示最新会话信息（但不重新加载消息，避免覆盖当前消息）
+    refreshSessionListOnly().catch(err => {
       console.error('刷新会话列表失败:', err)
     })
     if (inputMode.value === 'keyboard') {
@@ -485,13 +520,22 @@ const callStreamChat = async (userId, message, fileIds) => {
     // 接收AI消息
     eventSource.addEventListener("message", (event) => {
       const data = event.data
-      buffer += data
-
-      if (!flushTimer) {
+      if (data) {
+        buffer += data
+        console.log('收到SSE数据:', data, '当前buffer长度:', buffer.length)
+        
+        // 清除之前的定时器
+        if (flushTimer) {
+          clearTimeout(flushTimer)
+        }
+        
+        // 设置新的定时器，防抖更新（80ms内多次更新只执行最后一次）
         flushTimer = setTimeout(() => {
           const messageIndex = messages.value.findIndex(msg => msg.id === botMessageId)
           if (messageIndex !== -1) {
-            messages.value[messageIndex].content = md.render(buffer)
+            const renderedContent = md.render(buffer)
+            messages.value[messageIndex].content = renderedContent
+            console.log('更新消息内容，buffer长度:', buffer.length, '渲染后内容长度:', renderedContent.length)
             nextTick(scrollToBottom)
           }
           flushTimer = null
@@ -499,19 +543,43 @@ const callStreamChat = async (userId, message, fileIds) => {
       }
     })
 
-    // 监听流式完成事件
-    eventSource.addEventListener("complete", (event) => {
+    // 超时保护（60秒）
+    const timeoutTimer = setTimeout(() => {
       if (!closed) {
         closed = true
         eventSource.close()
-        if (buffer.trim()) {
-          const messageIndex = messages.value.findIndex(msg => msg.id === botMessageId)
-          if (messageIndex !== -1) {
-            messages.value[messageIndex].content = md.render(buffer)
-          }
-        }
         const messageIndex = messages.value.findIndex(msg => msg.id === botMessageId)
         if (messageIndex !== -1) {
+          messages.value[messageIndex].isStreaming = false
+          // 如果还没有内容，显示超时消息
+          if (!messages.value[messageIndex].content || !messages.value[messageIndex].content.trim()) {
+            messages.value[messageIndex].content = '请求超时，请稍后重试。'
+          }
+        }
+        nextTick(scrollToBottom)
+        reject(new Error('请求超时'))
+      }
+    }, 60000)
+
+    // 监听流式完成事件
+    eventSource.addEventListener("complete", (event) => {
+      clearTimeout(timeoutTimer) // 清理超时定时器
+      if (flushTimer) {
+        clearTimeout(flushTimer) // 清理防抖定时器
+        flushTimer = null
+      }
+      if (!closed) {
+        closed = true
+        eventSource.close()
+        const messageIndex = messages.value.findIndex(msg => msg.id === botMessageId)
+        if (messageIndex !== -1) {
+          // 确保最后一次更新内容
+          if (buffer.trim()) {
+            messages.value[messageIndex].content = md.render(buffer)
+          } else {
+            // 如果buffer为空，显示提示消息
+            messages.value[messageIndex].content = '抱歉，AI暂时无法回复，请稍后重试。'
+          }
           messages.value[messageIndex].isStreaming = false
         }
         // 检查是否有新创建的会话ID（后端可能自动创建了会话）
@@ -527,50 +595,61 @@ const callStreamChat = async (userId, message, fileIds) => {
             // 忽略解析错误
           }
         }
+        nextTick(scrollToBottom)
         resolve()
       }
     })
 
     // 错误事件（部分环境正常完成也可能触发）
     eventSource.addEventListener("error", (event) => {
-      console.warn("SSE error (ignored if complete received):", event)
+      clearTimeout(timeoutTimer) // 清理超时定时器
+      if (flushTimer) {
+        clearTimeout(flushTimer) // 清理防抖定时器
+        flushTimer = null
+      }
+      console.warn("SSE error:", event)
       if (!closed) {
         closed = true
         eventSource.close()
         const messageIndex = messages.value.findIndex(msg => msg.id === botMessageId)
         if (messageIndex !== -1) {
           messages.value[messageIndex].isStreaming = false
+          // 如果还没有内容，显示错误消息
+          if (!messages.value[messageIndex].content || !messages.value[messageIndex].content.trim()) {
+            messages.value[messageIndex].content = '抱歉，AI服务连接失败，请检查网络后重试。'
+          }
         }
+        nextTick(scrollToBottom)
       }
       resolve()
     })
 
-    eventSource.onopen = () => console.log('SSE 连接已建立')
-    eventSource.onerror = () => {
+    eventSource.onopen = () => {
+      console.log('SSE 连接已建立')
+    }
+    
+    eventSource.onerror = (error) => {
+      clearTimeout(timeoutTimer) // 清理超时定时器
+      if (flushTimer) {
+        clearTimeout(flushTimer) // 清理防抖定时器
+        flushTimer = null
+      }
+      console.error('SSE 连接错误:', error)
       if (!closed) {
         closed = true
         eventSource.close()
         const messageIndex = messages.value.findIndex(msg => msg.id === botMessageId)
         if (messageIndex !== -1) {
           messages.value[messageIndex].isStreaming = false
+          // 如果还没有内容，显示错误消息
+          if (!messages.value[messageIndex].content || !messages.value[messageIndex].content.trim()) {
+            messages.value[messageIndex].content = '抱歉，AI服务连接失败，请检查网络后重试。'
+          }
         }
+        nextTick(scrollToBottom)
       }
       resolve()
     }
-
-    // 超时保护
-    setTimeout(() => {
-      if (!closed) {
-        closed = true
-        eventSource.close()
-        const messageIndex = messages.value.findIndex(msg => msg.id === botMessageId)
-        if (messageIndex !== -1) {
-          messages.value[messageIndex].isStreaming = false
-          messages.value[messageIndex].content = '请求超时，请稍后重试。'
-        }
-        reject(new Error('请求超时'))
-      }
-    }, 100000)
   })
 }
 
@@ -709,6 +788,16 @@ onMounted(() => {
   }
 })
 
+// 页面显示时，如果有活动会话，重新加载消息（确保数据最新）
+onShow(() => {
+  if (activeSessionId.value) {
+    console.log('页面显示，重新加载会话消息，sessionId:', activeSessionId.value)
+    loadSessionMessages(activeSessionId.value).catch(err => {
+      console.error('重新加载会话消息失败:', err)
+    })
+  }
+})
+
 const openSessionDrawer = () => {
   showSessionDrawer.value = true
   // 每次打开时刷新一次，确保显示最新会话
@@ -717,6 +806,30 @@ const openSessionDrawer = () => {
 
 const closeSessionDrawer = () => {
   showSessionDrawer.value = false
+}
+
+// 仅刷新会话列表，不重新加载消息（用于发送消息后更新会话列表）
+const refreshSessionListOnly = async () => {
+  try {
+    const userInfo = uni.getStorageSync('userInfo')
+    const userId = userInfo?.id || userInfo?.userId || userInfo?.user_id
+    if (!userId) {
+      return
+    }
+    const res = await api.ai.getChatSessions({userId, limit: 100})
+    if (res && (res.code === 200 || res.success === true)) {
+      const list = res.data || res.sessions || []
+      sessionGroups.value = groupSessionsByTime(list)
+      // 更新当前会话的标题（如果有变化）
+      const storedId = uni.getStorageSync('activeSessionId')
+      const match = storedId ? list.find(s => String(s.id) === String(storedId)) : null
+      if (match && activeSessionId.value === match.id) {
+        activeSessionTitle.value = match.title || '新聊天'
+      }
+    }
+  } catch (e) {
+    console.error('刷新会话列表失败', e)
+  }
 }
 
 const loadSessions = async () => {
@@ -739,14 +852,20 @@ const loadSessions = async () => {
       if (match) {
         activeSessionId.value = match.id
         activeSessionTitle.value = match.title || '新聊天'
-        await loadSessionMessages(match.id)
+        // 只有在没有消息时才加载消息，避免覆盖当前正在显示的消息
+        if (messages.value.length === 0) {
+          await loadSessionMessages(match.id)
+        }
       } else if (!activeSessionId.value && list.length > 0) {
         // 无本地记录时默认选中最近会话
         const latest = list[0]
         activeSessionId.value = latest.id
         activeSessionTitle.value = latest.title || '新聊天'
         uni.setStorageSync('activeSessionId', latest.id)
-        await loadSessionMessages(latest.id)
+        // 只有在没有消息时才加载消息
+        if (messages.value.length === 0) {
+          await loadSessionMessages(latest.id)
+        }
       } else {
         // 没有会话时，清空消息显示欢迎界面
         messages.value = []
@@ -773,40 +892,64 @@ const loadSessionMessages = async (sessionId) => {
   try {
     const userInfo = uni.getStorageSync('userInfo')
     const userId = userInfo?.id || userInfo?.userId || userInfo?.user_id
-    if (!userId) return
+    if (!userId) {
+      console.warn('用户未登录，无法加载会话消息')
+      return
+    }
+    console.log('开始加载会话消息，sessionId:', sessionId, 'userId:', userId)
     const res = await api.ai.getChatHistory({userId, sessionId, limit: 100})
+    console.log('获取历史消息响应:', res)
     if (res && res.code === 200) {
       const arr = res.data || []
+      console.log('历史消息数据:', arr, '消息数量:', arr.length)
+      
+      if (arr.length === 0) {
+        console.log('没有历史消息，清空消息列表')
+        messages.value = []
+        return
+      }
       
       // 加载收藏列表
       const favoritesKey = `chat_favorites_${userId}`
       const favorites = uni.getStorageSync(favoritesKey) || []
       const favoriteIds = new Set(favorites.map(f => f.id))
       
-      messages.value = arr.map((item, index) => {
+      const formattedMessages = arr.map((item, index) => {
         const type = item.messageType === 'user' ? 'user' : 'bot'
-        let content = item.content || item.message
+        let content = item.content || item.message || ''
+        // AI消息需要渲染Markdown
         if (type === 'bot' && content) {
           content = md.render(content)
         }
         const messageId = item.id || Date.now() + index
+        const timestamp = item.createdTime ? new Date(item.createdTime) : (item.createdAt ? new Date(item.createdAt) : (item.timestamp ? new Date(item.timestamp) : new Date()))
+        console.log(`消息 ${index}: type=${type}, content长度=${content.length}, timestamp=${timestamp}`)
         return {
           id: messageId,
           type,
           content,
-          timestamp: new Date(item.createdTime || item.createdAt || item.timestamp || Date.now()),
+          timestamp,
           avatar: type === 'user' ? '/static/images/user-avatar.jpg' : '/static/images/bot-avatar.jpg',
           files: item.attachments || [],
           isFavorited: favoriteIds.has(messageId) || false
         }
       })
+      
+      console.log('格式化后的消息:', formattedMessages)
+      messages.value = formattedMessages
+      
       // 滚动到底部
       nextTick(() => {
         scrollToBottom()
+        console.log('消息已加载，当前消息数量:', messages.value.length)
       })
+    } else {
+      console.warn('获取历史消息失败，响应:', res)
+      messages.value = []
     }
   } catch (e) {
     console.error('加载会话消息失败', e)
+    messages.value = []
   }
 }
 
@@ -2217,12 +2360,10 @@ page {
 .chat-messages {
   padding: 20rpx;
   padding-bottom: 15rpx;
-  background-color: white;
+  background-color: transparent;
   border-radius: 20rpx;
   margin: 0 10rpx;
   margin-right: 22px;
-  box-shadow: 0 2rpx 12rpx rgba(0, 0, 0, 0.08);
-  border: 1rpx solid #f0f0f0;
   min-height: calc(100% - 40rpx);
 }
 
@@ -2244,6 +2385,9 @@ page {
 
 .welcome-icon {
   margin-bottom: 15rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .icon-emoji {
@@ -2284,6 +2428,17 @@ page {
   border: 2rpx solid #e9ecef;
 }
 
+.feature-icon-wrapper {
+  width: 96rpx;
+  height: 96rpx;
+  border-radius: 48rpx;
+  background-color: #EBF5FB;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 16rpx;
+}
+
 .feature-icon {
   font-size: 26rpx;
   margin-bottom: 8rpx;
@@ -2303,12 +2458,17 @@ page {
   border: 2rpx solid #27ae60;
 }
 
+.tips-title-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  margin-bottom: 12rpx;
+}
+
 .tips-title {
   font-size: 22rpx;
   color: #27ae60;
   font-weight: bold;
-  margin-bottom: 12rpx;
-  display: block;
 }
 
 .tips-list {
@@ -2480,12 +2640,52 @@ page {
 .message-content.user .message-avatar {
   margin-left: 20rpx;
   order: 2;
+  background-color: #3498db;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.user-avatar .icon-svg {
+  width: 32rpx;
+  height: 32rpx;
+  color: #ffffff;
+}
+
+.user-avatar .avatar-icon {
+  font-size: 32rpx;
+  color: white;
+  display: block;
 }
 
 .message-content.bot .message-avatar {
   margin-right: 20rpx;
   order: 1;
   align-self: flex-start;
+  background-color: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.bot-avatar .avatar-image {
+  width: 60rpx;
+  height: 60rpx;
+  border-radius: 50%;
+  display: block;
+}
+
+.bot-avatar .icon-svg {
+  width: 32rpx;
+  height: 32rpx;
+  color: #3498db;
+}
+
+.bot-avatar .avatar-icon {
+  font-size: 32rpx;
+  color: white;
+  display: block;
 }
 
 .message-bubble {
@@ -2497,17 +2697,17 @@ page {
 }
 
 .message-content.user .message-bubble {
-  background-color: #27ae60;
+  background-color: #5dade2;
   color: white;
   border-bottom-right-radius: 10rpx;
   order: 1;
 }
 
 .message-content.bot .message-bubble {
-  background-color: white;
+  background-color: #f5f5f5;
   color: #333;
   border-bottom-left-radius: 10rpx;
-  box-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.1);
+  box-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.08);
   order: 2;
   align-self: flex-start;
 }
@@ -2523,6 +2723,26 @@ page {
   opacity: 0.7;
   margin-top: 8rpx;
   display: block;
+}
+
+.message-content.user .message-time {
+  color: white;
+  opacity: 0.8;
+}
+
+.message-content.bot .message-time {
+  color: #666;
+  opacity: 0.7;
+}
+
+.empty-content {
+  padding: 10rpx 0;
+}
+
+.empty-text {
+  font-size: 28rpx;
+  color: #999;
+  font-style: italic;
 }
 
 /* 输入状态指示器 */
@@ -2766,7 +2986,18 @@ page {
   transform: rotate(45deg);
 }
 
-/* 静态图标图片样式 */
+/* ElementPlus 图标样式 */
+.input-icon .icon-svg {
+  width: 24px;
+  height: 24px;
+  transition: transform 0.3s ease;
+}
+
+.input-icon.right-icon.active .icon-svg {
+  transform: rotate(45deg);
+}
+
+/* 静态图标图片样式（保留兼容性） */
 .input-icon .icon-img {
   width: 30px;
   height: 30px;
@@ -2864,6 +3095,22 @@ page {
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+/* ElementPlus 图标样式 */
+.function-icon .icon-svg {
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 静态图标图片样式（保留兼容性） */
+.function-icon .icon {
+  width: 28px;
+  height: 28px;
+  display: block;
 }
 
 .function-label {

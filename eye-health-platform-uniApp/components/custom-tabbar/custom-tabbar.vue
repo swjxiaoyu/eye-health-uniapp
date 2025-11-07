@@ -19,7 +19,7 @@
 import { ref, onMounted, h, nextTick } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 // ElementPlus 图标
-import { HomeFilled, ShoppingCart, Folder, User, Camera } from '@element-plus/icons-vue'
+import { HomeFilled, ShoppingCart, Folder, User, Service } from '@element-plus/icons-vue'
 
 // Tab 列表配置
 const tabList = [
@@ -32,8 +32,8 @@ const tabList = [
 		text: '商城'
 	},
 	{
-		pagePath: 'pages/eye-scan/eye-scan',
-		text: '眼健康分析'
+		pagePath: 'pages/ai-assistant/ai-assistant',
+		text: 'AI助手'
 	},
 	{
 		pagePath: 'pages/health-record/health-record',
@@ -53,7 +53,7 @@ const getIconComponent = (pagePath) => {
 	const iconMap = {
 		'pages/index/index': HomeFilled,
 		'pages/mall/mall': ShoppingCart,
-		'pages/eye-scan/eye-scan': Camera,
+		'pages/ai-assistant/ai-assistant': Service,
 		'pages/health-record/health-record': Folder,
 		'pages/profile/profile': User
 	}

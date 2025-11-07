@@ -75,6 +75,34 @@ public class UploadController {
     }
     
     /**
+     * 上传文件（通用接口，支持图片和文档）
+     */
+    @PostMapping("/file")
+    public ResultVO<String> uploadFile(@RequestParam("file") MultipartFile file,
+                                        @RequestParam(value = "folder", defaultValue = "files") String folder) {
+        try {
+            // 验证文件
+            if (file == null || file.isEmpty()) {
+                return ResultVO.error("文件不能为空");
+            }
+            
+            // 验证文件大小 (10MB)
+            if (file.getSize() > 10 * 1024 * 1024) {
+                return ResultVO.error("文件大小不能超过10MB");
+            }
+            
+            // 上传文件
+            String url = minioUtil.uploadFile(file, folder);
+            
+            return ResultVO.success("上传成功", url);
+            
+        } catch (Exception e) {
+            System.err.println("文件上传失败: " + e.getMessage());
+            return ResultVO.error("文件上传失败: " + e.getMessage());
+        }
+    }
+    
+    /**
      * 删除图片
      */
     @DeleteMapping("/image")
@@ -85,6 +113,20 @@ public class UploadController {
         } catch (Exception e) {
             System.err.println("删除图片失败: " + e.getMessage());
             return ResultVO.error("删除图片失败: " + e.getMessage());
+        }
+    }
+    
+    /**
+     * 删除文件
+     */
+    @DeleteMapping("/file")
+    public ResultVO<Void> deleteFile(@RequestParam("url") String url) {
+        try {
+            minioUtil.deleteFile(url);
+            return ResultVO.success("删除成功");
+        } catch (Exception e) {
+            System.err.println("删除文件失败: " + e.getMessage());
+            return ResultVO.error("删除文件失败: " + e.getMessage());
         }
     }
     

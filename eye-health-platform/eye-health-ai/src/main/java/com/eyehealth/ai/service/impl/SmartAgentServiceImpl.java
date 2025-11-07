@@ -157,13 +157,22 @@ public class SmartAgentServiceImpl implements SmartAgentService {
                             MimeType mt = detectMimeTypeFromUrl(url);
                             try {
                                 var res = new org.springframework.core.io.UrlResource(url);
-                                if (MimeTypeUtils.IMAGE_JPEG.equals(mt) || MimeTypeUtils.IMAGE_PNG.equals(mt) || new MimeType("image", "webp").equals(mt)) {
+                                // 支持所有常见图片格式
+                                if (MimeTypeUtils.IMAGE_JPEG.equals(mt) || 
+                                    MimeTypeUtils.IMAGE_PNG.equals(mt) || 
+                                    new MimeType("image", "webp").equals(mt) ||
+                                    new MimeType("image", "gif").equals(mt) ||
+                                    new MimeType("image", "bmp").equals(mt)) {
+                                    log.debug("添加图片媒体: {}, MIME类型: {}", url, mt);
                                     u.media(mt, res);
                                 } else {
+                                    log.debug("非图片文件，作为文本附件: {}", url);
                                     u.text("\n附件:" + url);
                                 }
                             } catch (Exception ex) {
-                                log.warn("加载附件失败: {}", url, ex);
+                                log.warn("加载附件失败: {}, 错误: {}", url, ex.getMessage(), ex);
+                                // 如果加载失败，尝试作为文本附件
+                                u.text("\n附件(加载失败):" + url);
                             }
                         }
                     })
@@ -289,10 +298,21 @@ public class SmartAgentServiceImpl implements SmartAgentService {
     }
     
     private MimeType detectMimeTypeFromUrl(String url) {
-        String lower = url.toLowerCase();
+        if (url == null || url.isEmpty()) {
+            return MimeTypeUtils.APPLICATION_OCTET_STREAM;
+        }
+        // 移除查询参数，只检查路径部分
+        String path = url;
+        int queryIndex = url.indexOf('?');
+        if (queryIndex > 0) {
+            path = url.substring(0, queryIndex);
+        }
+        String lower = path.toLowerCase();
         if (lower.endsWith(".png")) return MimeTypeUtils.IMAGE_PNG;
         if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) return MimeTypeUtils.IMAGE_JPEG;
         if (lower.endsWith(".webp")) return new MimeType("image", "webp");
+        if (lower.endsWith(".gif")) return new MimeType("image", "gif");
+        if (lower.endsWith(".bmp")) return new MimeType("image", "bmp");
         return MimeTypeUtils.APPLICATION_OCTET_STREAM;
     }
 

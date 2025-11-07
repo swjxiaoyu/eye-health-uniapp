@@ -3,11 +3,17 @@
 		<!-- 自定义头部 -->
 		<view class="header">
 			<view class="header-content">
-				<view class="back-btn" @click="goBack">
-					<text class="back-icon">←</text>
+				<view class="header-left">
+					<view class="logo-circle">
+						<component :is="renderIcon(Clock, 40, '#ffffff')" />
+					</view>
+					<text class="header-title">分析历史</text>
 				</view>
-				<text class="header-title">扫描历史</text>
-				<view class="empty-space"></view>
+				<view class="header-right">
+					<button class="header-btn" @click="goToScan">
+						<component :is="renderIcon(Camera, 32, '#3498db')" />
+					</button>
+				</view>
 			</view>
 		</view>
 
@@ -19,15 +25,20 @@
 			</view>
 
 			<!-- 空状态 -->
-			<view v-else-if="records.length === 0" class="empty-state">
-				<text class="empty-icon">📋</text>
-				<text class="empty-text">暂无扫描记录</text>
-				<button class="empty-btn" @click="goToScan">立即扫描</button>
+			<view v-else-if="records.length === 0" class="card empty-card">
+				<view class="empty-state">
+					<view class="empty-icon-wrapper">
+						<component :is="renderIcon(Document, 80, '#cccccc')" />
+					</view>
+					<text class="empty-text">暂无扫描记录</text>
+					<text class="empty-desc">点击右上角相机图标开始扫描</text>
+					<button class="empty-btn" @click="goToScan">立即扫描</button>
+				</view>
 			</view>
 
 			<!-- 记录列表 -->
 			<view v-else class="records">
-				<view v-for="record in records" :key="record.id" class="record-item" @click="viewRecord(record)">
+				<view v-for="record in records" :key="record.id" class="card record-item" @click="viewRecord(record)">
 					<view class="record-image">
 						<image :src="record.imageUrl" mode="aspectFill" class="image"></image>
 						<view class="score-badge" :class="getScoreClass(record.healthScore)">
@@ -49,21 +60,35 @@
 							<text class="recommendation-text">{{ record.recommendations.substring(0, 50) }}...</text>
 						</view>
 					</view>
-					<view class="record-arrow">→</view>
+					<view class="record-arrow">
+						<component :is="renderIcon(Right, 24, '#ccc')" />
+					</view>
 				</view>
 			</view>
 		</view>
-
-		<!-- 悬浮按钮 -->
-		<view class="fab" @click="goToScan">
-			<text class="fab-icon">📷</text>
-		</view>
+		
+		<!-- 自定义底部导航栏 -->
+		<custom-tabbar />
 	</view>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, h } from 'vue'
 import { api } from '@/utils/api.js'
+// ElementPlus 图标
+import { Camera, Clock, Document, Right } from '@element-plus/icons-vue'
+
+// 图标渲染函数
+const renderIcon = (IconComponent, size = 28, color = '#333') => {
+	return h(IconComponent, { 
+		class: 'icon-svg', 
+		style: { 
+			width: size + 'rpx', 
+			height: size + 'rpx',
+			color: color
+		} 
+	})
+}
 
 // 响应式数据
 const records = ref([])
@@ -72,12 +97,6 @@ const isLoading = ref(false)
 // 方法
 const goBack = () => {
 	uni.navigateBack()
-}
-
-const goToScan = () => {
-	uni.navigateTo({
-		url: '/pages/eye-scan/eye-scan'
-	})
 }
 
 const viewRecord = (record) => {
@@ -175,14 +194,29 @@ onMounted(() => {
 <style scoped>
 .container {
 	min-height: 100vh;
-	background: #f5f5f5;
+	background: var(--neutral);
+	padding-bottom: 100rpx;
 }
 
-/* 头部样式 */
+:root {
+	--primary: #165DFF;
+	--secondary: #36CFC9;
+	--success: #00B42A;
+	--warning: #FF7D00;
+	--danger: #F53F3F;
+	--neutral: #F5F7FA;
+	--light: #F2F3F5;
+	--dark: #1D2129;
+	--gray-light: #C9CDD4;
+	--gray-medium: #86909C;
+	--gray-dark: #4E5969;
+}
+
+/* 头部样式 - 与 eye-scan 一致 */
 .header {
-	background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
-	padding: 20rpx 40rpx;
-	color: white;
+	background: #fff;
+	box-shadow: 0 4rpx 20rpx rgba(0, 0, 0, 0.05);
+	padding: 24rpx 32rpx;
 	position: sticky;
 	top: 0;
 	z-index: 100;
@@ -194,32 +228,63 @@ onMounted(() => {
 	justify-content: space-between;
 }
 
-.back-btn {
-	width: 60rpx;
-	height: 60rpx;
+.header-left {
+	display: flex;
+	align-items: center;
+	gap: 16rpx;
+}
+
+.logo-circle {
+	width: 80rpx;
+	height: 80rpx;
+	border-radius: 50%;
+	background: linear-gradient(135deg, #3498db 0%, #5dade2 100%);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	box-shadow: 0 4rpx 12rpx rgba(52, 152, 219, 0.3);
+}
+
+.header-title {
+	font-size: 36rpx;
+	font-weight: 600;
+	color: #333;
+}
+
+.header-right {
+	display: flex;
+	align-items: center;
+	gap: 16rpx;
+}
+
+.header-btn {
+	width: 64rpx;
+	height: 64rpx;
+	border-radius: 50%;
+	background: transparent;
+	border: none;
+	padding: 0;
 	display: flex;
 	align-items: center;
 	justify-content: center;
 }
 
-.back-icon {
-	font-size: 36rpx;
+/* 通用卡片 */
+.card {
+	background: #fff;
+	border-radius: 32rpx;
+	padding: 32rpx;
+	margin-bottom: 24rpx;
+	box-shadow: 0 4rpx 20rpx rgba(0, 0, 0, 0.05);
 }
 
-.header-title {
-	font-size: 36rpx;
-	font-weight: bold;
-	flex: 1;
-	text-align: center;
-}
-
-.empty-space {
-	width: 60rpx;
+.empty-card {
+	margin: 32rpx;
 }
 
 /* 记录列表 */
 .record-list {
-	padding: 30rpx;
+	padding: 24rpx 32rpx;
 }
 
 .loading-state {
@@ -229,59 +294,77 @@ onMounted(() => {
 
 .loading-text {
 	font-size: 28rpx;
-	color: #999;
+	color: var(--gray-medium);
 }
 
 .empty-state {
-	padding: 150rpx 0;
+	padding: 80rpx 0;
 	text-align: center;
 }
 
-.empty-icon {
-	font-size: 120rpx;
-	display: block;
-	margin-bottom: 30rpx;
+.empty-icon-wrapper {
+	width: 160rpx;
+	height: 160rpx;
+	margin: 0 auto 32rpx;
+	display: flex;
+	align-items: center;
+	justify-content: center;
 }
 
 .empty-text {
 	display: block;
-	font-size: 28rpx;
-	color: #999;
+	font-size: 32rpx;
+	color: var(--gray-dark);
+	margin-bottom: 16rpx;
+	font-weight: 500;
+}
+
+.empty-desc {
+	display: block;
+	font-size: 26rpx;
+	color: var(--gray-medium);
 	margin-bottom: 40rpx;
 }
 
 .empty-btn {
-	padding: 20rpx 60rpx;
-	background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
+	padding: 24rpx 60rpx;
+	background: linear-gradient(135deg, #3498db 0%, #5dade2 100%);
 	color: white;
 	border-radius: 50rpx;
 	font-size: 28rpx;
 	border: none;
+	box-shadow: 0 4rpx 16rpx rgba(52, 152, 219, 0.3);
 }
 
 .records {
 	display: flex;
 	flex-direction: column;
-	gap: 30rpx;
+	gap: 24rpx;
 }
 
 .record-item {
-	background: white;
-	border-radius: 20rpx;
-	padding: 30rpx;
 	display: flex;
 	align-items: center;
-	box-shadow: 0 4rpx 20rpx rgba(0, 0, 0, 0.08);
+	padding: 0;
+	margin-bottom: 0;
+	cursor: pointer;
+	transition: all 0.3s ease;
+}
+
+.record-item:active {
+	transform: scale(0.98);
+	box-shadow: 0 2rpx 12rpx rgba(0, 0, 0, 0.08);
 }
 
 .record-image {
 	position: relative;
 	width: 160rpx;
 	height: 160rpx;
-	border-radius: 16rpx;
+	border-radius: 24rpx;
 	overflow: hidden;
-	margin-right: 30rpx;
+	margin-right: 24rpx;
 	flex-shrink: 0;
+	background: var(--light);
 }
 
 .image {
@@ -291,26 +374,27 @@ onMounted(() => {
 
 .score-badge {
 	position: absolute;
-	top: 10rpx;
-	right: 10rpx;
+	top: 12rpx;
+	right: 12rpx;
 	padding: 8rpx 16rpx;
 	border-radius: 30rpx;
 	font-size: 22rpx;
 	font-weight: bold;
+	backdrop-filter: blur(8rpx);
 }
 
 .score-badge.score-good {
-	background: #e8f5e8;
+	background: rgba(232, 245, 232, 0.9);
 	color: #27ae60;
 }
 
 .score-badge.score-normal {
-	background: #fff3e0;
+	background: rgba(255, 243, 224, 0.9);
 	color: #f57c00;
 }
 
 .score-badge.score-poor {
-	background: #ffebee;
+	background: rgba(255, 235, 238, 0.9);
 	color: #e74c3c;
 }
 
@@ -327,32 +411,33 @@ onMounted(() => {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	margin-bottom: 20rpx;
+	margin-bottom: 16rpx;
 }
 
 .record-time {
 	font-size: 24rpx;
-	color: #999;
+	color: var(--gray-medium);
 }
 
 .risk-badge {
 	padding: 6rpx 16rpx;
 	border-radius: 30rpx;
 	font-size: 22rpx;
+	font-weight: 500;
 }
 
 .risk-badge.risk-low {
-	background: #e8f5e8;
+	background: rgba(232, 245, 232, 0.8);
 	color: #27ae60;
 }
 
 .risk-badge.risk-medium {
-	background: #fff3e0;
+	background: rgba(255, 243, 224, 0.8);
 	color: #f57c00;
 }
 
 .risk-badge.risk-high {
-	background: #ffebee;
+	background: rgba(255, 235, 238, 0.8);
 	color: #e74c3c;
 }
 
@@ -361,54 +446,38 @@ onMounted(() => {
 }
 
 .record-symptoms {
-	margin-bottom: 15rpx;
+	margin-bottom: 12rpx;
 }
 
 .symptom-label {
 	font-size: 24rpx;
-	color: #666;
-	margin-right: 10rpx;
+	color: var(--gray-dark);
+	margin-right: 8rpx;
+	font-weight: 500;
 }
 
 .symptom-text {
 	font-size: 24rpx;
-	color: #333;
+	color: var(--dark);
+	line-height: 1.5;
 }
 
 .record-recommendations {
-	margin-top: 10rpx;
+	margin-top: 8rpx;
 }
 
 .recommendation-text {
 	font-size: 24rpx;
-	color: #999;
+	color: var(--gray-medium);
 	line-height: 1.5;
 }
 
 .record-arrow {
-	font-size: 32rpx;
-	color: #ccc;
-	margin-left: 20rpx;
-}
-
-/* 悬浮按钮 */
-.fab {
-	position: fixed;
-	right: 40rpx;
-	bottom: 120rpx;
-	width: 100rpx;
-	height: 100rpx;
-	background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
-	border-radius: 50%;
+	margin-left: 16rpx;
+	flex-shrink: 0;
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	box-shadow: 0 8rpx 20rpx rgba(39, 174, 96, 0.3);
-	z-index: 999;
-}
-
-.fab-icon {
-	font-size: 40rpx;
 }
 </style>
 

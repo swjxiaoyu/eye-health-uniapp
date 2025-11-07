@@ -291,11 +291,30 @@ public class AiController {
 
     private List<String> parseFileIdsToUrls(String fileIds) {
         if (fileIds == null || fileIds.trim().isEmpty()) return new ArrayList<>();
-        List<String> ids = Stream.of(fileIds.split(","))
+        List<String> items = Stream.of(fileIds.split(","))
                 .map(String::trim)
                 .filter(s -> !s.isEmpty())
                 .collect(Collectors.toList());
-        return fileIndex.resolveAll(ids);
+        
+        // 判断是URL还是ID：如果以http://或https://开头，直接作为URL使用
+        List<String> urls = new ArrayList<>();
+        for (String item : items) {
+            if (item.startsWith("http://") || item.startsWith("https://")) {
+                // 已经是URL，直接使用
+                urls.add(item);
+                log.debug("检测到URL格式的文件: {}", item);
+            } else {
+                // 是ID，需要通过fileIndex解析
+                List<String> resolved = fileIndex.resolveAll(java.util.Collections.singletonList(item));
+                if (resolved != null && !resolved.isEmpty()) {
+                    urls.addAll(resolved);
+                } else {
+                    log.warn("无法解析文件ID: {}, 可能文件索引中不存在", item);
+                }
+            }
+        }
+        log.info("解析后的文件URL列表: {}", urls);
+        return urls;
     }
 
     /**
