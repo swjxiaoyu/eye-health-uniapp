@@ -2,7 +2,6 @@ package com.eyehealth.ai.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.eyehealth.ai.entity.ChatHistory;
 import com.eyehealth.ai.entity.ChatSession;
@@ -10,8 +9,10 @@ import com.eyehealth.ai.mapper.ChatHistoryMapper;
 import com.eyehealth.ai.mapper.ChatSessionMapper;
 import com.eyehealth.ai.service.ChatHistoryService;
 import com.eyehealth.ai.service.ChatSessionService;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
@@ -21,6 +22,7 @@ import java.util.function.Function;
  * AI聊天会话服务实现类
  */
 @Service
+@Slf4j
 public class ChatSessionServiceImpl extends ServiceImpl<ChatSessionMapper, ChatSession> implements ChatSessionService {
     
     @Autowired
@@ -32,6 +34,18 @@ public class ChatSessionServiceImpl extends ServiceImpl<ChatSessionMapper, ChatS
     
     @Override
     public ChatSession createSession(Long userId, String title, String sessionType) {
+        // 验证用户是否存在
+        if (userId == null) {
+            log.error("创建会话失败：用户ID为空");
+            throw new IllegalArgumentException("用户ID不能为空");
+        }
+        
+        Long existingUserId = baseMapper.checkUserExists(userId);
+        if (existingUserId == null) {
+            log.error("创建会话失败：用户不存在，用户ID: {}", userId);
+            throw new IllegalArgumentException("用户不存在，用户ID: " + userId + "。请确保用户已注册且未被删除。");
+        }
+        
         ChatSession session = new ChatSession();
         session.setUserId(userId);
         session.setTitle(title);
@@ -39,13 +53,27 @@ public class ChatSessionServiceImpl extends ServiceImpl<ChatSessionMapper, ChatS
         session.setLastMessageTime(new Date());
         session.setMessageCount(0);
         
-        boolean result = save(session);
-        if (result) {
-            System.out.println("创建会话成功: " + session);
-            return session;
-        } else {
-            System.out.println("创建会话失败");
-            return null;
+        try {
+            boolean result = save(session);
+            if (result) {
+                log.info("创建会话成功: userId={}, sessionId={}, title={}, type={}", 
+                        userId, session.getId(), title, sessionType);
+                return session;
+            } else {
+                log.error("创建会话失败：保存返回false，用户ID: {}", userId);
+                throw new RuntimeException("创建会话失败，请稍后重试");
+            }
+        } catch (DataIntegrityViolationException e) {
+            // 捕获外键约束异常，提供更友好的错误信息
+            String errorMessage = e.getMessage();
+            if (errorMessage != null && errorMessage.contains("foreign key constraint")) {
+                log.error("创建会话失败：外键约束错误，用户ID: {}", userId, e);
+                throw new IllegalArgumentException("用户不存在或已被删除，用户ID: " + userId + "。请先注册用户。", e);
+            }
+            throw e;
+        } catch (Exception e) {
+            log.error("创建会话失败：未知错误，用户ID: {}", userId, e);
+            throw new RuntimeException("创建会话失败: " + e.getMessage(), e);
         }
     }
     

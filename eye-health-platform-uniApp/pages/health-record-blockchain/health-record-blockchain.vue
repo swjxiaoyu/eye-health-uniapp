@@ -90,7 +90,7 @@
 
           <button class="btn-submit" @click="submitRecord" :disabled="isLoading">
             <component :is="renderIcon(Connection, 28, '#ffffff')" class="submit-icon" />
-            <text class="submit-text">{{ isLoading ? '提交中...' : '提交到区块链' }}</text>
+            <text class="submit-text">{{ isLoading ? '提交中...' : '保存记录' }}</text>
           </button>
         </view>
       </view>
@@ -156,6 +156,10 @@
                 <component :is="renderIcon(Connection, 16, '#3498db')" class="badge-icon" />
                 <text class="badge-text">区块链存储</text>
               </view>
+              <view v-if="record.transactionHash" class="badge badge-link" @click="viewTransaction(record.transactionHash)">
+                <component :is="renderIcon(Link, 16, '#3498db')" class="badge-icon" />
+                <text class="badge-text">查看交易</text>
+              </view>
             </view>
           </view>
         </view>
@@ -176,14 +180,35 @@
             class="auth-input"
           />
           <view class="auth-buttons">
-            <button class="btn-grant" @click="grantAccess" :disabled="!authAddress.trim() || isLoading">
+            <button class="btn-grant" @click="grantAccess" :disabled="!authAddress.trim() || isLoading || isLoadingAuth">
               <component :is="renderIcon(Check, 24, '#ffffff')" class="btn-icon" />
               <text class="btn-text">授权访问</text>
             </button>
-            <button class="btn-revoke" @click="revokeAccess" :disabled="!authAddress.trim() || isLoading">
+            <button class="btn-revoke" @click="revokeAccess" :disabled="!authAddress.trim() || isLoading || isLoadingAuth">
               <component :is="renderIcon(Close, 24, '#ffffff')" class="btn-icon" />
               <text class="btn-text">撤销授权</text>
             </button>
+          </view>
+        </view>
+
+        <!-- 授权列表 -->
+        <view v-if="authorizations.length > 0" class="auth-list">
+          <view class="auth-list-header">
+            <text class="auth-list-title">已授权地址 ({{ authorizations.length }})</text>
+            <button class="btn-refresh-small" @click="loadAuthorizations" :disabled="isLoadingAuth">
+              <component :is="renderIcon(Refresh, 20, '#3498db')" />
+            </button>
+          </view>
+          <view class="auth-list-content">
+            <view v-for="(auth, index) in authorizations" :key="index" class="auth-item">
+              <view class="auth-item-info">
+                <text class="auth-item-address">{{ formatAddress(auth.authorizedAddress) }}</text>
+                <text class="auth-item-time">有效期至: {{ formatAuthTime(auth.expireTime) }}</text>
+              </view>
+              <button class="btn-revoke-small" @click="revokeAuthByAddress(auth.authorizedAddress)" :disabled="isLoadingAuth">
+                <component :is="renderIcon(Close, 18, '#e74c3c')" />
+              </button>
+            </view>
           </view>
         </view>
       </view>
@@ -193,10 +218,11 @@
 
 <script setup>
 import { ref, reactive, computed, onMounted, h } from 'vue'
-import { connectWallet, formatAddress, formatTimestamp, disconnectWallet, getContract, getSigner, sendTransaction, waitForTransaction } from '@/utils/blockchain'
+import { formatAddress, formatTimestamp, getContract, getSigner, sendTransaction, waitForTransaction, checkNetwork } from '@/utils/blockchain'
+import { walletConnection } from '@/utils/wallet-connection-uniapp.js'
 import { api } from '@/utils/api'
 // ElementPlus 图标
-import { ArrowLeft, Connection, Plus, InfoFilled, Clock, Box, Document, Refresh, Lock, Check, Close } from '@element-plus/icons-vue'
+import { ArrowLeft, Connection, Plus, InfoFilled, Clock, Box, Document, Refresh, Lock, Check, Close, Link } from '@element-plus/icons-vue'
 
 // 图标渲染函数
 const renderIcon = (IconComponent, size = 28, color = '#333') => {
@@ -235,6 +261,8 @@ const errors = reactive({
 
 const records = ref([])
 const authAddress = ref('')
+const authorizations = ref([]) // 授权列表
+const isLoadingAuth = ref(false) // 授权加载状态
 
 // 返回
 const goBack = () => {
@@ -248,14 +276,18 @@ const connectMetaMask = async () => {
   try {
     uni.showLoading({ title: '连接中...' })
     
-    const address = await connectWallet(true)
+    // 使用新的 walletConnection 统一接口
+    const address = await walletConnection.connect()
     
     if (!address || typeof address !== 'string') {
       throw new Error('获取地址失败')
     }
     
-    currentAddress.value = String(address)
+    currentAddress.value = String(address).toLowerCase()
     isConnected.value = true
+    
+    // 保存到本地存储
+    uni.setStorageSync('walletAddress', currentAddress.value)
     
     uni.hideLoading()
     uni.showToast({
@@ -263,14 +295,25 @@ const connectMetaMask = async () => {
       icon: 'success'
     })
     
-    // 加载记录
-    await loadRecords()
+    // 加载记录和授权列表
+    await Promise.all([loadRecords(), loadAuthorizations()])
   } catch (error) {
     uni.hideLoading()
     console.error('连接钱包失败:', error)
+    let errorMsg = '连接失败'
+    if (error.message) {
+      if (error.message.includes('user rejected') || error.message.includes('denied')) {
+        errorMsg = '用户取消连接'
+      } else if (error.message.includes('WalletConnect')) {
+        errorMsg = 'WalletConnect 连接失败，请重试'
+      } else {
+        errorMsg = error.message
+      }
+    }
     uni.showToast({
-      title: error.message || '连接失败',
-      icon: 'none'
+      title: errorMsg,
+      icon: 'none',
+      duration: 3000
     })
   }
 }
@@ -282,10 +325,16 @@ const handleDisconnect = async () => {
     content: '确定要断开钱包连接吗？',
     success: async (res) => {
       if (res.confirm) {
-        await disconnectWallet()
-        isConnected.value = false
-        currentAddress.value = ''
-        records.value = []
+        try {
+          await walletConnection.disconnect()
+          isConnected.value = false
+          currentAddress.value = ''
+          records.value = []
+          authorizations.value = []
+          uni.removeStorageSync('walletAddress')
+        } catch (error) {
+          console.error('断开连接失败:', error)
+        }
       }
     }
   })
@@ -321,7 +370,7 @@ const submitRecord = async () => {
   isLoading.value = true
   
   try {
-    uni.showLoading({ title: '提交中...' })
+    uni.showLoading({ title: '提交中...', mask: true })
     
     // 打印提交的数据
     console.log('准备提交的数据:', {
@@ -343,11 +392,80 @@ const submitRecord = async () => {
       return
     }
     
+    // 检查钱包连接状态
+    const { walletConnection } = await import('@/utils/wallet-connection-uniapp.js')
+    if (!walletConnection.mode || !walletConnection.currentAddress) {
+      uni.hideLoading()
+      uni.showToast({
+        title: '请先连接钱包',
+        icon: 'none'
+      })
+      return
+    }
+    
+    // 检查并切换网络（参考 eye-front 的实现）
+    console.log('开始检查网络...')
+    await checkNetwork()
+    console.log('网络检查完成')
+    
+    // 如果是 WalletConnect 模式，先检查连接状态
+    if (walletConnection.mode === 'walletconnect') {
+      // #ifdef H5
+      try {
+        const { getAccount } = await import('@wagmi/core')
+        const account = getAccount()
+        
+        if (!account.isConnected || !account.address || !account.connector) {
+          uni.hideLoading()
+          uni.showModal({
+            title: '连接异常',
+            content: 'WalletConnect 连接异常，请重新连接钱包后再提交交易。',
+            showCancel: false,
+            confirmText: '我知道了'
+          })
+          isLoading.value = false
+          return
+        }
+        
+        console.log('WalletConnect 连接状态:', {
+          isConnected: account.isConnected,
+          address: account.address,
+          chainId: account.chain?.id,
+          connector: account.connector?.name || account.connector?.id
+        })
+      } catch (checkError) {
+        console.error('检查 WalletConnect 连接失败:', checkError)
+        uni.hideLoading()
+        uni.showModal({
+          title: '连接检查失败',
+          content: '无法检查钱包连接状态，请重新连接钱包后再提交交易。',
+          showCancel: false,
+          confirmText: '我知道了'
+        })
+        isLoading.value = false
+        return
+      }
+      // #endif
+      
+      uni.hideLoading()
+      uni.showModal({
+        title: '准备提交交易',
+        content: '请在手机钱包中确认交易签名。\n\n如果手机钱包没有弹出，请：\n1. 打开手机钱包应用（MetaMask）\n2. 检查是否有待确认的交易\n3. 确认交易后返回\n\n如果30秒内没有弹出，系统会自动提示。',
+        showCancel: false,
+        confirmText: '我知道了',
+        success: () => {
+          uni.showLoading({ title: '等待签名确认...', mask: false })
+        }
+      })
+      // 等待用户确认后再继续
+      await new Promise(resolve => setTimeout(resolve, 2000))
+    }
+    
     // 获取合约实例
     const contract = await getContract('EyeHealthData', true)
     console.log('合约实例获取成功')
     
-    // 发送交易
+    // 发送交易（sendTransaction 内部已有30秒超时）
     const tx = await sendTransaction(
       contract,
       'storeHealthData',
@@ -388,7 +506,7 @@ const submitRecord = async () => {
     
     uni.hideLoading()
     uni.showToast({
-      title: '已提交到区块链',
+      title: '记录已保存',
       icon: 'success'
     })
     
@@ -453,14 +571,17 @@ const loadRecords = async () => {
     const userRecords = await contract.getUserHealthRecords(address)
     console.log('从区块链获取到记录:', userRecords.length, '条')
     
-    // 格式化记录
-    let blockchainRecords = userRecords.map(record => ({
+    // 格式化记录，统一时间戳格式
+    let blockchainRecords = userRecords.map((record, index) => ({
+      id: `blockchain_${index}_${record.timestamp}`,
       eyeExamData: record.eyeExamData,
       dailyHabits: record.dailyHabits,
       medicationRecord: record.medicationRecord,
       timestamp: Number(record.timestamp),
-      owner: record.owner,
-      source: 'blockchain' // 标记来源
+      owner: record.owner?.toLowerCase() || '',
+      source: 'blockchain', // 标记来源
+      transactionHash: null, // 区块链记录没有单独的哈希
+      blockNumber: null
     }))
     
     // 尝试从后端数据库加载补充数据
@@ -468,24 +589,54 @@ const loadRecords = async () => {
       const backendResponse = await api.health.getBlockchainHealthRecords()
       if (backendResponse && backendResponse.data) {
         console.log('从数据库获取到记录:', backendResponse.data.length, '条')
-        // 将数据库记录转换为统一格式
+        // 将数据库记录转换为统一格式，统一时间戳
         const dbRecords = backendResponse.data.map(record => ({
+          id: `db_${record.id || record.transactionHash}`,
           eyeExamData: record.eyeExamData,
           dailyHabits: record.dailyHabits,
           medicationRecord: record.medicationRecord,
-          timestamp: record.timestamp,
+          timestamp: typeof record.timestamp === 'string' 
+            ? Math.floor(new Date(record.timestamp).getTime() / 1000)
+            : Number(record.timestamp),
           transactionHash: record.transactionHash,
           blockNumber: record.blockNumber,
           source: 'database' // 标记来源
         }))
-        // 合并记录，优先使用区块链数据
-        records.value = [...blockchainRecords, ...dbRecords]
+        
+        // 合并记录并去重：优先使用区块链数据，通过内容+时间戳去重
+        const recordMap = new Map()
+        
+        // 先添加区块链记录
+        blockchainRecords.forEach(record => {
+          const key = `${record.eyeExamData}_${record.timestamp}`
+          if (!recordMap.has(key)) {
+            recordMap.set(key, record)
+          }
+        })
+        
+        // 再添加数据库记录（如果不存在）
+        dbRecords.forEach(record => {
+          const key = `${record.eyeExamData}_${record.timestamp}`
+          if (!recordMap.has(key)) {
+            recordMap.set(key, record)
+          } else {
+            // 如果已存在，合并交易哈希等信息
+            const existing = recordMap.get(key)
+            if (!existing.transactionHash && record.transactionHash) {
+              existing.transactionHash = record.transactionHash
+              existing.blockNumber = record.blockNumber
+            }
+          }
+        })
+        
+        // 转换为数组并按时间戳倒序排序
+        records.value = Array.from(recordMap.values()).sort((a, b) => b.timestamp - a.timestamp)
       } else {
-        records.value = blockchainRecords
+        records.value = blockchainRecords.sort((a, b) => b.timestamp - a.timestamp)
       }
     } catch (dbError) {
       console.warn('从数据库加载记录失败，仅使用区块链数据:', dbError)
-      records.value = blockchainRecords
+      records.value = blockchainRecords.sort((a, b) => b.timestamp - a.timestamp)
     }
     
     console.log('记录加载完成，共', records.value.length, '条')
@@ -521,10 +672,19 @@ const grantAccess = async () => {
   }
   
   // 验证地址格式
-  const address = authAddress.value.trim()
+  const address = authAddress.value.trim().toLowerCase()
   if (!address.startsWith('0x') || address.length !== 42) {
     uni.showToast({
       title: '无效的钱包地址',
+      icon: 'none'
+    })
+    return
+  }
+  
+  // 检查是否授权给自己
+  if (address === currentAddress.value.toLowerCase()) {
+    uni.showToast({
+      title: '不能授权给自己',
       icon: 'none'
     })
     return
@@ -607,6 +767,9 @@ const grantAccess = async () => {
     })
     
     authAddress.value = ''
+    
+    // 重新加载授权列表
+    await loadAuthorizations()
   } catch (error) {
     console.error('授权失败:', error)
     uni.hideLoading()
@@ -718,6 +881,9 @@ const revokeAccess = async () => {
     })
     
     authAddress.value = ''
+    
+    // 重新加载授权列表
+    await loadAuthorizations()
   } catch (error) {
     console.error('撤销失败:', error)
     uni.hideLoading()
@@ -735,6 +901,111 @@ const formatTime = (timestamp) => {
   return formatTimestamp(timestamp)
 }
 
+// 格式化授权时间
+const formatAuthTime = (timeString) => {
+  if (!timeString) return '未知'
+  try {
+    const date = new Date(timeString)
+    return date.toLocaleString('zh-CN', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit'
+    })
+  } catch (error) {
+    return '无效时间'
+  }
+}
+
+// 查看交易详情
+const viewTransaction = (txHash) => {
+  if (!txHash) return
+  
+  // 获取区块浏览器链接
+  const explorerUrl = `https://amoy.polygonscan.com/tx/${txHash}`
+  
+  // #ifdef H5
+  window.open(explorerUrl, '_blank')
+  // #endif
+  
+  // #ifndef H5
+  uni.showModal({
+    title: '交易哈希',
+    content: txHash,
+    showCancel: true,
+    confirmText: '复制',
+    success: (res) => {
+      if (res.confirm) {
+        uni.setClipboardData({
+          data: txHash,
+          success: () => {
+            uni.showToast({
+              title: '已复制',
+              icon: 'success'
+            })
+          }
+        })
+      }
+    }
+  })
+  // #endif
+}
+
+// 加载授权列表
+const loadAuthorizations = async () => {
+  if (isLoadingAuth.value) return
+  
+  try {
+    isLoadingAuth.value = true
+    const response = await api.health.getBlockchainAuthorizations()
+    
+    if (response && response.data) {
+      // 过滤出当前用户的授权记录，并按过期时间排序
+      const now = new Date()
+      authorizations.value = response.data
+        .filter(auth => {
+          // 只显示当前钱包地址的授权
+          return auth.ownerWalletAddress?.toLowerCase() === currentAddress.value.toLowerCase()
+        })
+        .filter(auth => {
+          // 只显示未过期的授权
+          if (!auth.expireTime) return true
+          return new Date(auth.expireTime) > now
+        })
+        .sort((a, b) => {
+          // 按过期时间排序
+          const timeA = new Date(a.expireTime || 0).getTime()
+          const timeB = new Date(b.expireTime || 0).getTime()
+          return timeB - timeA
+        })
+      
+      console.log('授权列表加载完成:', authorizations.value.length, '条')
+    } else {
+      authorizations.value = []
+    }
+  } catch (error) {
+    console.error('加载授权列表失败:', error)
+    authorizations.value = []
+  } finally {
+    isLoadingAuth.value = false
+  }
+}
+
+// 通过地址撤销授权
+const revokeAuthByAddress = async (address) => {
+  uni.showModal({
+    title: '确认撤销',
+    content: `确定要撤销对 ${formatAddress(address)} 的授权吗？`,
+    success: async (res) => {
+      if (res.confirm) {
+        authAddress.value = address
+        await revokeAccess()
+      }
+    }
+  })
+}
+
 // 生命周期
 onMounted(async () => {
   console.log('眼健康数据管理页面已加载')
@@ -745,11 +1016,32 @@ onMounted(async () => {
   
   if (savedWalletAddress && loginType) {
     console.log('检测到已保存的钱包地址:', savedWalletAddress)
-    currentAddress.value = savedWalletAddress
+    currentAddress.value = savedWalletAddress.toLowerCase()
     isConnected.value = true
     
-    // 加载记录
-    await loadRecords()
+    // 检查 walletConnection 是否已连接
+    try {
+      const currentAccount = await walletConnection.getCurrentAccount()
+      if (currentAccount && currentAccount.toLowerCase() === currentAddress.value) {
+        // 已连接，加载记录和授权列表
+        await Promise.all([loadRecords(), loadAuthorizations()])
+      } else {
+        // 未连接，需要重新连接
+        console.log('钱包未连接，需要重新连接')
+        isConnected.value = false
+        currentAddress.value = ''
+      }
+    } catch (error) {
+      console.warn('检查钱包连接状态失败:', error)
+      // 尝试加载记录（可能钱包已断开）
+      try {
+        await loadRecords()
+      } catch (loadError) {
+        console.error('加载记录失败:', loadError)
+        isConnected.value = false
+        currentAddress.value = ''
+      }
+    }
   } else {
     console.log('未检测到钱包地址，需要连接钱包')
   }
@@ -1278,9 +1570,105 @@ onMounted(async () => {
   color: white;
 }
 
-.btn-revoke:active {
-  transform: translateY(1rpx);
-  box-shadow: 0 2rpx 8rpx rgba(231, 76, 60, 0.3);
+.badge-link {
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.badge-link:active {
+  transform: scale(0.95);
+  background: rgba(52, 152, 219, 0.2);
+}
+
+/* 授权列表 */
+.auth-list {
+  margin-top: 30rpx;
+  padding-top: 30rpx;
+  border-top: 1rpx solid #e0e0e0;
+}
+
+.auth-list-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20rpx;
+}
+
+.auth-list-title {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #333;
+}
+
+.btn-refresh-small {
+  padding: 8rpx 16rpx;
+  background: rgba(52, 152, 219, 0.1);
+  border: none;
+  border-radius: 16rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s ease;
+}
+
+.btn-refresh-small:active {
+  background: rgba(52, 152, 219, 0.2);
+  transform: scale(0.95);
+}
+
+.auth-list-content {
+  display: flex;
+  flex-direction: column;
+  gap: 15rpx;
+}
+
+.auth-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20rpx;
+  background: #f8f9fa;
+  border-radius: 12rpx;
+  border: 1rpx solid #e0e0e0;
+}
+
+.auth-item-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+}
+
+.auth-item-address {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: #333;
+  font-family: monospace;
+}
+
+.auth-item-time {
+  font-size: 22rpx;
+  color: #666;
+}
+
+.btn-revoke-small {
+  padding: 12rpx 16rpx;
+  background: rgba(231, 76, 60, 0.1);
+  border: none;
+  border-radius: 12rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s ease;
+}
+
+.btn-revoke-small:active {
+  background: rgba(231, 76, 60, 0.2);
+  transform: scale(0.95);
+}
+
+.btn-revoke-small:disabled {
+  opacity: 0.5;
 }
 </style>
 

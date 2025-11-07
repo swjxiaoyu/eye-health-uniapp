@@ -14,6 +14,11 @@ import java.util.Map;
 public interface EyeHealthRecordService extends IService<EyeHealthRecord> {
     
     /**
+     * 记录视力检测结果
+     */
+    void recordVisionTest(Long userId, BigDecimal leftEyeVision, BigDecimal rightEyeVision, String notes);
+    
+    /**
      * 记录眼疲劳程度
      */
     void recordEyeFatigue(Long userId, Integer fatigueLevel, String symptoms);

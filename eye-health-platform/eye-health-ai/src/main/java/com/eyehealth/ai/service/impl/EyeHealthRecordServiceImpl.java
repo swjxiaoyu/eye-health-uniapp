@@ -23,6 +23,28 @@ import java.util.stream.Collectors;
 public class EyeHealthRecordServiceImpl extends ServiceImpl<EyeHealthRecordMapper, EyeHealthRecord> implements EyeHealthRecordService {
 
     @Override
+    public void recordVisionTest(Long userId, BigDecimal leftEyeVision, BigDecimal rightEyeVision, String notes) {
+        try {
+            log.info("记录视力检测结果，用户ID: {}, 左眼: {}, 右眼: {}", userId, leftEyeVision, rightEyeVision);
+            
+            EyeHealthRecord record = new EyeHealthRecord();
+            record.setUserId(userId);
+            record.setRecordType(EyeHealthRecord.TYPE_VISION_TEST);
+            record.setLeftEyeVision(leftEyeVision);
+            record.setRightEyeVision(rightEyeVision);
+            record.setRecordTime(LocalDateTime.now());
+            record.setNotes(notes);
+            
+            save(record);
+            log.info("视力检测结果记录成功");
+            
+        } catch (Exception e) {
+            log.error("记录视力检测结果失败，用户ID: {}", userId, e);
+            throw new RuntimeException("记录视力检测结果失败: " + e.getMessage(), e);
+        }
+    }
+
+    @Override
     public void recordEyeFatigue(Long userId, Integer fatigueLevel, String symptoms) {
         try {
             log.info("记录眼疲劳程度，用户ID: {}, 疲劳等级: {}", userId, fatigueLevel);
@@ -117,10 +139,12 @@ public class EyeHealthRecordServiceImpl extends ServiceImpl<EyeHealthRecordMappe
             statistics.put("totalRecords", records.size());
             
             // 统计各类型记录数量
+            long visionTests = records.stream().filter(r -> EyeHealthRecord.TYPE_VISION_TEST.equals(r.getRecordType())).count();
             long fatigueRecords = records.stream().filter(r -> EyeHealthRecord.TYPE_EYE_FATIGUE.equals(r.getRecordType())).count();
             long exerciseRecords = records.stream().filter(r -> EyeHealthRecord.TYPE_EYE_EXERCISE.equals(r.getRecordType())).count();
             long usageTimeRecords = records.stream().filter(r -> EyeHealthRecord.TYPE_USAGE_TIME.equals(r.getRecordType())).count();
             
+            statistics.put("visionTests", visionTests);
             statistics.put("fatigueRecords", fatigueRecords);
             statistics.put("exerciseRecords", exerciseRecords);
             statistics.put("usageTimeRecords", usageTimeRecords);

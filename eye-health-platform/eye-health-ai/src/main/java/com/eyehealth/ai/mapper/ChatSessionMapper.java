@@ -16,6 +16,13 @@ import java.util.List;
 public interface ChatSessionMapper extends BaseMapper<ChatSession> {
 
     /**
+     * 校验用户是否存在（跨库表：user_info）
+     * 返回用户ID或null
+     */
+    @Select("SELECT id FROM user_info WHERE id = #{userId} AND deleted = 0 LIMIT 1")
+    Long checkUserExists(@Param("userId") Long userId);
+
+    /**
      * 根据用户ID获取会话列表（按最后消息时间倒序）
      * @param userId 用户ID
      * @param limit 限制数量

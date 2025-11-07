@@ -49,4 +49,11 @@ public interface AiRecommendationService extends IService<AiRecommendation> {
      * 根据眼健康数据智能推荐
      */
     List<AiRecommendation> smartRecommendations(Long userId, String symptoms, Integer fatigueLevel);
+    
+    /**
+     * 清理过期的推荐记录
+     * @param days 保留天数（如30表示删除30天前的记录）
+     * @return 删除的记录数
+     */
+    int cleanExpiredRecommendations(Integer days);
 }

@@ -95,11 +95,26 @@
 			"navigationStyle": "custom"
 		}
 	},
-	{
+		{
 			"path": "pages/health-record-blockchain/health-record-blockchain",
 			"style": {
 				"navigationBarTitleText": "眼健康数据管理",
 				"navigationStyle": "custom"
+			}
+		},
+		{
+			"path": "pages/eye-scan/eye-scan",
+			"style": {
+				"navigationBarTitleText": "眼健康分析",
+				"navigationStyle": "custom"
+			}
+		},
+		{
+			"path": "pages/eye-scan-history/eye-scan-history",
+			"style": {
+				"navigationBarTitleText": "分析历史",
+				"navigationBarBackgroundColor": "#ffffff",
+				"navigationBarTextStyle": "black"
 			}
 		},
 		{
@@ -211,13 +226,17 @@
 		{
 			"path": "pages/logistics-tracking/logistics-tracking",
 			"style": {
-				"navigationBarTitleText": "物流跟踪"
+				"navigationBarTitleText": "物流跟踪",
+				"navigationBarBackgroundColor": "#ffffff",
+				"navigationBarTextStyle": "black"
 			}
 		},
 		{
 			"path": "pages/order-rating/order-rating",
 			"style": {
-				"navigationBarTitleText": "评价商品"
+				"navigationBarTitleText": "评价商品",
+				"navigationBarBackgroundColor": "#ffffff",
+				"navigationBarTextStyle": "black"
 			}
 		},
 		{
@@ -231,7 +250,9 @@
 	{
 		"path": "pages/refund-request/refund-request",
 		"style": {
-			"navigationBarTitleText": "申请退款"
+			"navigationBarTitleText": "申请退款",
+			"navigationBarBackgroundColor": "#ffffff",
+			"navigationBarTextStyle": "black"
 		}
 	}
 	],
@@ -257,8 +278,8 @@
 				"text": "商城"
 			},
 			{
-				"pagePath": "pages/multimodal-chat/multimodal-chat",
-				"text": "智能助手"
+				"pagePath": "pages/eye-scan/eye-scan",
+				"text": "眼健康分析"
 			},
 			{
 				"pagePath": "pages/health-record/health-record",

@@ -4,7 +4,6 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.eyehealth.ai.entity.AiRecommendation;
 import com.eyehealth.ai.mapper.AiRecommendationMapper;
 import com.eyehealth.ai.service.AiRecommendationService;
-import com.eyehealth.goods.entity.Goods;
 import com.eyehealth.goods.service.GoodsService;
 import com.eyehealth.goods.vo.GoodsVO;
 import lombok.extern.slf4j.Slf4j;
@@ -12,6 +11,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -31,16 +33,55 @@ public class AiRecommendationServiceImpl extends ServiceImpl<AiRecommendationMap
         try {
             log.info("生成个性化产品推荐，用户ID: {}", userId);
             
+            // ===== 读取优先策略：优先返回24小时内的推荐 =====
+            List<AiRecommendation> recentRecommendations = baseMapper.selectRecentRecommendations(
+                    userId, AiRecommendation.TYPE_PRODUCT, 24);
+            
+            if (recentRecommendations != null && !recentRecommendations.isEmpty() && recentRecommendations.size() >= 3) {
+                log.info("返回最近的推荐记录，用户ID: {}, 数量: {}", userId, recentRecommendations.size());
+                // 按推荐分数排序
+                recentRecommendations.sort((a, b) -> b.getScore().compareTo(a.getScore()));
+                return recentRecommendations;
+            }
+            
+            // ===== 如果最近的推荐不足，生成新的推荐 =====
+            log.info("最近的推荐不足，生成新的推荐，用户ID: {}", userId);
             List<AiRecommendation> recommendations = new ArrayList<>();
             
             // 获取推荐商品列表
             log.info("开始调用 goodsService.getRecommendGoods...");
             List<GoodsVO> recommendGoods = goodsService.getRecommendGoods(5);
             log.info("获取到推荐商品数量: {}", recommendGoods != null ? recommendGoods.size() : 0);
-            
+
             if (recommendGoods != null && !recommendGoods.isEmpty()) {
+                // 获取当天的开始和结束时间（用于去重）
+                LocalDate today = LocalDate.now();
+                LocalDateTime dateStart = today.atStartOfDay();
+                LocalDateTime dateEnd = today.atTime(LocalTime.MAX);
+                
                 // 根据用户特征进行智能推荐
                 for (GoodsVO goods : recommendGoods) {
+                    if (goods == null || goods.getName() == null) {
+                        continue; // 跳过空数据
+                    }
+                    
+                    // ===== 去重检查：检查今天是否已推荐过该商品 =====
+                    AiRecommendation existing = baseMapper.selectExistingRecommendation(
+                            userId, goods.getId(), AiRecommendation.TYPE_PRODUCT, dateStart, dateEnd);
+                    
+                    if (existing != null) {
+                        log.debug("今天已推荐过该商品，跳过。用户ID: {}, 商品ID: {}", userId, goods.getId());
+                        // 如果已存在，更新推荐分数和理由（可能因为用户行为变化）
+                        existing.setScore(generateSmartRecommendScore(goods, userId));
+                        existing.setReason(generateSmartRecommendReason(goods, userId));
+                        existing.setGoodsPrice(goods.getPrice()); // 更新价格
+                        existing.setGoodsImage(goods.getImage()); // 更新图片
+                        updateById(existing);
+                        recommendations.add(existing);
+                        continue;
+                    }
+                    
+                    // ===== 创建新推荐 =====
                     AiRecommendation recommendation = new AiRecommendation();
                     recommendation.setUserId(userId);
                     recommendation.setRecommendationType(AiRecommendation.TYPE_PRODUCT);
@@ -59,11 +100,20 @@ public class AiRecommendationServiceImpl extends ServiceImpl<AiRecommendationMap
                 
                 // 按推荐分数排序
                 recommendations.sort((a, b) -> b.getScore().compareTo(a.getScore()));
-            }
-            
-            // 保存推荐记录
-            if (!recommendations.isEmpty()) {
-                saveBatch(recommendations);
+                
+                // ===== 去重保存：只保存新创建的推荐 =====
+                List<AiRecommendation> newRecommendations = new ArrayList<>();
+                for (AiRecommendation rec : recommendations) {
+                    if (rec.getId() == null) {
+                        // 只有新创建的记录才需要保存
+                        newRecommendations.add(rec);
+                    }
+                }
+                
+                if (!newRecommendations.isEmpty()) {
+                    saveBatch(newRecommendations);
+                    log.info("保存了 {} 条新推荐记录", newRecommendations.size());
+                }
             }
             
             log.info("产品推荐生成完成，用户ID: {}, 推荐数量: {}", userId, recommendations.size());
@@ -71,8 +121,7 @@ public class AiRecommendationServiceImpl extends ServiceImpl<AiRecommendationMap
             
         } catch (Exception e) {
             log.error("生成产品推荐失败，用户ID: {}", userId, e);
-            e.printStackTrace();
-            throw new RuntimeException("获取推荐商品失败: " + e.getMessage(), e);
+            return new ArrayList<>();
         }
     }
 
@@ -312,27 +361,53 @@ public class AiRecommendationServiceImpl extends ServiceImpl<AiRecommendationMap
         // 获取所有商品
         List<GoodsVO> allGoods = goodsService.getRecommendGoods(10);
         
+        // 获取当天的开始和结束时间（用于去重）
+        LocalDate today = LocalDate.now();
+        LocalDateTime dateStart = today.atStartOfDay();
+        LocalDateTime dateEnd = today.atTime(LocalTime.MAX);
+        
         for (GoodsVO goods : allGoods) {
+            if (goods == null || goods.getName() == null) {
+                continue; // 跳过空数据
+            }
+            
             String goodsName = goods.getName().toLowerCase();
             boolean shouldRecommend = false;
             String reason = "";
             
             // 根据症状匹配商品
-            if (symptoms.contains("干涩") && (goodsName.contains("眼药水") || goodsName.contains("眼贴"))) {
+            if (symptoms != null && symptoms.contains("干涩") && (goodsName.contains("眼药水") || goodsName.contains("眼贴"))) {
                 shouldRecommend = true;
                 reason = "针对眼部干涩症状，推荐使用此产品";
-            } else if (symptoms.contains("疲劳") && (goodsName.contains("按摩") || goodsName.contains("叶黄素"))) {
+            } else if (symptoms != null && symptoms.contains("疲劳") && (goodsName.contains("按摩") || goodsName.contains("叶黄素"))) {
                 shouldRecommend = true;
                 reason = "针对眼部疲劳症状，推荐使用此产品";
-            } else if (symptoms.contains("模糊") && goodsName.contains("叶黄素")) {
+            } else if (symptoms != null && symptoms.contains("模糊") && goodsName.contains("叶黄素")) {
                 shouldRecommend = true;
                 reason = "针对视力模糊症状，推荐补充叶黄素";
-            } else if (fatigueLevel >= 7 && goodsName.contains("护目镜")) {
+            } else if (fatigueLevel != null && fatigueLevel >= 7 && goodsName.contains("护目镜")) {
                 shouldRecommend = true;
                 reason = "高疲劳等级，建议使用护目镜保护眼睛";
             }
             
             if (shouldRecommend) {
+                // ===== 去重检查：检查今天是否已推荐过该商品 =====
+                AiRecommendation existing = baseMapper.selectExistingRecommendation(
+                        userId, goods.getId(), AiRecommendation.TYPE_PRODUCT, dateStart, dateEnd);
+                
+                if (existing != null) {
+                    log.debug("今天已推荐过该商品，更新推荐信息。用户ID: {}, 商品ID: {}", userId, goods.getId());
+                    // 如果已存在，更新推荐信息
+                    existing.setReason(reason);
+                    existing.setScore(generateSmartRecommendScore(goods, userId) + 1); // 症状匹配加分
+                    existing.setGoodsPrice(goods.getPrice());
+                    existing.setGoodsImage(goods.getImage());
+                    updateById(existing);
+                    recommendations.add(existing);
+                    continue;
+                }
+                
+                // ===== 创建新推荐 =====
                 AiRecommendation recommendation = new AiRecommendation();
                 recommendation.setUserId(userId);
                 recommendation.setRecommendationType(AiRecommendation.TYPE_PRODUCT);
@@ -348,6 +423,19 @@ public class AiRecommendationServiceImpl extends ServiceImpl<AiRecommendationMap
                 
                 recommendations.add(recommendation);
             }
+        }
+        
+        // ===== 去重保存：只保存新创建的推荐 =====
+        List<AiRecommendation> newRecommendations = new ArrayList<>();
+        for (AiRecommendation rec : recommendations) {
+            if (rec.getId() == null) {
+                newRecommendations.add(rec);
+            }
+        }
+        
+        if (!newRecommendations.isEmpty()) {
+            saveBatch(newRecommendations);
+            log.info("保存了 {} 条基于症状的新推荐记录", newRecommendations.size());
         }
         
         return recommendations;
@@ -381,5 +469,23 @@ public class AiRecommendationServiceImpl extends ServiceImpl<AiRecommendationMap
         recommendations.sort((a, b) -> b.getScore().compareTo(a.getScore()));
         
         return recommendations;
+    }
+    
+    @Override
+    public int cleanExpiredRecommendations(Integer days) {
+        try {
+            if (days == null || days <= 0) {
+                days = 30; // 默认保留30天
+            }
+            
+            log.info("开始清理过期的推荐记录，保留天数: {}", days);
+            int deletedCount = baseMapper.deleteExpiredRecommendations(days);
+            log.info("清理完成，删除了 {} 条过期推荐记录", deletedCount);
+            
+            return deletedCount;
+        } catch (Exception e) {
+            log.error("清理过期推荐记录失败", e);
+            return 0;
+        }
     }
 }

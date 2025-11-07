@@ -10,8 +10,8 @@ const getCurrentUserId = () => {
 	return userInfo ? userInfo.id : null
 }
 
-// 请求拦截器
-const request = (options) => {
+// 请求拦截器（导出供其他模块使用）
+export const request = (options) => {
 	return new Promise((resolve, reject) => {
 		// 添加loading
 		if (options.loading !== false) {
@@ -134,6 +134,8 @@ const request = (options) => {
 
 // API方法
 export const api = {
+	// 统一请求方法（导出供其他模块使用）
+	request,
 	// 用户相关
 	user: {
 		// 用户登录
@@ -751,15 +753,20 @@ export const api = {
 	
 	// AI相关
 	ai: {
-		// 创建SSE流式连接
-		createStreamConnection(userId, message) {
+		// 创建SSE流式连接（支持可选 fileIds 和 sessionId）
+		createStreamConnection(userId, message, fileIds, sessionId) {
 			const token = uni.getStorageSync('token')
-			const url = `${BASE_URL}/ai/chat-stream?userId=${userId}&message=${encodeURIComponent(message)}`
-			
+			let url = `${BASE_URL}/ai/chat-stream?userId=${userId}&message=${encodeURIComponent(message)}`
+			if (Array.isArray(fileIds) && fileIds.length) {
+				const ids = fileIds.join(',')
+				url += `&fileIds=${encodeURIComponent(ids)}`
+			}
+			if (sessionId) {
+				url += `&sessionId=${sessionId}`
+			}
 			const eventSource = new EventSource(url, {
 				headers: token ? { 'Authorization': `Bearer ${token}` } : {}
 			})
-			
 			return eventSource
 		},
 		
@@ -779,6 +786,122 @@ export const api = {
 				url: '/ai/chat-history',
 				method: 'GET',
 				data: params
+			})
+		},
+		
+		// 获取聊天会话列表
+		getChatSessions(params) {
+			return request({
+				url: '/ai/chat-sessions',
+				method: 'GET',
+				data: params
+			})
+		},
+		
+		// 创建聊天会话
+		createChatSession(data) {
+			return request({
+				url: '/ai/chat-session/create',
+				method: 'POST',
+				data,
+				loadingText: '创建中...'
+			})
+		},
+		
+		// 语音识别接口（通过音频URL，已废弃，统一使用voiceRecognitionUpload）
+		voiceRecognition(data) {
+			return request({
+				url: '/ai/voice-recognition',
+				method: 'POST',
+				data,
+				loadingText: '识别中...'
+			})
+		},
+		
+		// 语音识别接口（直接上传音频文件并识别，一步到位）
+		voiceRecognitionUpload(filePath, fileName) {
+			return new Promise((resolve, reject) => {
+				const token = uni.getStorageSync('token')
+				uni.uploadFile({
+					url: BASE_URL + '/ai/voice-recognition-upload',
+					filePath: filePath,
+					name: 'file',
+					formData: {
+						fileName: fileName || `voice_${Date.now()}.mp3`
+					},
+					header: {
+						'Authorization': token ? `Bearer ${token}` : ''
+					},
+					success: (res) => {
+						try {
+							const data = JSON.parse(res.data)
+							if (data.code === 200) {
+								resolve(data)
+							} else {
+								reject(new Error(data.message || '识别失败'))
+							}
+						} catch (e) {
+							reject(new Error('响应解析失败'))
+						}
+					},
+					fail: (err) => {
+						reject(new Error(err.errMsg || '识别失败'))
+					}
+				})
+			})
+		}
+	},
+	
+	// 眼睛扫描相关
+	scan: {
+		// 扫描眼睛并分析
+		scanEye(userId, filePath) {
+			return new Promise((resolve, reject) => {
+				const token = uni.getStorageSync('token')
+				
+				uni.uploadFile({
+					url: BASE_URL + '/scan/eye',
+					filePath: filePath,
+					name: 'file',
+					formData: {
+						userId: userId
+					},
+					header: {
+						'Authorization': token ? `Bearer ${token}` : ''
+					},
+					success: (res) => {
+						try {
+							const data = JSON.parse(res.data)
+							if (data.code === 200) {
+								resolve(data)
+							} else {
+								reject(new Error(data.message || '扫描失败'))
+							}
+						} catch (e) {
+							reject(new Error('响应解析失败'))
+						}
+					},
+					fail: (err) => {
+						reject(new Error(err.errMsg || '扫描失败'))
+					}
+				})
+			})
+		},
+		
+		// 获取扫描历史
+		getScanHistory(userId) {
+			return request({
+				url: '/scan/eye/history',
+				method: 'GET',
+				data: { userId }
+			})
+		},
+		
+		// 获取扫描记录详情
+		getScanRecord(id) {
+			return request({
+				url: `/scan/eye/${id}`,
+				method: 'GET'
 			})
 		}
 	},

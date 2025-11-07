@@ -1,7 +1,15 @@
 <template>
 	<view class="container">
+		<!-- 加载状态 -->
+		<view class="loading-state" v-if="loading">
+			<text class="loading-text">加载中...</text>
+		</view>
+		
+		<!-- 内容区域 -->
+		<view v-else>
 		<!-- 头部 -->
 		<view class="header">
+			<component :is="renderIcon(Van, 32, '#3498db')" class="header-icon" />
 			<text class="title">物流跟踪</text>
 		</view>
 
@@ -21,7 +29,10 @@
 		<view class="logistics-info">
 			<view class="logistics-header">
 				<text class="logistics-title">物流信息</text>
-				<text class="refresh-btn" @click="refreshLogistics">🔄 刷新</text>
+				<view class="refresh-btn" @click="refreshLogistics">
+					<component :is="renderIcon(Refresh, 24, '#3498db')" class="refresh-icon" />
+					<text class="refresh-text">刷新</text>
+				</view>
 			</view>
 			
 			<view class="logistics-content">
@@ -33,7 +44,10 @@
 					<view class="logistics-details">
 						<text class="logistics-desc">{{ item.description }}</text>
 						<text class="logistics-time">{{ item.time }}</text>
-						<text v-if="item.location" class="logistics-location">📍 {{ item.location }}</text>
+						<view v-if="item.location" class="logistics-location-row">
+							<component :is="renderIcon(Location, 20, '#666')" class="location-icon" />
+							<text class="logistics-location">{{ item.location }}</text>
+						</view>
 					</view>
 				</view>
 			</view>
@@ -98,11 +112,29 @@
 				确认收货
 			</button>
 		</view>
+		</view>
 	</view>
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, h } from 'vue'
+import { onLoad } from '@dcloudio/uni-app'
+// ElementPlus 图标
+import { Van, Refresh, Location } from '@element-plus/icons-vue'
+// 导入 API
+import api from '@/utils/api.js'
+
+// 图标渲染函数
+const renderIcon = (IconComponent, size = 28, color = '#333') => {
+	return h(IconComponent, { 
+		class: 'icon-svg', 
+		style: { 
+			width: size + 'rpx', 
+			height: size + 'rpx',
+			color: color
+		} 
+	})
+}
 
 // 响应式数据
 const orderInfo = reactive({
@@ -182,18 +214,33 @@ const logisticsList = ref([
 ])
 
 // 方法
-const refreshLogistics = () => {
+const refreshLogistics = async () => {
+	if (!orderId.value) {
+		uni.showToast({
+			title: '订单ID缺失',
+			icon: 'none'
+		})
+		return
+	}
+	
 	uni.showLoading({
 		title: '刷新中...'
 	})
 	
-	setTimeout(() => {
+	try {
+		await loadLogisticsInfo(orderId.value)
 		uni.hideLoading()
 		uni.showToast({
 			title: '物流信息已更新',
 			icon: 'success'
 		})
-	}, 1500)
+	} catch (error) {
+		uni.hideLoading()
+		uni.showToast({
+			title: '刷新失败，请重试',
+			icon: 'none'
+		})
+	}
 }
 
 const copyTrackingNumber = () => {
@@ -237,21 +284,142 @@ const confirmReceipt = () => {
 	})
 }
 
-// 生命周期
-onMounted(() => {
-	// 获取订单ID
-	const pages = getCurrentPages()
-	const currentPage = pages[pages.length - 1]
-	const orderId = currentPage.options.id
-	
-	// 加载物流信息
-	loadLogisticsInfo(orderId)
-})
+// 订单ID
+const orderId = ref('')
+const loading = ref(false)
 
-const loadLogisticsInfo = (orderId) => {
-	// 模拟加载物流信息
-	console.log('加载物流信息:', orderId)
+// 加载物流信息
+const loadLogisticsInfo = async (id) => {
+	if (!id) {
+		uni.showToast({
+			title: '订单ID缺失',
+			icon: 'none'
+		})
+		setTimeout(() => {
+			uni.navigateBack()
+		}, 1500)
+		return
+	}
+	
+	try {
+		loading.value = true
+		console.log('加载订单详情，订单ID:', id)
+		
+		// 调用订单详情接口
+		const response = await api.order.getOrderDetail(id)
+		console.log('订单详情响应:', response)
+		
+		if (response.code === 200 && response.data) {
+			const order = response.data
+			
+			// 更新订单信息
+			orderInfo.orderNumber = order.orderNo || order.id
+			orderInfo.status = getStatusText(order.status)
+			orderInfo.orderTime = formatTime(order.createdTime)
+			if (order.shipTime) {
+				orderInfo.deliveryTime = formatTime(order.shipTime)
+			}
+			
+			// 更新商品信息
+			if (order.orderGoods && order.orderGoods.length > 0) {
+				orderInfo.products = order.orderGoods.map(goods => ({
+					id: goods.goodsId,
+					name: goods.goodsName,
+					spec: goods.specs || '标准',
+					price: goods.goodsPrice,
+					quantity: goods.quantity,
+					image: goods.goodsImage || '/static/images/product1.jpg'
+				}))
+			}
+			
+			// 更新收货地址
+			if (order.address) {
+				orderInfo.address = {
+					name: order.address.name,
+					phone: order.address.phone,
+					fullAddress: `${order.address.province || ''}${order.address.city || ''}${order.address.district || ''}${order.address.address || ''}`
+				}
+			}
+			
+			// 更新快递信息（如果有）
+			if (order.expressCompany) {
+				expressInfo.company = order.expressCompany
+			}
+			if (order.expressNumber) {
+				expressInfo.trackingNumber = order.expressNumber
+			}
+			
+			// 如果有物流跟踪信息，更新物流列表
+			if (order.logisticsList && order.logisticsList.length > 0) {
+				logisticsList.value = order.logisticsList.map(item => ({
+					description: item.description || item.content,
+					time: formatTime(item.time || item.createTime),
+					location: item.location || ''
+				}))
+			}
+		} else {
+			uni.showToast({
+				title: response.message || '加载订单信息失败',
+				icon: 'none'
+			})
+		}
+	} catch (error) {
+		console.error('加载物流信息失败:', error)
+		uni.showToast({
+			title: error.message || '加载失败，请重试',
+			icon: 'none'
+		})
+	} finally {
+		loading.value = false
+	}
 }
+
+// 格式化时间
+const formatTime = (time) => {
+	if (!time) return ''
+	const date = new Date(time)
+	const year = date.getFullYear()
+	const month = String(date.getMonth() + 1).padStart(2, '0')
+	const day = String(date.getDate()).padStart(2, '0')
+	const hours = String(date.getHours()).padStart(2, '0')
+	const minutes = String(date.getMinutes()).padStart(2, '0')
+	const seconds = String(date.getSeconds()).padStart(2, '0')
+	return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`
+}
+
+// 获取订单状态文本
+const getStatusText = (status) => {
+	const statusMap = {
+		1: '待支付',
+		2: '待发货',
+		3: '配送中',
+		4: '已完成',
+		5: '已取消',
+		6: '已退款'
+	}
+	return statusMap[status] || '未知状态'
+}
+
+// 生命周期
+onLoad((options) => {
+	console.log('物流跟踪页面加载，参数:', options)
+	
+	if (options.id) {
+		orderId.value = options.id
+		loadLogisticsInfo(options.id)
+	} else if (options.orderId) {
+		orderId.value = options.orderId
+		loadLogisticsInfo(options.orderId)
+	} else {
+		uni.showToast({
+			title: '订单ID缺失',
+			icon: 'none'
+		})
+		setTimeout(() => {
+			uni.navigateBack()
+		}, 1500)
+	}
+})
 </script>
 
 <style scoped>
@@ -261,12 +429,30 @@ const loadLogisticsInfo = (orderId) => {
 	padding-bottom: 120rpx;
 }
 
+/* 加载状态 */
+.loading-state {
+	padding: 100rpx 40rpx;
+	text-align: center;
+}
+
+.loading-text {
+	font-size: 28rpx;
+	color: #999;
+}
+
 /* 头部 */
 .header {
 	padding: 30rpx;
 	background-color: white;
 	text-align: center;
 	border-bottom: 1rpx solid #eee;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+}
+
+.header-icon {
+	margin-bottom: 15rpx;
 }
 
 .title {
@@ -296,8 +482,8 @@ const loadLogisticsInfo = (orderId) => {
 
 .order-status {
 	font-size: 24rpx;
-	color: #27ae60;
-	background-color: #e8f5e8;
+	color: #3498db;
+	background-color: #EBF5FB;
 	padding: 8rpx 16rpx;
 	border-radius: 20rpx;
 }
@@ -335,8 +521,21 @@ const loadLogisticsInfo = (orderId) => {
 
 .refresh-btn {
 	font-size: 24rpx;
-	color: #27ae60;
+	color: #3498db;
 	padding: 10rpx 20rpx;
+	display: flex;
+	align-items: center;
+	gap: 8rpx;
+}
+
+.refresh-icon {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.refresh-text {
+	color: #3498db;
 }
 
 .logistics-content {
@@ -367,7 +566,7 @@ const loadLogisticsInfo = (orderId) => {
 }
 
 .status-dot.active {
-	background-color: #27ae60;
+	background-color: #3498db;
 }
 
 .status-line {
@@ -393,6 +592,19 @@ const loadLogisticsInfo = (orderId) => {
 	color: #999;
 	margin-bottom: 5rpx;
 	display: block;
+}
+
+.logistics-location-row {
+	display: flex;
+	align-items: center;
+	gap: 8rpx;
+	margin-top: 5rpx;
+}
+
+.location-icon {
+	display: flex;
+	align-items: center;
+	justify-content: center;
 }
 
 .logistics-location {
@@ -451,9 +663,9 @@ const loadLogisticsInfo = (orderId) => {
 
 .copy-btn {
 	font-size: 22rpx;
-	color: #27ae60;
+	color: #3498db;
 	padding: 8rpx 16rpx;
-	border: 2rpx solid #27ae60;
+	border: 2rpx solid #3498db;
 	border-radius: 20rpx;
 }
 
@@ -515,7 +727,7 @@ const loadLogisticsInfo = (orderId) => {
 
 .product-price {
 	font-size: 28rpx;
-	color: #27ae60;
+	color: #3498db;
 	font-weight: bold;
 }
 
@@ -575,20 +787,21 @@ const loadLogisticsInfo = (orderId) => {
 .contact-btn {
 	flex: 1;
 	background-color: #f8f9fa;
-	color: #27ae60;
+	color: #3498db;
 	padding: 24rpx;
 	border-radius: 50rpx;
 	font-size: 28rpx;
-	border: 2rpx solid #27ae60;
+	border: 2rpx solid #3498db;
 }
 
 .confirm-btn {
 	flex: 1;
-	background-color: #27ae60;
+	background: linear-gradient(135deg, #3498db 0%, #5dade2 100%);
 	color: white;
 	padding: 24rpx;
 	border-radius: 50rpx;
 	font-size: 28rpx;
 	border: none;
+	box-shadow: 0 4rpx 16rpx rgba(52, 152, 219, 0.3);
 }
 </style>

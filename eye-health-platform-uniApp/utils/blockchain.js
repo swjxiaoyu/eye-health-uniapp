@@ -1,6 +1,7 @@
 /**
  * 区块链工具函数
  * 用于与智能合约交互
+ * 适配 uniApp，支持 WalletConnect、注入式钱包和嵌入式钱包
  */
 
 // 动态导入合约 ABI
@@ -32,198 +33,36 @@ const getContractABI = async (contractName) => {
     
     if (contractName === 'AutoRefund' && !AutoRefundABI) {
       const module = await import('./contracts/AutoRefund.json')
-      // uni-app中JSON导入可能直接返回对象或包装在default中
       const jsonData = module.default || module
       AutoRefundABI = jsonData.abi || jsonData
       
-      // 验证ABI格式
       if (!Array.isArray(AutoRefundABI)) {
         console.error('AutoRefund ABI 格式错误，不是数组:', AutoRefundABI)
         throw new Error('AutoRefund ABI 格式错误')
       }
       
-      console.log(`✅ 成功加载 AutoRefund ABI，共 ${AutoRefundABI.length} 个条目`)
       return AutoRefundABI
     }
     
-    // 返回已加载的 ABI
     if (contractName === 'EyeHealthData') return EyeHealthDataABI
     if (contractName === 'ProductTraceability') return ProductTraceabilityABI
     if (contractName === 'AutoRefund') return AutoRefundABI
     
-    return null
+    throw new Error(`未知的合约名称: ${contractName}`)
   } catch (error) {
-    console.error(`加载 ${contractName} ABI 失败:`, error)
-    throw new Error(`无法加载合约 ${contractName} 的 ABI`)
+    console.error(`加载合约 ${contractName} ABI 失败:`, error)
+    throw error
   }
 }
 
-// 网络配置
-const NETWORK_CONFIG = {
-  chainId: '0x13882', // 80002 的十六进制
-  chainName: 'Polygon Amoy Testnet',
-  nativeCurrency: {
-    name: 'MATIC',
-    symbol: 'MATIC',
-    decimals: 18
-  },
-  rpcUrls: ['https://rpc-amoy.polygon.technology/'],
-  blockExplorerUrls: ['https://amoy.polygonscan.com/']
-}
-
-// 检查是否支持Web3
+// 检查是否支持 Web3
 export const isWeb3Supported = () => {
+  // #ifdef H5
   return typeof window !== 'undefined' && typeof window.ethereum !== 'undefined'
-}
-
-// 连接钱包 - 强制每次都重新授权
-export const connectWallet = async (forceReconnect = false) => {
-  if (!isWeb3Supported()) {
-    throw new Error('请安装MetaMask钱包')
-  }
-  
-  try {
-    // 1. 如果需要强制重连，先撤销权限
-    if (forceReconnect) {
-      try {
-        await window.ethereum.request({
-          method: 'wallet_revokePermissions',
-          params: [{ eth_accounts: {} }]
-        })
-        console.log('已清除之前的授权')
-      } catch (revokeError) {
-        console.log('清除授权失败（可能之前未授权）:', revokeError)
-      }
-    }
-    
-    // 2. 切换到正确的网络
-    await switchNetwork()
-    
-    // 3. 请求用户授权连接钱包
-    const accounts = await window.ethereum.request({ 
-      method: 'eth_requestAccounts' 
-    })
-    
-    if (!accounts || accounts.length === 0) {
-      throw new Error('用户拒绝连接钱包')
-    }
-    
-    // 4. 返回钱包地址（每次都重新获取，不缓存）
-    const address = accounts[0]
-    
-    // 5. 监听账户切换事件
-    window.ethereum.on('accountsChanged', (accounts) => {
-      console.log('账户已切换:', accounts)
-    })
-    
-    return address
-  } catch (error) {
-    console.error('连接钱包失败:', error)
-    
-    // 提供更友好的错误提示
-    if (error.code === 4001) {
-      throw new Error('用户拒绝连接钱包')
-    } else if (error.code === -32002) {
-      throw new Error('连接请求已提交，请检查MetaMask')
-    } else {
-      throw error
-    }
-  }
-}
-
-// 切换网络
-export const switchNetwork = async () => {
-  if (!isWeb3Supported()) {
-    return
-  }
-  
-  try {
-    await window.ethereum.request({
-      method: 'wallet_switchEthereumChain',
-      params: [{ chainId: NETWORK_CONFIG.chainId }],
-    })
-  } catch (switchError) {
-    // 如果网络不存在，添加网络
-    if (switchError.code === 4902) {
-      try {
-        await window.ethereum.request({
-          method: 'wallet_addEthereumChain',
-          params: [NETWORK_CONFIG],
-        })
-      } catch (addError) {
-        console.error('添加网络失败:', addError)
-        throw new Error('请手动添加Polygon Amoy测试网')
-      }
-    } else {
-      throw switchError
-    }
-  }
-}
-
-// 断开钱包连接 - 撤销权限
-export const disconnectWallet = async () => {
-  try {
-    // 移除事件监听器
-    if (window.ethereum) {
-      window.ethereum.removeAllListeners('accountsChanged')
-    }
-    
-    // 撤销MetaMask授权权限
-    try {
-      if (isWeb3Supported()) {
-        await window.ethereum.request({
-          method: 'wallet_revokePermissions',
-          params: [{ eth_accounts: {} }]
-        })
-        console.log('已撤销MetaMask授权权限')
-      }
-    } catch (revokeError) {
-      console.log('撤销权限失败（可能未授权或不受支持）:', revokeError)
-      // 即使撤销失败也继续，因为某些版本可能不支持
-    }
-    
-    console.log('钱包已断开')
-  } catch (error) {
-    console.error('断开钱包失败:', error)
-  }
-}
-
-// 检查是否已连接MetaMask（不读取地址）
-export const isWalletConnected = async () => {
-  if (!isWeb3Supported()) {
-    return false
-  }
-  
-  try {
-    // 只检查是否有账户，不返回地址
-    const accounts = await window.ethereum.request({ 
-      method: 'eth_accounts' 
-    })
-    return accounts && accounts.length > 0
-  } catch (error) {
-    return false
-  }
-}
-
-// 格式化地址
-export const formatAddress = (address) => {
-  // 安全检查：确保address是有效的字符串
-  if (!address || typeof address !== 'string') {
-    return ''
-  }
-  
-  // 确保地址至少有10个字符
-  if (address.length < 10) {
-    return address
-  }
-  
-  return `${address.slice(0, 6)}...${address.slice(-4)}`
-}
-
-// 格式化时间戳
-export const formatTimestamp = (timestamp) => {
-  const date = new Date(Number(timestamp) * 1000)
-  return date.toLocaleString('zh-CN')
+  // #endif
+  // #ifndef H5
+  return false
+  // #endif
 }
 
 // 获取区块浏览器链接
@@ -235,20 +74,316 @@ export const getTransactionUrl = (txHash) => {
   return `https://amoy.polygonscan.com/tx/${txHash}`
 }
 
-// 获取Provider
-const getProvider = async () => {
-  if (!isWeb3Supported()) {
-    throw new Error('请安装MetaMask钱包')
+// 格式化地址
+export const formatAddress = (address) => {
+  if (!address) return ''
+  if (typeof address !== 'string') {
+    address = String(address)
   }
-  
-  const { ethers } = await import('ethers')
-  return new ethers.BrowserProvider(window.ethereum)
+  return `${address.slice(0, 6)}...${address.slice(-4)}`
 }
 
-// 获取Signer
+// 格式化时间戳
+export const formatTimestamp = (timestamp) => {
+  if (!timestamp) return '未知时间'
+  const date = new Date(Number(timestamp) * 1000)
+  return date.toLocaleString('zh-CN', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit'
+  })
+}
+
+// 检查网络 - 参考 eye-front 的实现
+export const checkNetwork = async () => {
+  // #ifdef H5
+  try {
+    const { walletConnection } = await import('./wallet-connection-uniapp.js')
+    const { NETWORK_CONFIG } = await import('./wallet-config.js')
+    
+    if (!walletConnection.mode || !walletConnection.currentAddress) {
+      throw new Error('请先连接钱包')
+    }
+    
+    // 获取底层 provider（用于发送请求和检查网络）
+    let ethereumProvider = null
+    
+    if (walletConnection.mode === 'injected' && typeof window !== 'undefined' && window.ethereum) {
+      ethereumProvider = window.ethereum
+    } else if (walletConnection.mode === 'walletconnect') {
+      // 尝试多种方式获取 WalletConnect provider
+      try {
+        const { getAccount } = await import('@wagmi/core')
+        const account = getAccount()
+        if (account.connector) {
+          const connector = account.connector
+          // 方法1: connector.getProvider()
+          if (connector && typeof connector.getProvider === 'function') {
+            const provider = await Promise.resolve(connector.getProvider())
+            if (provider && typeof provider.request === 'function') {
+              ethereumProvider = provider
+              console.log('[checkNetwork] 从 connector.getProvider() 获取到 provider')
+            }
+          }
+          // 方法2: connector.provider
+          if (!ethereumProvider && connector.provider) {
+            const provider = connector.provider
+            const actualProvider = typeof provider === 'function' 
+              ? await Promise.resolve(provider()) 
+              : provider
+            if (actualProvider && typeof actualProvider.request === 'function') {
+              ethereumProvider = actualProvider
+              console.log('[checkNetwork] 从 connector.provider 获取到 provider')
+            }
+          }
+        }
+      } catch (e) {
+        console.warn('[checkNetwork] 从 connector 获取 provider 失败:', e)
+      }
+    }
+    
+    if (!ethereumProvider) {
+      console.warn('[checkNetwork] 无法获取 provider，跳过网络检查')
+      return false
+    }
+    
+    // 检查当前网络
+    try {
+      const chainId = await ethereumProvider.request({ method: 'eth_chainId' })
+      console.log('[checkNetwork] 当前网络ID:', chainId)
+      console.log('[checkNetwork] 目标网络ID:', NETWORK_CONFIG.chainId)
+      
+      if (chainId !== NETWORK_CONFIG.chainId) {
+        console.log('[checkNetwork] 网络不匹配，尝试切换...')
+        
+        try {
+          await ethereumProvider.request({
+            method: 'wallet_switchEthereumChain',
+            params: [{ chainId: NETWORK_CONFIG.chainId }],
+          })
+          console.log('[checkNetwork] ✅ 网络切换成功')
+          // 等待网络切换完成
+          await new Promise(resolve => setTimeout(resolve, 1000))
+        } catch (switchError) {
+          console.log('[checkNetwork] 网络切换失败，尝试添加网络...')
+          if (switchError.code === 4902) {
+            await ethereumProvider.request({
+              method: 'wallet_addEthereumChain',
+              params: [NETWORK_CONFIG],
+            })
+            console.log('[checkNetwork] ✅ 网络添加成功')
+            // 等待网络添加完成
+            await new Promise(resolve => setTimeout(resolve, 1000))
+          } else {
+            console.warn('[checkNetwork] 网络切换失败:', switchError.message)
+            // 不抛出错误，允许继续执行
+          }
+        }
+      } else {
+        console.log('[checkNetwork] ✅ 网络正确')
+      }
+      
+      return true
+    } catch (error) {
+      console.warn('[checkNetwork] 检查网络失败:', error.message)
+      return false
+    }
+  } catch (error) {
+    console.warn('[checkNetwork] 网络检查失败:', error.message)
+    // 网络检查失败时不阻塞，但记录警告
+    return false
+  }
+  // #endif
+  // #ifndef H5
+  return true
+  // #endif
+}
+
+// 获取Provider - 使用 walletConnection 统一接口
+const getProvider = async () => {
+  const { ethers } = await import('ethers')
+  
+  // 动态导入 walletConnection
+  const { walletConnection } = await import('./wallet-connection-uniapp.js')
+  
+  console.log('[blockchain] getProvider 调用, walletConnection.mode:', walletConnection.mode)
+  
+  // 检查是否已连接
+  if (!walletConnection.mode || !walletConnection.currentAddress) {
+    throw new Error('请先连接钱包')
+  }
+  
+  // #ifdef H5
+  if (walletConnection.mode === 'walletconnect') {
+    // WalletConnect 模式：从 Wagmi 获取 provider
+    try {
+      const { getAccount } = await import('@wagmi/core')
+      const account = getAccount()
+      
+      console.log('[blockchain] getAccount 结果:', {
+        isConnected: account.isConnected,
+        hasConnector: !!account.connector,
+        connectorId: account.connector?.id
+      })
+      
+      if (account.isConnected && account.connector) {
+        const connector = account.connector
+        
+        // 方法1: 从 connector 获取 provider
+        if (connector && typeof connector.getProvider === 'function') {
+          try {
+            const provider = await Promise.resolve(connector.getProvider())
+            if (provider && typeof provider.request === 'function') {
+              console.log('[blockchain] ✅ 从 connector.getProvider() 获取到 provider')
+              return new ethers.BrowserProvider(provider)
+            }
+          } catch (e1) {
+            console.warn('[blockchain] connector.getProvider() 失败:', e1)
+          }
+        }
+        
+        // 方法2: 直接使用 connector.provider
+        if (connector?.provider) {
+          try {
+            const provider = connector.provider
+            const actualProvider = typeof provider === 'function' 
+              ? await Promise.resolve(provider()) 
+              : provider
+            if (actualProvider && typeof actualProvider.request === 'function') {
+              console.log('[blockchain] ✅ 从 connector.provider 获取到 provider')
+              return new ethers.BrowserProvider(actualProvider)
+            }
+          } catch (e2) {
+            console.warn('[blockchain] connector.provider 失败:', e2)
+          }
+        }
+        
+        throw new Error('无法从 WalletConnect 获取 provider')
+      } else {
+        throw new Error('WalletConnect 未连接或没有 connector')
+      }
+    } catch (error) {
+      console.error('获取 WalletConnect provider 失败:', error)
+      throw new Error('WalletConnect 连接失败，请重新连接')
+    }
+  } else if (walletConnection.mode === 'injected') {
+    // 注入式钱包：使用 window.ethereum
+    if (!window.ethereum) {
+      throw new Error('请安装MetaMask钱包')
+    }
+    console.log('[blockchain] ✅ 使用 injected provider')
+    return new ethers.BrowserProvider(window.ethereum)
+  } else if (walletConnection.mode === 'embedded') {
+    // 嵌入式钱包：使用 JSON-RPC provider
+    const { NETWORK_CONFIG } = await import('./wallet-config.js')
+    const rpcUrl = NETWORK_CONFIG.rpcUrls?.[0] || 'https://rpc-amoy.polygon.technology/'
+    console.log('[blockchain] ✅ 使用 embedded provider (RPC)')
+    return new ethers.JsonRpcProvider(rpcUrl)
+  }
+  // #endif
+  
+  // #ifndef H5
+  // 非 H5 环境：使用 JSON-RPC provider
+  const { NETWORK_CONFIG } = await import('./wallet-config.js')
+  const rpcUrl = NETWORK_CONFIG.rpcUrls?.[0] || 'https://rpc-amoy.polygon.technology/'
+  return new ethers.JsonRpcProvider(rpcUrl)
+  // #endif
+  
+  throw new Error('未知的钱包连接模式')
+}
+
+// 获取Signer - 使用 walletConnection 统一接口
 export const getSigner = async () => {
+  const { ethers } = await import('ethers')
+  const { walletConnection } = await import('./wallet-connection-uniapp.js')
+  
+  // 检查是否已连接
+  if (!walletConnection.mode || !walletConnection.currentAddress) {
+    throw new Error('请先连接钱包')
+  }
+  
+  console.log('[blockchain] getSigner 调用, mode:', walletConnection.mode, 'address:', walletConnection.currentAddress)
+  
+  // #ifdef H5
+  if (walletConnection.mode === 'walletconnect') {
+    // WalletConnect 模式：先检查并切换到正确的网络
+    try {
+      const { getAccount, switchChain } = await import('@wagmi/core')
+      const account = getAccount()
+      
+      if (!account.isConnected || !account.address) {
+        throw new Error('WalletConnect 连接已断开，请重新连接钱包')
+      }
+      
+      // 检查网络
+      const currentChainId = account?.chain?.id
+      const targetChainId = 80002 // Polygon Amoy 测试网
+      
+      if (currentChainId && currentChainId !== targetChainId) {
+        console.log('[blockchain] ⚠️ 获取 Signer 时发现网络不正确，尝试切换...')
+        try {
+          await switchChain({ chainId: targetChainId })
+          console.log('[blockchain] ✅ 网络切换成功')
+          // 等待网络切换完成
+          await new Promise(resolve => setTimeout(resolve, 1500))
+        } catch (switchError) {
+          console.error('[blockchain] 网络切换失败:', switchError)
+          throw new Error('网络切换失败，请在手机钱包中手动切换到 Polygon Amoy 测试网（链ID: 80002）')
+        }
+      }
+    } catch (networkError) {
+      if (networkError.message?.includes('网络切换失败')) {
+        throw networkError
+      }
+      console.warn('[blockchain] 网络检查失败，继续获取 signer:', networkError)
+    }
+  }
+  // #endif
+  
   const provider = await getProvider()
-  return await provider.getSigner()
+  
+  // #ifdef H5
+  if (walletConnection.mode === 'embedded') {
+    // 嵌入式钱包：返回一个 signer，但实际签名通过 walletStore
+    const address = walletConnection.currentAddress
+    console.log('[blockchain] 使用嵌入式钱包 signer')
+    return new ethers.JsonRpcSigner(provider, address)
+  }
+  
+  // WalletConnect 和 Injected 模式：使用标准方式获取 signer
+  try {
+    console.log('[blockchain] 获取 signer from provider...')
+    const signer = await provider.getSigner()
+    const signerAddress = await signer.getAddress()
+    console.log('[blockchain] ✅ Signer 获取成功，地址:', signerAddress)
+    
+    // 验证地址是否匹配
+    if (signerAddress.toLowerCase() !== walletConnection.currentAddress.toLowerCase()) {
+      console.warn('[blockchain] ⚠️ 警告：Signer 地址与连接地址不匹配')
+      console.warn('[blockchain] Signer 地址:', signerAddress)
+      console.warn('[blockchain] 连接地址:', walletConnection.currentAddress)
+    }
+    
+    return signer
+  } catch (signerError) {
+    console.error('[blockchain] 获取 signer 失败:', signerError)
+    
+    // 如果是 WalletConnect 模式，提供更详细的错误信息
+    if (walletConnection.mode === 'walletconnect') {
+      throw new Error('无法获取 WalletConnect signer，请确保：1. 钱包已连接 2. 网络已切换到测试网 3. 手机钱包应用已打开')
+    }
+    
+    throw signerError
+  }
+  // #endif
+  
+  // #ifndef H5
+  // 非 H5 环境：使用 JSON-RPC provider
+  const address = walletConnection.currentAddress
+  return new ethers.JsonRpcSigner(provider, address)
+  // #endif
 }
 
 // 获取合约实例
@@ -263,25 +398,12 @@ export const getContract = async (contractName, needSigner = false) => {
       throw new Error(`无法加载合约 ${contractName} 的 ABI`)
     }
     
-    // 验证ABI格式
     if (!Array.isArray(contractABI)) {
       console.error(`合约 ${contractName} 的 ABI 格式错误:`, contractABI)
       throw new Error(`合约 ${contractName} 的 ABI 格式错误，应该是数组`)
     }
     
     console.log(`✅ 成功加载合约 ${contractName} 的 ABI，共 ${contractABI.length} 个条目`)
-    
-    // 验证requestRefund方法是否存在（仅用于调试）
-    if (contractName === 'AutoRefund') {
-      const requestRefundMethod = contractABI.find(
-        item => item.type === 'function' && item.name === 'requestRefund'
-      )
-      if (!requestRefundMethod) {
-        console.error('未找到 requestRefund 方法，ABI内容:', contractABI)
-        throw new Error('AutoRefund 合约中未找到 requestRefund 方法')
-      }
-      console.log('✅ requestRefund 方法已找到:', requestRefundMethod)
-    }
     
     const address = CONTRACT_ADDRESSES[contractName]
     if (!address) {
@@ -295,7 +417,10 @@ export const getContract = async (contractName, needSigner = false) => {
       contract = new ethers.Contract(address, contractABI, signer)
       console.log(`✅ 创建合约实例 ${contractName} (带签名)`)
     } else {
-      const provider = await getProvider()
+      // 只读模式：使用只读 provider
+      const { NETWORK_CONFIG } = await import('./wallet-config.js')
+      const rpcUrl = NETWORK_CONFIG.rpcUrls?.[0] || 'https://rpc-amoy.polygon.technology/'
+      const provider = new ethers.JsonRpcProvider(rpcUrl)
       contract = new ethers.Contract(address, contractABI, provider)
       console.log(`✅ 创建合约实例 ${contractName} (只读)`)
     }
@@ -310,138 +435,245 @@ export const getContract = async (contractName, needSigner = false) => {
 // 发送交易
 export const sendTransaction = async (contract, methodName, ...args) => {
   try {
-    // 检查合约和方法是否存在
     if (!contract) {
       throw new Error('合约未初始化')
     }
     
-    // 检查方法是否存在
     const method = contract[methodName]
     if (!method) {
       throw new Error(`合约方法 ${methodName} 不存在`)
     }
     
-    // 验证参数（检查是否有null值）
     console.log(`准备调用方法 ${methodName}，参数:`, args)
+    
+    // 验证参数
     args.forEach((arg, index) => {
       if (arg === null || arg === undefined) {
         throw new Error(`参数 ${index} 为 ${arg}，不能为null或undefined`)
       }
-      console.log(`参数 ${index}:`, arg)
     })
     
-    // 先估算 Gas
+    // 检查 WalletConnect 连接状态并确保网络正确
+    // #ifdef H5
+    const { walletConnection } = await import('./wallet-connection-uniapp.js')
+    if (walletConnection.mode === 'walletconnect') {
+      try {
+        const { getAccount, switchChain } = await import('@wagmi/core')
+        const account = getAccount()
+        if (!account.isConnected || !account.address) {
+          throw new Error('WalletConnect 连接已断开，请重新连接钱包')
+        }
+        console.log('[blockchain] WalletConnect 连接状态正常:', account.address)
+        
+        // 检查并切换到正确的网络（Polygon Amoy 测试网）
+        const currentChainId = account?.chain?.id
+        const targetChainId = 80002 // Polygon Amoy 测试网
+        
+        console.log('[blockchain] 当前链ID:', currentChainId, '目标链ID:', targetChainId)
+        
+        if (currentChainId && currentChainId !== targetChainId) {
+          console.log('[blockchain] ⚠️ 网络不匹配，尝试切换到 Polygon Amoy 测试网...')
+          try {
+            // 使用 wagmi 的 switchChain 切换网络
+            await switchChain({ chainId: targetChainId })
+            console.log('[blockchain] ✅ 网络切换成功')
+            
+            // 等待网络切换完成
+            await new Promise(resolve => setTimeout(resolve, 2000))
+            
+            // 再次检查
+            const newAccount = getAccount()
+            const newChainId = newAccount?.chain?.id
+            if (newChainId === targetChainId) {
+              console.log('[blockchain] ✅ 确认已切换到 Polygon Amoy 测试网')
+            } else {
+              console.warn('[blockchain] ⚠️ 切换后链ID仍不正确:', newChainId)
+              throw new Error('网络切换失败，请在手机钱包中手动切换到 Polygon Amoy 测试网（链ID: 80002）')
+            }
+          } catch (switchError) {
+            console.error('[blockchain] 网络切换失败:', switchError)
+            throw new Error('网络切换失败，请在手机钱包中手动切换到 Polygon Amoy 测试网（链ID: 80002）后再提交交易')
+          }
+        } else if (currentChainId === targetChainId) {
+          console.log('[blockchain] ✅ 已连接到正确的网络（Polygon Amoy 测试网）')
+        } else {
+          console.warn('[blockchain] ⚠️ 无法获取链ID，继续发送交易但可能失败')
+        }
+      } catch (wcError) {
+        console.error('[blockchain] WalletConnect 连接检查失败:', wcError)
+        if (wcError.message?.includes('网络切换失败')) {
+          throw wcError
+        }
+        throw new Error('WalletConnect 连接异常，请重新连接钱包')
+      }
+    }
+    // #endif
+    
+    // 估算 Gas
     let gasEstimate = null
     try {
-      console.log(`开始估算 Gas for ${methodName}...`)
-      
-      // 在ethers v6中，从方法对象直接调用estimateGas
-      // 参考eye-front的实现：contract.requestRefund.estimateGas(...args)
       if (method && typeof method.estimateGas === 'function') {
+        console.log('[blockchain] 开始估算 Gas...')
         gasEstimate = await method.estimateGas(...args)
-        console.log(`Gas估算成功 for ${methodName}:`, gasEstimate.toString())
-      } else {
-        // 如果方法没有estimateGas，尝试从合约实例估算
-        console.warn(`方法 ${methodName} 没有 estimateGas 方法，跳过Gas估算`)
+        console.log(`Gas估算成功:`, gasEstimate.toString())
       }
     } catch (estimateError) {
-      console.error('Gas估算失败:', estimateError)
-      // 如果是执行回退错误，说明参数有问题，直接抛出
+      console.warn('Gas估算失败:', estimateError)
       if (String(estimateError.message || '').includes('execution reverted')) {
         throw new Error('合约执行回退：' + (estimateError.message || '请检查参数是否正确'))
       }
-      // 其他情况继续，使用默认Gas
-      console.warn('Gas估算失败，将使用默认 Gas:', estimateError.message || estimateError)
     }
+    
+    // 发送交易前，再次确认 WalletConnect 连接状态
+    // #ifdef H5
+    if (walletConnection.mode === 'walletconnect') {
+      try {
+        const { getAccount } = await import('@wagmi/core')
+        const account = getAccount()
+        
+        if (!account.isConnected || !account.address || !account.connector) {
+          throw new Error('WalletConnect 连接异常，请重新连接钱包')
+        }
+        
+        console.log('[blockchain] WalletConnect 连接状态检查:', {
+          isConnected: account.isConnected,
+          address: account.address,
+          chainId: account.chain?.id,
+          connector: account.connector?.name || account.connector?.id
+        })
+        
+        // 确保 connector 有 provider
+        const connector = account.connector
+        if (!connector) {
+          throw new Error('WalletConnect connector 不存在，请重新连接钱包')
+        }
+        
+        // 尝试获取 provider 以确认连接正常
+        try {
+          const provider = await Promise.resolve(connector.getProvider?.())
+          if (!provider) {
+            throw new Error('无法获取 WalletConnect provider')
+          }
+          console.log('[blockchain] ✅ WalletConnect provider 可用')
+        } catch (providerError) {
+          console.error('[blockchain] 获取 provider 失败:', providerError)
+          throw new Error('WalletConnect provider 不可用，请重新连接钱包')
+        }
+      } catch (wcCheckError) {
+        console.error('[blockchain] WalletConnect 连接检查失败:', wcCheckError)
+        throw new Error('WalletConnect 连接异常：' + (wcCheckError.message || '请重新连接钱包'))
+      }
+    }
+    // #endif
     
     // 发送交易
-    console.log(`准备发送交易 ${methodName}...`)
-    let tx
+    console.log('[blockchain] 准备发送交易，请在手机钱包中确认签名...')
     
-    // 设置最小 Gas 限制
-    // requestRefund方法需要存储多个字符串，需要更多Gas
-    // revokeAccess操作简单，只需要较少的Gas
-    let minGasLimit = 200000
-    if (methodName === 'requestRefund') {
-      minGasLimit = 300000  // requestRefund需要至少300,000 Gas
-    } else if (methodName === 'revokeAccess') {
-      minGasLimit = 50000  // revokeAccess操作简单，50,000 Gas足够
+    // 对于 WalletConnect，显示提示
+    // #ifdef H5
+    if (walletConnection.mode === 'walletconnect') {
+      uni.showToast({
+        title: '请在手机钱包中确认交易',
+        icon: 'none',
+        duration: 3000
+      })
     }
-    const maxGasLimit = 1000000  // 最大1,000,000 Gas上限
+    // #endif
     
-    if (gasEstimate) {
-      // 如果估算成功，添加 Gas 限制（至少增加100%的缓冲，因为字符串存储需要更多Gas）
-      // 在ethers v6中，gasEstimate是BigNumber类型，需要使用BigInt操作
-      const gasEstimateBigInt = BigInt(gasEstimate.toString())
-      const gasWithBuffer = gasEstimateBigInt * BigInt(200) / BigInt(100)  // 增加100%的缓冲
-      let finalGas = gasWithBuffer > BigInt(minGasLimit) ? gasWithBuffer : BigInt(minGasLimit)
+    let tx
+    try {
+      // 添加超时机制，防止交易一直等待
+      const sendTxPromise = gasEstimate 
+        ? method(...args, { gasLimit: gasEstimate * 120n / 100n })
+        : method(...args)
       
-      // 如果估算的 Gas 超过上限，使用上限值
-      if (finalGas > BigInt(maxGasLimit)) {
-        finalGas = BigInt(maxGasLimit)
+      // 设置超时（30秒），如果30秒内没有响应，可能是连接问题
+      const timeoutPromise = new Promise((_, reject) => {
+        setTimeout(() => {
+          reject(new Error('交易发送超时：手机钱包可能没有弹出签名请求，请检查：1. 手机钱包应用是否打开 2. WalletConnect 连接是否正常 3. 网络是否切换到 Polygon Amoy 测试网'))
+        }, 30000)
+      })
+      
+      tx = await Promise.race([sendTxPromise, timeoutPromise])
+      
+      if (!tx || !tx.hash) {
+        throw new Error('交易发送失败：未返回交易哈希')
       }
       
-      console.log(`使用 Gas 限制: ${finalGas.toString()} (估算: ${gasEstimate.toString()}, 最小: ${minGasLimit})`)
-      
-      tx = await method(...args, {
-        gasLimit: finalGas
+      console.log('[blockchain] ✅ 交易发送成功，交易哈希:', tx.hash)
+      console.log('[blockchain] 交易详情:', {
+        hash: tx.hash,
+        from: tx.from,
+        to: tx.to,
+        value: tx.value?.toString(),
+        gasLimit: tx.gasLimit?.toString(),
+        chainId: tx.chainId
       })
-    } else {
-      // 如果估算失败，使用一个安全的默认 Gas 值
-      console.log(`Gas估算失败，使用默认 Gas 限制: ${minGasLimit}`)
       
-      tx = await method(...args, {
-        gasLimit: minGasLimit
+      return tx
+    } catch (txError) {
+      console.error('[blockchain] 交易发送失败:', txError)
+      console.error('[blockchain] 错误详情:', {
+        code: txError.code,
+        message: txError.message,
+        name: txError.name,
+        error: txError
       })
+      
+      // 检查是否是用户拒绝
+      if (txError.code === 4001 || 
+          txError.message?.includes('user rejected') || 
+          txError.message?.includes('denied') ||
+          txError.message?.includes('User rejected')) {
+        throw new Error('用户取消了交易')
+      }
+      
+      // 检查是否是超时
+      if (txError.message?.includes('超时') || txError.message?.includes('timeout')) {
+        throw txError
+      }
+      
+      // 检查是否是 WalletConnect 连接问题
+      if (txError.message?.includes('WalletConnect') || 
+          txError.message?.includes('connection') ||
+          txError.message?.includes('disconnected') ||
+          txError.message?.includes('provider')) {
+        throw new Error('钱包连接异常，请重新连接后重试。错误：' + (txError.message || '未知错误'))
+      }
+      
+      // 对于其他错误，提供更详细的提示
+      const errorMsg = txError.message || txError.toString() || '交易发送失败'
+      throw new Error(errorMsg + '。如果手机钱包没有弹出签名请求，请：1. 检查手机钱包应用是否打开 2. 重新连接钱包 3. 确认网络已切换到 Polygon Amoy 测试网')
     }
-    
-    console.log(`交易 ${methodName} 已发送:`, tx.hash)
-    return tx
   } catch (error) {
-    console.error('发送交易失败:', error)
-    console.error('错误类型:', error.name)
-    console.error('错误消息:', error.message)
-    console.error('错误代码:', error.code)
-    if (error.argument) {
-      console.error('错误参数:', error.argument)
+    console.error('[blockchain] 发送交易失败:', error)
+    
+    if (error.code === 'INSUFFICIENT_FUNDS' || error.message?.includes('insufficient funds')) {
+      throw new Error('账户余额不足，请获取更多测试币')
+    } else if (error.message?.includes('execution reverted')) {
+      throw new Error('合约执行失败：' + error.message)
+    } else if (error.message?.includes('用户取消') || error.message?.includes('取消')) {
+      throw error
+    } else if (error.message?.includes('连接') || error.message?.includes('disconnected')) {
+      throw error
+    } else {
+      // 对于未知错误，提供更友好的提示
+      const errorMsg = error.message || error.toString() || '交易发送失败'
+      throw new Error(errorMsg + '。如果问题持续，请检查：1. 钱包连接是否正常 2. 网络是否切换到测试网 3. 账户是否有足够的测试币')
     }
-    if (error.value !== undefined) {
-      console.error('错误值:', error.value)
-    }
-    throw error
   }
 }
 
 // 等待交易确认
 export const waitForTransaction = async (tx) => {
+  console.log('交易已发送，等待确认...', tx.hash)
+  
   try {
-    const receipt = await tx.wait()
-    
-    // 检查交易状态
-    if (receipt.status === 0) {
-      // 交易失败
-      console.error('交易失败，receipt:', receipt)
-      
-      // 尝试从receipt中获取更多错误信息
-      let errorMessage = '交易执行失败'
-      if (receipt.reason) {
-        errorMessage = receipt.reason
-      } else if (receipt.revertReason) {
-        errorMessage = receipt.revertReason
-      }
-      
-      throw new Error(errorMessage)
-    }
-    
+    const receipt = await tx.wait(3) // 等待3个确认
+    console.log('交易已确认:', receipt)
     return receipt
   } catch (error) {
-    console.error('等待交易确认失败:', error)
-    
-    // 如果是交易失败，提供更详细的错误信息
-    if (error.receipt && error.receipt.status === 0) {
-      throw new Error('区块链交易失败，请检查订单号是否已使用或参数是否正确')
-    }
-    
+    console.error('交易确认失败:', error)
     throw error
   }
 }
@@ -450,22 +682,14 @@ export const waitForTransaction = async (tx) => {
 export const storeHealthDataOnChain = async (eyeExamData, dailyHabits, medicationRecord) => {
   try {
     const contract = await getContract('EyeHealthData', true)
-    
     const tx = await sendTransaction(
       contract,
       'storeHealthData',
       eyeExamData,
-      dailyHabits,
-      medicationRecord
+      dailyHabits || '',
+      medicationRecord || ''
     )
-    
-    const receipt = await waitForTransaction(tx)
-    
-    return {
-      success: true,
-      transactionHash: receipt.hash,
-      receipt
-    }
+    return tx
   } catch (error) {
     console.error('存储眼健康数据失败:', error)
     throw error
@@ -476,7 +700,6 @@ export const storeHealthDataOnChain = async (eyeExamData, dailyHabits, medicatio
 export const getHealthRecordsFromChain = async (userAddress) => {
   try {
     const contract = await getContract('EyeHealthData', false)
-    
     const records = await contract.getUserHealthRecords(userAddress)
     
     return records.map((record, index) => ({
@@ -496,532 +719,110 @@ export const getHealthRecordsFromChain = async (userAddress) => {
 // 授权数据访问
 export const grantHealthDataAccess = async (granteeAddress, durationSeconds) => {
   try {
-    const { ethers } = await import('ethers')
-    
-    // 验证参数
-    if (!granteeAddress || typeof granteeAddress !== 'string' || !granteeAddress.startsWith('0x')) {
-      throw new Error('无效的授权地址')
-    }
-    
-    if (!durationSeconds || durationSeconds <= 0) {
-      throw new Error('授权时长必须大于0')
-    }
-    
-    // 获取当前用户地址
-    const signer = await getSigner()
-    const ownerAddress = await signer.getAddress()
-    
-    console.log('准备授权，所有者:', ownerAddress, '被授权者:', granteeAddress, '时长:', durationSeconds, '秒')
-    
-    // 参考eye-front的实现：直接调用合约方法
     const contract = await getContract('EyeHealthData', true)
-    
-    // 1. 先估算Gas
-    let gasEstimate = null
-    try {
-      gasEstimate = await contract.grantAccess.estimateGas(granteeAddress, durationSeconds)
-      console.log('Gas估算成功:', gasEstimate.toString())
-    } catch (e) {
-      console.warn('Gas估算失败:', e)
-      // 如果Gas估算失败，可能是参数错误，直接抛出
-      if (String(e.message || '').includes('execution reverted')) {
-        throw new Error('合约执行回退：' + (e.message || '可能地址已授权或参数不合法'))
-      }
-    }
-    
-    // 2. 发送交易
-    const tx = await contract.grantAccess(
+    const tx = await sendTransaction(
+      contract,
+      'grantAccess',
       granteeAddress,
-      durationSeconds,
-      gasEstimate ? {
-        gasLimit: gasEstimate * 120n / 100n // 增加20%的Gas限制
-      } : {}
+      durationSeconds
     )
-    
-    console.log('交易已发送:', tx.hash)
-    
-    // 3. 等待交易确认
-    const receipt = await tx.wait()
-    
-    if (receipt.status === 0) {
-      throw new Error('交易执行失败')
-    }
-    
-    console.log('交易确认成功:', receipt.hash)
-    
-    // 4. 保存授权地址到本地存储
-    saveAuthorizedAddress(ownerAddress, granteeAddress)
-    
-    // 5. 保存授权记录到数据库（区块链成功后）
-    // 注意：这里不在blockchain.js中直接导入api，而是在调用处处理
-    // 因为blockchain.js是通用工具，不应该依赖具体的API实现
-    // 数据库保存操作将在页面层面处理
-    
-    return {
-      success: true,
-      transactionHash: receipt.hash,
-      receipt,
-      blockNumber: receipt.blockNumber ? Number(receipt.blockNumber) : null,
-      expiryTimestamp: Math.floor(Date.now() / 1000) + durationSeconds // 返回过期时间戳（秒）
-    }
+    return tx
   } catch (error) {
-    console.error('授权失败:', error)
+    console.error('授权数据访问失败:', error)
     throw error
   }
 }
 
-// 撤销数据访问（参考eye-front的实现）
+// 撤销数据访问授权
 export const revokeHealthDataAccess = async (granteeAddress) => {
   try {
-    // 1. 参数验证
-    if (!granteeAddress) {
-      throw new Error('授权地址不能为空')
-    }
-    
-    if (typeof granteeAddress !== 'string') {
-      granteeAddress = String(granteeAddress)
-    }
-    
-    if (!granteeAddress.startsWith('0x') || granteeAddress.length !== 42) {
-      throw new Error('无效的以太坊地址格式')
-    }
-    
-    console.log('撤销授权参数验证通过:', granteeAddress)
-    
-    // 2. 获取当前用户地址
-    const signer = await getSigner()
-    const ownerAddress = await signer.getAddress()
-    
-    // 3. 先检查授权是否存在（可选，但有助于提前发现问题）
-    try {
-      const readContract = await getContract('EyeHealthData', false)
-      const expiry = await readContract.getAccessExpiry(ownerAddress, granteeAddress)
-      const expiryTimestamp = Number(expiry)
-      
-      if (expiryTimestamp === 0) {
-        throw new Error('该地址没有授权记录或授权已过期')
-      }
-      
-      const now = Math.floor(Date.now() / 1000)
-      if (expiryTimestamp < now) {
-        console.warn('授权已过期，但仍尝试撤销')
-      }
-    } catch (checkError) {
-      // 如果检查失败，可能是授权不存在，给出提示
-      if (checkError.message?.includes('没有授权记录')) {
-        throw checkError
-      }
-      console.warn('检查授权状态失败，继续执行:', checkError)
-      // 不阻止继续执行，因为合约revokeAccess方法不要求授权必须存在
-    }
-    
-    // 4. 获取可写合约实例
     const contract = await getContract('EyeHealthData', true)
-    
-    if (!contract || !contract.revokeAccess) {
-      throw new Error('合约方法 revokeAccess 不存在')
-    }
-    
-    // 5. 参考eye-front：直接调用合约方法，使用估算Gas或默认Gas
-    let tx
-    
-    try {
-      // 先尝试估算Gas
-      const gasEstimate = await contract.revokeAccess.estimateGas(granteeAddress)
-      console.log('Gas估算成功:', gasEstimate.toString())
-      
-      // 使用估算的Gas，增加20%的缓冲
-      tx = await contract.revokeAccess(granteeAddress, {
-        gasLimit: gasEstimate * 120n / 100n
-      })
-    } catch (estimateError) {
-      console.warn('Gas估算失败，使用默认Gas:', estimateError)
-      
-      // 如果估算失败，使用较小的默认Gas（revokeAccess操作简单，不需要太多Gas）
-      tx = await contract.revokeAccess(granteeAddress, {
-        gasLimit: 50000 // revokeAccess操作简单，50,000 Gas应该足够
-      })
-    }
-    
-    console.log('交易已发送:', tx.hash)
-    
-    // 6. 等待交易确认
-    const receipt = await tx.wait()
-    
-    if (receipt.status === 0) {
-      throw new Error('交易执行失败')
-    }
-    
-    console.log('交易确认成功:', receipt.hash)
-    
-    // 7. 从本地存储移除授权地址
-    removeAuthorizedAddress(ownerAddress, granteeAddress)
-    
-    return {
-      success: true,
-      transactionHash: receipt.hash,
-      receipt
-    }
+    const tx = await sendTransaction(
+      contract,
+      'revokeAccess',
+      granteeAddress
+    )
+    return tx
   } catch (error) {
-    console.error('撤销授权失败:', error)
-    
-    // 提供更详细的错误信息
-    if (error.message?.includes('没有授权记录')) {
-      throw new Error('该地址没有授权记录，无法撤销')
-    }
-    
-    if (error.code === -32603 || error.message?.includes('Internal JSON-RPC error')) {
-      throw new Error('网络错误，请检查MetaMask连接或稍后重试。如果问题持续，可能是该地址没有授权记录。')
-    }
-    
+    console.error('撤销数据访问授权失败:', error)
     throw error
   }
 }
 
-// 检查访问权限
-export const checkAccessPermission = async (ownerAddress, requesterAddress) => {
+// 连接钱包（封装 walletConnection.connect）
+export const connectWallet = async (forceReconnect = false) => {
   try {
-    const contract = await getContract('EyeHealthData', false)
+    const { walletConnection } = await import('./wallet-connection-uniapp.js')
     
-    const hasAccess = await contract.hasAccess(ownerAddress, requesterAddress)
-    
-    return hasAccess
-  } catch (error) {
-    console.error('检查权限失败:', error)
-    throw error
-  }
-}
-
-// 获取授权过期时间
-export const getAccessExpiry = async (ownerAddress, granteeAddress) => {
-  try {
-    const contract = await getContract('EyeHealthData', false)
-    
-    // 合约中有 getAccessExpiry 方法：getAccessExpiry(owner, grantee)
-    const expiry = await contract.getAccessExpiry(ownerAddress, granteeAddress)
-    
-    return Number(expiry)
-  } catch (error) {
-    console.error('获取授权过期时间失败:', error)
-    throw error
-  }
-}
-
-// 获取授权列表（从区块链事件或已知地址列表）
-export const getAuthorizedAddresses = async (ownerAddress) => {
-  try {
-    // 由于合约没有直接获取所有授权地址的方法
-    // 我们需要：
-    // 1. 从本地存储获取已知的授权地址列表
-    // 2. 然后对每个地址查询过期时间
-    
-    if (!ownerAddress) {
-      console.warn('所有者地址为空')
-      return []
-    }
-    
-    const contract = await getContract('EyeHealthData', false)
-    const authorizedList = []
-    
-    // 从本地存储获取已知的授权地址列表
-    let knownAddresses = []
-    try {
-      // 检查uni是否存在
-      if (typeof uni !== 'undefined' && uni.getStorageSync) {
-        const storedList = uni.getStorageSync('authorizedAddresses_' + ownerAddress.toLowerCase())
-        knownAddresses = storedList ? JSON.parse(storedList) : []
-      } else {
-        // 如果不是uni-app环境，尝试使用localStorage
-        const key = 'authorizedAddresses_' + ownerAddress.toLowerCase()
-        const storedList = typeof window !== 'undefined' && window.localStorage ? window.localStorage.getItem(key) : null
-        knownAddresses = storedList ? JSON.parse(storedList) : []
-      }
-    } catch (error) {
-      console.warn('读取本地存储失败:', error)
-      knownAddresses = []
-    }
-    
-    console.log('已知授权地址:', knownAddresses)
-    
-    // 对每个已知地址查询过期时间
-    for (const granteeAddress of knownAddresses) {
+    // 如果强制重新连接，先断开
+    if (forceReconnect) {
       try {
-        const expiry = await contract.getAccessExpiry(ownerAddress, granteeAddress)
-        const expiryTimestamp = Number(expiry)
-        
-        // 检查是否过期（过期时间为0表示未授权或已过期）
-        if (expiryTimestamp > 0) {
-          const now = Math.floor(Date.now() / 1000)
-          const isExpired = expiryTimestamp < now
-          
-          authorizedList.push({
-            address: granteeAddress,
-            expiry: expiryTimestamp,
-            expiryTime: new Date(expiryTimestamp * 1000).toISOString(),
-            isExpired: isExpired
-          })
-        }
-      } catch (error) {
-        // 如果查询失败，可能是地址未授权，跳过
-        console.warn(`查询地址 ${granteeAddress} 的授权信息失败:`, error)
+        await walletConnection.disconnect()
+        // 等待断开完成
+        await new Promise(resolve => setTimeout(resolve, 500))
+      } catch (e) {
+        console.warn('断开连接失败（可能是未连接）:', e)
       }
     }
     
-    return authorizedList
+    // 连接钱包（优先注入式，失败则使用 WalletConnect）
+    const address = await walletConnection.connect('auto')
+    
+    if (!address) {
+      throw new Error('连接失败：未获取到钱包地址')
+    }
+    
+    console.log('[blockchain] 钱包连接成功:', address)
+    return address
   } catch (error) {
-    console.error('获取授权列表失败:', error)
+    console.error('[blockchain] 连接钱包失败:', error)
     throw error
   }
 }
 
-// 保存授权地址到本地存储
-export const saveAuthorizedAddress = (ownerAddress, granteeAddress) => {
+// 断开钱包连接（封装 walletConnection.disconnect）
+export const disconnectWallet = async () => {
   try {
-    if (!ownerAddress || !granteeAddress) {
-      return
-    }
-    
-    const key = 'authorizedAddresses_' + ownerAddress.toLowerCase()
-    let addressList = []
-    
-    try {
-      // 检查uni是否存在
-      if (typeof uni !== 'undefined' && uni.getStorageSync) {
-        const storedList = uni.getStorageSync(key)
-        addressList = storedList ? JSON.parse(storedList) : []
-      } else if (typeof window !== 'undefined' && window.localStorage) {
-        // 如果不是uni-app环境，使用localStorage
-        const storedList = window.localStorage.getItem(key)
-        addressList = storedList ? JSON.parse(storedList) : []
-      }
-    } catch (error) {
-      console.warn('读取本地存储失败:', error)
-      addressList = []
-    }
-    
-    // 如果地址不在列表中，添加
-    const granteeLower = granteeAddress.toLowerCase()
-    if (!addressList.includes(granteeLower)) {
-      addressList.push(granteeLower)
-      
-      // 保存到存储
-      try {
-        if (typeof uni !== 'undefined' && uni.setStorageSync) {
-          uni.setStorageSync(key, JSON.stringify(addressList))
-        } else if (typeof window !== 'undefined' && window.localStorage) {
-          window.localStorage.setItem(key, JSON.stringify(addressList))
-        }
-        console.log('保存授权地址成功:', granteeLower)
-      } catch (saveError) {
-        console.error('保存到本地存储失败:', saveError)
-      }
-    }
+    const { walletConnection } = await import('./wallet-connection-uniapp.js')
+    await walletConnection.disconnect()
+    console.log('[blockchain] 钱包已断开')
   } catch (error) {
-    console.error('保存授权地址失败:', error)
+    console.error('[blockchain] 断开钱包失败:', error)
+    throw error
   }
 }
 
-// 从本地存储移除授权地址
-export const removeAuthorizedAddress = (ownerAddress, granteeAddress) => {
+// 请求退款（调用 AutoRefund 合约）
+export const requestRefund = async (orderNo, productId, amount, reason) => {
   try {
-    if (!ownerAddress || !granteeAddress) {
-      return
-    }
+    console.log('[blockchain] 准备请求退款:', { orderNo, productId, amount, reason })
     
-    const key = 'authorizedAddresses_' + ownerAddress.toLowerCase()
-    let addressList = []
-    
-    try {
-      // 检查uni是否存在
-      if (typeof uni !== 'undefined' && uni.getStorageSync) {
-        const storedList = uni.getStorageSync(key)
-        addressList = storedList ? JSON.parse(storedList) : []
-      } else if (typeof window !== 'undefined' && window.localStorage) {
-        // 如果不是uni-app环境，使用localStorage
-        const storedList = window.localStorage.getItem(key)
-        addressList = storedList ? JSON.parse(storedList) : []
-      }
-    } catch (error) {
-      console.warn('读取本地存储失败:', error)
-      addressList = []
-    }
-    
-    // 从列表中移除
-    const granteeLower = granteeAddress.toLowerCase()
-    addressList = addressList.filter(addr => addr.toLowerCase() !== granteeLower)
-    
-    // 保存到存储
-    try {
-      if (typeof uni !== 'undefined' && uni.setStorageSync) {
-        uni.setStorageSync(key, JSON.stringify(addressList))
-      } else if (typeof window !== 'undefined' && window.localStorage) {
-        window.localStorage.setItem(key, JSON.stringify(addressList))
-      }
-      console.log('移除授权地址成功:', granteeLower)
-    } catch (saveError) {
-      console.error('保存到本地存储失败:', saveError)
-    }
-  } catch (error) {
-    console.error('移除授权地址失败:', error)
-  }
-}
-
-// 发起退款请求（参考eye-front的实现）
-export const requestRefund = async (orderId, productId, amount, reason) => {
-  try {
-    const { ethers } = await import('ethers')
-    
-    // 验证参数
-    if (!orderId || typeof orderId !== 'string' || orderId.trim() === '') {
-      throw new Error('订单ID不能为空')
-    }
-    if (!productId || typeof productId !== 'string' || productId.trim() === '') {
-      throw new Error('产品ID不能为空')
-    }
-    if (!amount || isNaN(Number(amount)) || Number(amount) <= 0) {
-      throw new Error('退款金额必须大于0')
-    }
-    if (!reason || typeof reason !== 'string' || reason.trim() === '') {
-      throw new Error('退款原因不能为空')
-    }
-    
-    console.log('准备调用 requestRefund，参数:', {
-      orderId,
-      productId,
-      amount: String(amount),
-      amountInWei: ethers.parseEther(String(amount)).toString(),
-      reason
-    })
-    
-    // 先检查是否已存在退款请求（参考eye-front）
-    const readContract = await getContract('AutoRefund', false)
-    if (readContract && typeof readContract.getRefundStatus === 'function') {
-      try {
-        const existingStatus = await readContract.getRefundStatus(orderId)
-        if (Number(existingStatus) !== 0) {
-          throw new Error('该订单已提交过退款请求，请更换订单号或查看退款记录')
-        }
-      } catch (checkError) {
-        // 如果检查失败，可能是方法不存在或其他原因，继续执行
-        console.warn('检查退款状态失败，继续执行:', checkError.message)
-      }
-    }
-    
-    // 获取可写合约实例
+    // 获取合约实例
     const contract = await getContract('AutoRefund', true)
+    console.log('[blockchain] AutoRefund 合约实例获取成功')
     
-    // 检查方法是否存在
-    if (!contract || !contract.requestRefund) {
-      console.error('合约方法不存在，合约对象:', contract)
-      throw new Error('合约中未找到 requestRefund 方法')
-    }
-    
-    // 1) 预估 gas 并提前捕获潜在 revert 原因（参考eye-front）
-    let gasEstimate
-    try {
-      gasEstimate = await contract.requestRefund.estimateGas(
-        orderId,
-        productId,
-        ethers.parseEther(String(amount)),
-        reason
-      )
-      console.log('预估Gas成功:', gasEstimate.toString())
-    } catch (e) {
-      console.error('预估Gas失败:', e)
-      // 常见：重复订单、参数不合法等导致的合约回退
-      if (String(e.message || '').includes('execution reverted')) {
-        throw new Error('合约执行回退：' + (e.message || '该订单可能已存在或参数不合法'))
-      }
-      throw new Error('无法预估Gas，请检查输入或稍后重试：' + (e.message || ''))
-    }
-    
-    // 2) 检查余额是否足够支付手续费（参考eye-front）
-    try {
-      const signer = await getSigner()
-      const address = await signer.getAddress()
-      const provider = await getProvider()
-      const balance = await provider.getBalance(address)
-      
-      // Polygon Amoy 使用传统 Gas 价格，不使用 EIP-1559
-      const gasPrice = ethers.parseUnits('30', 'gwei') // 固定 Gas 价格
-      const estimatedFee = gasEstimate * gasPrice
-      
-      console.log('账户余额:', ethers.formatEther(balance), 'MATIC')
-      console.log('预计手续费:', ethers.formatEther(estimatedFee), 'MATIC')
-      
-      if (balance < estimatedFee) {
-        throw new Error('账户余额不足：预计需要手续费约 ' + ethers.formatEther(estimatedFee) + ' MATIC')
-      }
-    } catch (e) {
-      // 将余额不足等错误直接抛出
-      throw e
-    }
-    
-    // 3) 发送交易（参考eye-front的实现）
-    const tx = await contract.requestRefund(
-      orderId,
-      productId,
-      ethers.parseEther(String(amount)),
-      reason,
-      {
-        gasLimit: gasEstimate * 120n / 100n, // 增加20%的Gas限制
-        gasPrice: ethers.parseUnits('30', 'gwei') // 使用传统Gas价格
-      }
+    // 调用合约方法（根据合约 ABI 调整方法名和参数）
+    // 假设合约方法名为 requestRefund，参数为 (orderNo, productId, amount, reason)
+    const tx = await sendTransaction(
+      contract,
+      'requestRefund',
+      String(orderNo),
+      String(productId),
+      String(amount),
+      String(reason)
     )
     
-    console.log('交易已发送，等待确认:', tx.hash)
-    
     // 等待交易确认
-    const receipt = await tx.wait()
-    
-    if (receipt.status === 0) {
-      throw new Error('交易执行失败')
-    }
-    
-    console.log('交易确认成功:', receipt.hash)
+    const receipt = await waitForTransaction(tx)
+    console.log('[blockchain] 退款请求交易已确认:', receipt.hash)
     
     return {
-      success: true,
       transactionHash: receipt.hash,
-      receipt
+      blockNumber: receipt.blockNumber,
+      status: receipt.status
     }
   } catch (error) {
-    console.error('发起退款失败:', error)
-    
-    // 提供更详细的错误信息
-    if (error.code === -32603 || error.message?.includes('Internal JSON-RPC error')) {
-      throw new Error(`区块链交易失败：可能是Gas不足、订单号已存在或合约方法调用失败。请检查参数是否正确。原始错误: ${error.message}`)
-    }
-    
+    console.error('[blockchain] 请求退款失败:', error)
     throw error
   }
 }
-
-// 查询退款状态
-export const getRefundStatus = async (orderId) => {
-  try {
-    const contract = await getContract('AutoRefund', false)
-    
-    const status = await contract.getRefundStatus(orderId)
-    
-    const statusMap = {
-      0: '无状态',
-      1: '已请求',
-      2: '已批准',
-      3: '已拒绝',
-      4: '已完成'
-    }
-    
-    return {
-      status: Number(status),
-      statusText: statusMap[Number(status)] || '未知'
-    }
-  } catch (error) {
-    console.error('查询退款状态失败:', error)
-    throw error
-  }
-}
-
-// 导出常量
-export { CONTRACT_ADDRESSES, NETWORK_CONFIG }
-

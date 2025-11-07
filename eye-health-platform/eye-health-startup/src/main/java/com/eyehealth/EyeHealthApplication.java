@@ -1,5 +1,6 @@
 package com.eyehealth;
 
+import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration;
@@ -22,6 +23,17 @@ import org.springframework.context.annotation.ComponentScan;
         "com.eyehealth.ai",
         "com.eyehealth.common", "com.eyehealth.upload",
         "com.eyehealth.admin",
+})
+@MapperScan(basePackages = {
+        "com.eyehealth.user.mapper",
+        "com.eyehealth.goods.mapper",
+        "com.eyehealth.order.mapper",
+        "com.eyehealth.health.mapper",
+        "com.eyehealth.coupon.mapper",
+        "com.eyehealth.ai.mapper",
+        "com.eyehealth.admin.mapper",
+        "com.eyehealth.trace.mapper",
+        "com.eyehealth.wallet.mapper"
 })
 public class EyeHealthApplication {
 

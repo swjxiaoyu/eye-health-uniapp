@@ -385,8 +385,21 @@ onMounted(() => {
 <style scoped>
 .container {
 	min-height: 100vh;
-	background-color: #f5f5f5;
-	padding-top: 60rpx;
+	background: linear-gradient(180deg, #f5f7fa 0%, #ffffff 100%);
+	padding-top: 0;
+	padding-bottom: 40rpx;
+	position: relative;
+}
+
+.container::before {
+	content: '';
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 0;
+	height: 200rpx;
+	background: linear-gradient(180deg, #f5f7fa 0%, rgba(245, 247, 250, 0.5) 100%);
+	z-index: 0;
 }
 
 /* 注册表单 */
@@ -395,6 +408,8 @@ onMounted(() => {
 	border-radius: 30rpx 30rpx 0 0;
 	padding: 60rpx 40rpx;
 	margin-top: 0;
+	position: relative;
+	z-index: 1;
 }
 
 .form-header {

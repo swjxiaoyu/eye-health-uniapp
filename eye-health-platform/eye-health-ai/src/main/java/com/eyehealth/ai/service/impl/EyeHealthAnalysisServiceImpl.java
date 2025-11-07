@@ -85,9 +85,21 @@ public class EyeHealthAnalysisServiceImpl extends ServiceImpl<EyeHealthAnalysisM
     @Override
     public List<EyeHealthAnalysis> getUserEyeHealthTrend(Long userId, int days) {
         try {
-            // TODO: 实现获取用户眼健康趋势
             log.info("获取用户眼健康趋势，用户ID: {}, 天数: {}", userId, days);
-            return new ArrayList<>();
+
+            // 计算开始日期
+            LocalDate startDate = LocalDate.now().minusDays(days);
+
+            // 查询指定时间范围内的分析记录
+            List<EyeHealthAnalysis> analyses = lambdaQuery()
+                .eq(EyeHealthAnalysis::getUserId, userId)
+                .ge(EyeHealthAnalysis::getAnalysisDate, startDate)
+                .orderByAsc(EyeHealthAnalysis::getAnalysisDate)
+                .list();
+
+            log.info("获取到 {} 条眼健康趋势记录", analyses.size());
+            return analyses;
+
         } catch (Exception e) {
             log.error("获取眼健康趋势失败，用户ID: {}", userId, e);
             return new ArrayList<>();
@@ -97,9 +109,69 @@ public class EyeHealthAnalysisServiceImpl extends ServiceImpl<EyeHealthAnalysisM
     @Override
     public String generateEyeHealthAdvice(Long userId) {
         try {
-            // TODO: 实现生成眼健康建议
             log.info("生成眼健康建议，用户ID: {}", userId);
-            return "请保持良好的用眼习惯，定期进行视力检查，适当休息眼睛。";
+
+            // 获取用户最近的眼健康记录
+            List<EyeHealthRecord> records = eyeHealthRecordService.getRecentRecords(userId, 30);
+
+            // 计算健康评分
+            Integer healthScore = calculateEyeHealthScore(userId);
+
+            // 分析眼疲劳风险
+            String fatigueRisk = analyzeEyeFatigueRisk(userId);
+
+            // 生成个性化建议
+            StringBuilder advice = new StringBuilder();
+
+            // 基于健康评分的建议
+            if (healthScore >= 80) {
+                advice.append("您的眼健康状况良好！继续保持良好的用眼习惯。");
+            } else if (healthScore >= 60) {
+                advice.append("您的眼健康状况一般，建议适当调整用眼习惯。");
+            } else {
+                advice.append("您的眼健康状况需要关注，建议及时调整用眼习惯并考虑就医检查。");
+            }
+
+            // 基于疲劳风险的建议
+            if ("高风险".equals(fatigueRisk)) {
+                advice.append(" 检测到眼疲劳风险较高，建议：1）减少连续用眼时间；2）增加护眼操练习；3）适当使用护眼产品。");
+            } else if ("中等风险".equals(fatigueRisk)) {
+                advice.append(" 检测到中等眼疲劳风险，建议：1）每45分钟休息一次；2）定期进行护眼操；3）保持良好的作息。");
+            } else {
+                advice.append(" 眼疲劳风险较低，继续保持良好的用眼习惯。");
+            }
+
+            // 基于用眼习惯的建议
+            List<EyeHealthRecord> usageRecords = records.stream()
+                .filter(r -> EyeHealthRecord.TYPE_USAGE_TIME.equals(r.getRecordType()))
+                .collect(Collectors.toList());
+
+            if (!usageRecords.isEmpty()) {
+                double avgUsageTime = usageRecords.stream()
+                    .mapToDouble(r -> r.getUsageDuration() != null ? r.getUsageDuration() / 60.0 : 8.0)
+                    .average()
+                    .orElse(8.0);
+
+                if (avgUsageTime > 10) {
+                    advice.append(" 您的日均用眼时间过长，建议控制在8小时以内。");
+                } else if (avgUsageTime > 8) {
+                    advice.append(" 建议适当减少用眼时间，增加休息频率。");
+                }
+            }
+
+            // 基于护眼操完成情况的建议
+            List<EyeHealthRecord> exerciseRecords = records.stream()
+                .filter(r -> EyeHealthRecord.TYPE_EYE_EXERCISE.equals(r.getRecordType()))
+                .collect(Collectors.toList());
+
+            if (exerciseRecords.isEmpty()) {
+                advice.append(" 建议开始进行护眼操练习，每天至少2次。");
+            } else if (exerciseRecords.size() < 15) {
+                advice.append(" 建议增加护眼操练习频率，每天至少3次。");
+            }
+
+            return advice.toString();
+
         } catch (Exception e) {
             log.error("生成眼健康建议失败，用户ID: {}", userId, e);
             return "建议生成失败，请稍后重试。";
@@ -189,9 +261,81 @@ public class EyeHealthAnalysisServiceImpl extends ServiceImpl<EyeHealthAnalysisM
     @Override
     public String analyzeEyeFatigueRisk(Long userId) {
         try {
-            // TODO: 实现眼疲劳风险分析
             log.info("分析眼疲劳风险，用户ID: {}", userId);
-            return "中等风险";
+
+            // 获取用户最近的眼健康记录
+            List<EyeHealthRecord> records = eyeHealthRecordService.getRecentRecords(userId, 30);
+
+            // 分析眼疲劳记录
+            List<EyeHealthRecord> fatigueRecords = records.stream()
+                .filter(r -> EyeHealthRecord.TYPE_EYE_FATIGUE.equals(r.getRecordType()))
+                .collect(Collectors.toList());
+
+            if (fatigueRecords.isEmpty()) {
+                return "数据不足";
+            }
+
+            // 计算平均疲劳等级
+            double avgFatigue = fatigueRecords.stream()
+                .mapToDouble(r -> r.getFatigueLevel() != null ? r.getFatigueLevel() : 3.0)
+                .average()
+                .orElse(3.0);
+
+            // 分析用眼时长
+            List<EyeHealthRecord> usageRecords = records.stream()
+                .filter(r -> EyeHealthRecord.TYPE_USAGE_TIME.equals(r.getRecordType()))
+                .collect(Collectors.toList());
+
+            double avgUsageTime = 8.0; // 默认8小时
+            if (!usageRecords.isEmpty()) {
+                avgUsageTime = usageRecords.stream()
+                    .mapToDouble(r -> r.getUsageDuration() != null ? r.getUsageDuration() / 60.0 : 8.0)
+                    .average()
+                    .orElse(8.0);
+            }
+
+            // 分析护眼操完成情况
+            List<EyeHealthRecord> exerciseRecords = records.stream()
+                .filter(r -> EyeHealthRecord.TYPE_EYE_EXERCISE.equals(r.getRecordType()))
+                .collect(Collectors.toList());
+
+            double exerciseRate = exerciseRecords.size() / 30.0; // 30天内完成率
+
+            // 风险评估逻辑
+            int riskScore = 0;
+
+            // 疲劳等级评分
+            if (avgFatigue >= 7) {
+                riskScore += 40; // 高疲劳
+            } else if (avgFatigue >= 5) {
+                riskScore += 20; // 中等疲劳
+            }
+
+            // 用眼时长评分
+            if (avgUsageTime >= 12) {
+                riskScore += 30; // 超长用眼
+            } else if (avgUsageTime >= 10) {
+                riskScore += 20; // 长用眼
+            } else if (avgUsageTime >= 8) {
+                riskScore += 10; // 正常用眼
+            }
+
+            // 护眼操完成率评分
+            if (exerciseRate < 0.2) {
+                riskScore += 20; // 很少做护眼操
+            } else if (exerciseRate < 0.5) {
+                riskScore += 10; // 偶尔做护眼操
+            }
+
+            // 风险等级判断
+            if (riskScore >= 60) {
+                return "高风险";
+            } else if (riskScore >= 30) {
+                return "中等风险";
+            } else {
+                return "低风险";
+            }
+
         } catch (Exception e) {
             log.error("分析眼疲劳风险失败，用户ID: {}", userId, e);
             return "风险分析失败";
@@ -201,12 +345,111 @@ public class EyeHealthAnalysisServiceImpl extends ServiceImpl<EyeHealthAnalysisM
     @Override
     public Map<String, Object> getEyeHealthStatistics(Long userId, LocalDate startDate, LocalDate endDate) {
         try {
-            // TODO: 实现眼健康数据统计
             log.info("获取眼健康统计，用户ID: {}, 开始日期: {}, 结束日期: {}", userId, startDate, endDate);
+
+            // 获取指定时间范围内的眼健康记录
+            List<EyeHealthRecord> records = eyeHealthRecordService.getRecentRecords(userId,
+                (int) java.time.temporal.ChronoUnit.DAYS.between(startDate, endDate));
+
             Map<String, Object> statistics = new HashMap<>();
-            statistics.put("totalRecords", 0);
-            statistics.put("averageScore", 0);
-            statistics.put("riskLevel", "unknown");
+
+            // 基础统计
+            statistics.put("totalRecords", records.size());
+            statistics.put("startDate", startDate.toString());
+            statistics.put("endDate", endDate.toString());
+
+            // 各类型记录统计
+            long visionTests = records.stream().filter(r -> EyeHealthRecord.TYPE_VISION_TEST.equals(r.getRecordType())).count();
+            long fatigueRecords = records.stream().filter(r -> EyeHealthRecord.TYPE_EYE_FATIGUE.equals(r.getRecordType())).count();
+            long exerciseRecords = records.stream().filter(r -> EyeHealthRecord.TYPE_EYE_EXERCISE.equals(r.getRecordType())).count();
+            long usageTimeRecords = records.stream().filter(r -> EyeHealthRecord.TYPE_USAGE_TIME.equals(r.getRecordType())).count();
+
+            statistics.put("visionTests", visionTests);
+            statistics.put("fatigueRecords", fatigueRecords);
+            statistics.put("exerciseRecords", exerciseRecords);
+            statistics.put("usageTimeRecords", usageTimeRecords);
+
+            // 健康评分统计
+            List<EyeHealthAnalysis> analyses = lambdaQuery()
+                .eq(EyeHealthAnalysis::getUserId, userId)
+                .ge(EyeHealthAnalysis::getAnalysisDate, startDate)
+                .le(EyeHealthAnalysis::getAnalysisDate, endDate)
+                .list();
+
+            if (!analyses.isEmpty()) {
+                double avgScore = analyses.stream()
+                    .mapToInt(EyeHealthAnalysis::getHealthScore)
+                    .average()
+                    .orElse(0.0);
+
+                int maxScore = analyses.stream()
+                    .mapToInt(EyeHealthAnalysis::getHealthScore)
+                    .max()
+                    .orElse(0);
+
+                int minScore = analyses.stream()
+                    .mapToInt(EyeHealthAnalysis::getHealthScore)
+                    .min()
+                    .orElse(0);
+
+                statistics.put("averageScore", avgScore);
+                statistics.put("maxScore", maxScore);
+                statistics.put("minScore", minScore);
+
+                // 风险等级统计
+                long highRisk = analyses.stream().filter(a -> EyeHealthAnalysis.RISK_HIGH.equals(a.getRiskLevel())).count();
+                long mediumRisk = analyses.stream().filter(a -> EyeHealthAnalysis.RISK_MEDIUM.equals(a.getRiskLevel())).count();
+                long lowRisk = analyses.stream().filter(a -> EyeHealthAnalysis.RISK_LOW.equals(a.getRiskLevel())).count();
+
+                statistics.put("highRiskCount", highRisk);
+                statistics.put("mediumRiskCount", mediumRisk);
+                statistics.put("lowRiskCount", lowRisk);
+
+                // 主要风险等级
+                String mainRiskLevel = "unknown";
+                if (highRisk > mediumRisk && highRisk > lowRisk) {
+                    mainRiskLevel = EyeHealthAnalysis.RISK_HIGH;
+                } else if (mediumRisk > lowRisk) {
+                    mainRiskLevel = EyeHealthAnalysis.RISK_MEDIUM;
+                } else if (lowRisk > 0) {
+                    mainRiskLevel = EyeHealthAnalysis.RISK_LOW;
+                }
+                statistics.put("riskLevel", mainRiskLevel);
+            } else {
+                statistics.put("averageScore", 0);
+                statistics.put("maxScore", 0);
+                statistics.put("minScore", 0);
+                statistics.put("riskLevel", "unknown");
+            }
+
+            // 用眼习惯统计
+            List<EyeHealthRecord> usageRecords = records.stream()
+                .filter(r -> EyeHealthRecord.TYPE_USAGE_TIME.equals(r.getRecordType()))
+                .collect(Collectors.toList());
+
+            if (!usageRecords.isEmpty()) {
+                double avgUsageTime = usageRecords.stream()
+                    .mapToDouble(r -> r.getUsageDuration() != null ? r.getUsageDuration() / 60.0 : 8.0)
+                    .average()
+                    .orElse(8.0);
+
+                int maxUsageTime = usageRecords.stream()
+                    .mapToInt(r -> r.getUsageDuration() != null ? r.getUsageDuration() / 60 : 8)
+                    .max()
+                    .orElse(8);
+
+                statistics.put("averageUsageTime", avgUsageTime);
+                statistics.put("maxUsageTime", maxUsageTime);
+            } else {
+                statistics.put("averageUsageTime", 0);
+                statistics.put("maxUsageTime", 0);
+            }
+
+            // 护眼操完成率统计
+            long totalDays = java.time.temporal.ChronoUnit.DAYS.between(startDate, endDate);
+            double exerciseCompletionRate = exerciseRecords / (double) totalDays;
+            statistics.put("exerciseCompletionRate", Math.min(1.0, exerciseCompletionRate));
+
             return statistics;
         } catch (Exception e) {
             log.error("获取眼健康统计失败，用户ID: {}", userId, e);

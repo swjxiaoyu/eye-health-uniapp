@@ -2,6 +2,7 @@
 	<view class="container">
 		<!-- 评价标题 -->
 		<view class="header">
+			<component :is="renderIcon(Star, 32, '#3498db')" class="header-icon" />
 			<text class="title">评价商品</text>
 			<text class="subtitle">请为您的订单商品进行评价</text>
 		</view>
@@ -80,7 +81,7 @@
 					class="upload-btn" 
 					@click="uploadImage"
 				>
-					<text class="upload-icon">📷</text>
+					<component :is="renderIcon(Picture, 40, '#3498db')" class="upload-icon" />
 					<text class="upload-text">添加图片</text>
 				</view>
 			</view>
@@ -100,9 +101,23 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, h } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { api } from '@/utils/api.js'
+// ElementPlus 图标
+import { Star, Picture } from '@element-plus/icons-vue'
+
+// 图标渲染函数
+const renderIcon = (IconComponent, size = 28, color = '#333') => {
+	return h(IconComponent, { 
+		class: 'icon-svg', 
+		style: { 
+			width: size + 'rpx', 
+			height: size + 'rpx',
+			color: color
+		} 
+	})
+}
 
 // 响应式数据
 const orderId = ref(null)
@@ -309,6 +324,13 @@ onMounted(() => {
 	background-color: white;
 	padding: 30rpx;
 	text-align: center;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+}
+
+.header-icon {
+	margin-bottom: 15rpx;
 }
 
 .title {
@@ -425,9 +447,9 @@ onMounted(() => {
 }
 
 .tag.selected {
-	background-color: #e8f5e8;
-	border-color: #27ae60;
-	color: #27ae60;
+	background-color: #EBF5FB;
+	border-color: #3498db;
+	color: #3498db;
 }
 
 .comment-section {
@@ -509,8 +531,10 @@ onMounted(() => {
 }
 
 .upload-icon {
-	font-size: 60rpx;
 	margin-bottom: 10rpx;
+	display: flex;
+	align-items: center;
+	justify-content: center;
 }
 
 .upload-text {
@@ -531,12 +555,19 @@ onMounted(() => {
 
 .submit-btn {
 	width: 100%;
-	background-color: #27ae60;
+	background: linear-gradient(135deg, #3498db 0%, #5dade2 100%);
 	color: white;
 	padding: 24rpx;
 	border-radius: 50rpx;
 	font-size: 28rpx;
 	border: none;
+	box-shadow: 0 4rpx 16rpx rgba(52, 152, 219, 0.3);
+	transition: all 0.3s;
+}
+
+.submit-btn:active {
+	transform: scale(0.98);
+	box-shadow: 0 2rpx 8rpx rgba(52, 152, 219, 0.3);
 }
 
 .submit-btn:disabled {

@@ -18,7 +18,16 @@ spring:
       api-key: sk-be2b51c0bafa458f8d20a19187be9201 # 阿里云通义千问API密钥
       chat:
         options:
-          model: deepseek-v3.2-exp
+          model: qwen3-max
+      embedding:
+        options:
+          model: text-embedding-v2
+          dimensions: 1536
+    vectorstore:
+      redis:
+        prefix: "eye_rag:"
+        index-name: "sleep-knowledge-index"
+        initialize-schema: true
   servlet:
     multipart:
       enabled: true
@@ -49,3 +58,14 @@ minio:
   accessKey: root
   secretKey: 12345678
   bucketName: eye
+
+asr:
+  baidu:
+    apiKey: 6j19LgdsD4JHXLhfqvnry7RV
+    secretKey: q73krygpVsqM3f2t2MQgCrca6dHxL3zM
+  # ffmpeg路径配置（支持环境变量覆盖）
+  # Windows示例: D:\\software\\ffmpeg-7.1.1-essentials_build\\bin\\ffmpeg.exe
+  # Linux/macOS: ffmpeg (如果在PATH中) 或 /usr/local/bin/ffmpeg
+  # 如果为空，将自动检测系统PATH中的ffmpeg
+  ffmpeg:
+    path: ${ASR_FFMPEG_PATH:ffmpeg}

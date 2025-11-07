@@ -61,11 +61,11 @@
 					</view>
 					<text class="function-text">我的订单</text>
 				</view>
-				<view class="function-item" @click="navigateTo('/pages/my-favorites/my-favorites')">
-					<view class="function-icon favorites">
-						<component :is="renderIcon(StarFilled)" />
+				<view class="function-item" @click="navigateToAssistant">
+					<view class="function-icon assistant">
+						<component :is="renderIcon(Service)" />
 					</view>
-					<text class="function-text">我的收藏</text>
+					<text class="function-text">智能助手</text>
 				</view>
 				<view class="function-item" @click="navigateTo('/pages/customer-service/customer-service')">
 					<view class="function-icon service">
@@ -188,7 +188,7 @@ import { ref, reactive, onMounted, onUnmounted, h } from 'vue'
 import { navigation } from '@/utils/navigation.js'
 import { api } from '@/utils/api.js'
 // ElementPlus 图标
-import { Folder, Camera, ShoppingCart, MagicStick, Box, ChatDotRound, User, StarFilled } from '@element-plus/icons-vue'
+import { Folder, Camera, ShoppingCart, Box, ChatDotRound, User, Service } from '@element-plus/icons-vue'
 
 // 图标渲染函数
 const renderIcon = (IconComponent) => {
@@ -276,6 +276,13 @@ const handleSearch = () => {
 
 const navigateTo = (url) => {
 	navigation.navigateTo(url)
+}
+
+// 跳转到智能助手（普通页面）
+const navigateToAssistant = () => {
+	uni.navigateTo({
+		url: '/pages/multimodal-chat/multimodal-chat'
+	})
 }
 
 const navigateToBlockchain = () => {
@@ -897,12 +904,12 @@ const loadHealthStats = async () => {
 	color: #3498db;
 }
 
-.function-icon.favorites {
+.function-icon.assistant {
 	background-color: #EBF5FB;
 }
 
-.function-icon.favorites .icon-svg {
-	color: #f39c12;
+.function-icon.assistant .icon-svg {
+	color: #9b59b6;
 }
 
 .function-icon.service {

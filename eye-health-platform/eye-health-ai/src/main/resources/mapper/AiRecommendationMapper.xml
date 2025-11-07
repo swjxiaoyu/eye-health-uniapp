@@ -33,4 +33,43 @@
         LIMIT 20
     </select>
 
+    <!-- 查询用户最近的推荐记录（用于读取优先策略） -->
+    <select id="selectRecentRecommendations" resultMap="BaseResultMap">
+        SELECT * FROM ai_recommendation 
+        WHERE user_id = #{userId} 
+        AND deleted = 0
+        <if test="recommendationType != null and recommendationType != ''">
+            AND recommendation_type = #{recommendationType}
+        </if>
+        AND created_time >= DATE_SUB(NOW(), INTERVAL #{hours} HOUR)
+        ORDER BY created_time DESC
+        LIMIT 10
+    </select>
+
+    <!-- 查询是否存在相同的推荐记录（用于去重） -->
+    <select id="selectExistingRecommendation" resultMap="BaseResultMap">
+        SELECT * FROM ai_recommendation 
+        WHERE user_id = #{userId} 
+        AND deleted = 0
+        AND recommendation_type = #{recommendationType}
+        <if test="goodsId != null">
+            AND goods_id = #{goodsId}
+        </if>
+        <if test="goodsId == null">
+            AND goods_id IS NULL
+        </if>
+        AND created_time >= #{dateStart}
+        AND created_time &lt;= #{dateEnd}
+        ORDER BY created_time DESC
+        LIMIT 1
+    </select>
+
+    <!-- 清理过期的推荐记录 -->
+    <delete id="deleteExpiredRecommendations">
+        UPDATE ai_recommendation 
+        SET deleted = 1 
+        WHERE deleted = 0
+        AND created_time &lt; DATE_SUB(NOW(), INTERVAL #{days} DAY)
+    </delete>
+
 </mapper>

@@ -11,7 +11,8 @@
 			<view class="info-section">
 				<view class="section-header">
 					<text class="section-title">基本信息</text>
-					<button class="edit-btn" @click="editProfile">编辑</button>
+					<!-- 编辑按钮已隐藏 -->
+					<!-- <button class="edit-btn" @click="editProfile">编辑</button> -->
 				</view>
 				
 				<view class="info-grid">
@@ -116,11 +117,11 @@
 			<text class="empty-desc">该健康档案可能已被删除或不存在</text>
 		</view>
 		
-		<!-- 操作按钮 -->
-		<view v-if="profile" class="action-buttons">
+		<!-- 操作按钮已隐藏 -->
+		<!-- <view v-if="profile" class="action-buttons">
 			<button class="action-btn secondary" @click="editProfile">编辑档案</button>
 			<button class="action-btn danger" @click="deleteProfile">删除档案</button>
-		</view>
+		</view> -->
 	</view>
 </template>
 

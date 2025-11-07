@@ -10,7 +10,27 @@
 				<text class="form-title">欢迎登录</text>
 			</view>
 			
-			<view class="input-group">
+			<!-- 登录方式切换标签 -->
+			<view class="login-tabs">
+				<view 
+					class="tab-item" 
+					:class="{ active: loginMode === 'normal' }"
+					@click="switchLoginMode('normal')"
+				>
+					<text>账号登录</text>
+				</view>
+				<view 
+					class="tab-item" 
+					:class="{ active: loginMode === 'wallet' }"
+					@click="switchLoginMode('wallet')"
+				>
+					<text>钱包登录</text>
+				</view>
+			</view>
+			
+			<!-- 普通登录 -->
+			<view v-if="loginMode === 'normal'" class="normal-login">
+				<view class="input-group">
 				<view class="input-item">
 					<view class="input-icon-wrapper">
 						<component :is="renderIcon(User, 24, '#999')" />
@@ -51,69 +71,213 @@
 				<text class="forgot-password" @click="forgotPassword">忘记密码？</text>
 			</view>
 
-			<button 
-				class="login-btn" 
-				:class="{ disabled: !canLogin }"
-				@click="handleLogin"
-				:loading="isLoading"
-			>
-				{{ isLoading ? '登录中...' : '登录' }}
-			</button>
+				<button 
+					class="login-btn" 
+					:class="{ disabled: !canLogin }"
+					@click="handleLogin"
+					:loading="isLoading"
+				>
+					{{ isLoading ? '登录中...' : '登录' }}
+				</button>
+			</view>
 
-			<!-- 第三方登录 -->
-			<view class="third-party-login">
-				<view class="divider">
-					<text class="divider-text">或使用以下方式登录</text>
-				</view>
-				<view class="third-party-buttons">
-					<!-- MetaMask 登录 -->
-					<button class="third-party-btn metamask" @click="loginWithMetaMask" :disabled="isConnecting">
-						<view class="btn-icon-wrapper">
-							<component :is="renderIcon(Connection, 32, '#f6851b')" />
+			<!-- 钱包登录 -->
+			<view v-if="loginMode === 'wallet'" class="wallet-login">
+				<view class="wallet-login-options">
+					<!-- 手机钱包登录 -->
+					<button class="wallet-option-btn wallet-btn" @click="handleWalletLogin" :disabled="walletLoading">
+						<view class="wallet-btn-content">
+							<view class="wallet-icon-wrapper">
+								<component v-if="!walletLoading" :is="renderIcon(Connection, 28, '#667eea')" class="wallet-icon" />
+							</view>
+							<view class="wallet-btn-text">
+								<text class="wallet-btn-title">WalletConnect登录</text>
+								<text class="wallet-btn-desc">使用 WalletConnect 连接</text>
+							</view>
 						</view>
-						<text class="btn-text">{{ isConnecting ? '连接中...' : 'MetaMask' }}</text>
-						<text class="btn-desc">浏览器钱包</text>
 					</button>
-					<!-- WalletConnect 登录 -->
-					<button class="third-party-btn walletconnect" @click="loginWithWalletConnect" :disabled="isConnecting">
-						<view class="btn-icon-wrapper">
-							<component :is="renderIcon(Connection, 32, '#3b99fc')" />
+					
+					<!-- 嵌入式钱包 -->
+					<!-- 如果已有嵌入式钱包 -->
+					<view v-if="hasEmbeddedWallet" class="embedded-wallet-section">
+						<button class="wallet-option-btn embedded-btn" @click="showUnlockDialog = true" :disabled="walletLoading">
+							<view class="wallet-btn-content">
+								<view class="wallet-icon-wrapper">
+									<component v-if="!walletLoading" :is="renderIcon(Unlock, 28, '#4facfe')" class="wallet-icon" />
+								</view>
+								<view class="wallet-btn-text">
+									<text class="wallet-btn-title">嵌入式钱包</text>
+									<text class="wallet-btn-desc">使用本地钱包登录</text>
+								</view>
+							</view>
+						</button>
+						<view class="wallet-address-info">
+							<text class="wallet-address-label">钱包地址</text>
+							<text class="wallet-address-value">{{ embeddedWalletAddress }}</text>
 						</view>
-						<text class="btn-text">{{ isConnecting ? '连接中...' : 'WalletConnect' }}</text>
-						<text class="btn-desc">扫码连接</text>
-					</button>
-					<button class="third-party-btn phone" @click="loginWithPhone">
-						<view class="btn-icon-wrapper">
-							<component :is="renderIcon(Phone, 32, '#3498db')" />
+					</view>
+					<!-- 如果没有嵌入式钱包 -->
+					<view v-else class="embedded-wallet-section">
+						<view class="wallet-buttons-row">
+							<button class="wallet-option-btn create-btn wallet-btn-half" @click="showCreateDialog = true" :disabled="walletLoading">
+								<view class="wallet-btn-content">
+								<view class="wallet-icon-wrapper">
+									<component v-if="!walletLoading" :is="renderIcon(Plus, 28, '#43e97b')" class="wallet-icon" />
+								</view>
+									<view class="wallet-btn-text">
+										<text class="wallet-btn-title">创建新钱包</text>
+										<text class="wallet-btn-desc">生成本地钱包</text>
+									</view>
+								</view>
+							</button>
+							<button class="wallet-option-btn import-btn wallet-btn-half" @click="showImportDialog = true">
+								<view class="wallet-btn-content">
+								<view class="wallet-icon-wrapper">
+									<component :is="renderIcon(Download, 28, '#fa709a')" class="wallet-icon" />
+								</view>
+									<view class="wallet-btn-text">
+										<text class="wallet-btn-title">导入钱包</text>
+										<text class="wallet-btn-desc">通过助记词恢复</text>
+									</view>
+								</view>
+							</button>
 						</view>
-						<text class="btn-text">手机号</text>
-						<text class="btn-desc">验证码</text>
-					</button>
+					</view>
 				</view>
 			</view>
-		</view>
-
-		<!-- 注册链接 -->
-		<view class="register-link">
-			<text class="register-text">还没有账号？</text>
-			<text class="register-btn" @click="goToRegister">立即注册</text>
-		</view>
-
-		<!-- 协议同意 -->
-		<view class="agreement">
-			<view class="agreement-item" @click="toggleAgreement('privacy')">
-				<view :class="['checkbox', { checked: agreements.privacy }]">
-					<component v-if="agreements.privacy" :is="renderIcon(Check, 14, '#ffffff')" />
+			
+			<!-- 解锁对话框 -->
+			<view v-if="showUnlockDialog" class="dialog-overlay" @click="showUnlockDialog = false">
+				<view class="dialog" @click.stop>
+					<text class="dialog-title">解锁嵌入式钱包</text>
+					<view class="form-group">
+						<text class="form-label">密码</text>
+						<input v-model="unlockPassword" type="password" placeholder="请输入钱包密码" class="form-input" />
+					</view>
+					<view class="dialog-actions">
+						<button @click="showUnlockDialog = false" class="btn-cancel">取消</button>
+						<button @click="handleUnlockWallet" class="btn-confirm" :disabled="walletLoading">
+							{{ walletLoading ? '解锁中...' : '解锁' }}
+						</button>
+					</view>
 				</view>
-				<text class="agreement-text">我已阅读并同意</text>
-				<text class="agreement-link" @click.stop="viewPrivacyPolicy">《隐私政策》</text>
 			</view>
-			<view class="agreement-item" @click="toggleAgreement('terms')">
-				<view :class="['checkbox', { checked: agreements.terms }]">
-					<component v-if="agreements.terms" :is="renderIcon(Check, 14, '#ffffff')" />
+			
+			<!-- 创建钱包对话框 -->
+			<view v-if="showCreateDialog" class="dialog-overlay" @click="showCreateDialog = false">
+				<view class="dialog" @click.stop>
+					<text class="dialog-title">创建嵌入式钱包</text>
+					<view class="form-group">
+						<text class="form-label">设置密码</text>
+						<input v-model="createPassword" type="password" placeholder="请输入密码（至少8位）" class="form-input" />
+					</view>
+					<view class="form-group">
+						<text class="form-label">确认密码</text>
+						<input v-model="confirmPassword" type="password" placeholder="请再次输入密码" class="form-input" />
+					</view>
+					<!-- 显示助记词 -->
+					<view v-if="mnemonic" class="mnemonic-box">
+						<text class="warning">⚠️ 请妥善保管您的助记词！</text>
+						<text class="mnemonic-text">{{ mnemonic }}</text>
+						<button @click="copyMnemonic" class="btn-copy">
+							<view class="btn-content">
+								<component :is="renderIcon(Check, 24, '#34495e')" class="btn-icon" />
+								<text>复制助记词</text>
+							</view>
+						</button>
+					</view>
+					<view class="dialog-actions">
+						<button @click="handleCancelCreate" class="btn-cancel">取消</button>
+						<button
+							v-if="!mnemonic"
+							@click="handleCreateWallet"
+							class="btn-confirm"
+							:disabled="walletLoading || !isPasswordValid"
+						>
+							{{ walletLoading ? '创建中...' : '创建钱包' }}
+						</button>
+						<button
+							v-else
+							@click="handleConfirmMnemonic"
+							class="btn-confirm"
+						>
+							我已保存助记词
+						</button>
+					</view>
 				</view>
-				<text class="agreement-text">我已阅读并同意</text>
-				<text class="agreement-link" @click.stop="viewTermsOfService">《用户协议》</text>
+			</view>
+			
+			<!-- 导入钱包对话框 -->
+			<view v-if="showImportDialog" class="dialog-overlay" @click="showImportDialog = false">
+				<view class="dialog import-dialog" @click.stop>
+					<view class="dialog-header">
+						<text class="dialog-title">导入钱包</text>
+						<view class="word-count-selector">
+							<button
+								:class="['word-count-btn', { active: mnemonicWordCount === 12 }]"
+								@click="setMnemonicWordCount(12)"
+							>
+								12词
+							</button>
+							<button
+								:class="['word-count-btn', { active: mnemonicWordCount === 24 }]"
+								@click="setMnemonicWordCount(24)"
+							>
+								24词
+							</button>
+						</view>
+					</view>
+					<view class="form-group">
+						<text class="form-label">助记词</text>
+						<textarea
+							v-model="importMnemonic"
+							placeholder="请输入助记词（用空格分隔）"
+							class="form-textarea"
+							:maxlength="200"
+						/>
+					</view>
+					<view class="form-group">
+						<text class="form-label">设置密码</text>
+						<input v-model="importPassword" type="password" placeholder="请输入密码（用于加密钱包）" class="form-input" />
+					</view>
+					<view class="dialog-actions">
+						<button @click="handleCancelImport" class="btn-cancel">取消</button>
+						<button
+							@click="handleImportWallet"
+							class="btn-confirm"
+							:disabled="walletLoading || !isMnemonicValid || !importPassword"
+						>
+							{{ walletLoading ? '导入中...' : '导入钱包' }}
+						</button>
+					</view>
+				</view>
+			</view>
+			
+			<!-- 注册链接和协议同意（仅普通登录显示） -->
+			<view v-if="loginMode === 'normal'">
+				<!-- 注册链接 -->
+				<view class="register-link">
+					<text class="register-text">还没有账号？</text>
+					<text class="register-btn" @click="goToRegister">立即注册</text>
+				</view>
+
+				<!-- 协议同意 -->
+				<view class="agreement">
+					<view class="agreement-item" @click="toggleAgreement('privacy')">
+						<view :class="['checkbox', { checked: agreements.privacy }]">
+							<component v-if="agreements.privacy" :is="renderIcon(Check, 14, '#ffffff')" />
+						</view>
+						<text class="agreement-text">我已阅读并同意</text>
+						<text class="agreement-link" @click.stop="viewPrivacyPolicy">《隐私政策》</text>
+					</view>
+					<view class="agreement-item" @click="toggleAgreement('terms')">
+						<view :class="['checkbox', { checked: agreements.terms }]">
+							<component v-if="agreements.terms" :is="renderIcon(Check, 14, '#ffffff')" />
+						</view>
+						<text class="agreement-text">我已阅读并同意</text>
+						<text class="agreement-link" @click.stop="viewTermsOfService">《用户协议》</text>
+					</view>
+				</view>
 			</view>
 		</view>
 	</view>
@@ -123,10 +287,10 @@
 import { ref, reactive, computed, onMounted, h } from 'vue'
 import { navigation } from '../../utils/navigation.js'
 import { api } from '../../utils/api.js'
-import { connectWallet as connectMetaMask } from '../../utils/blockchain.js'
-import { connectWalletConnect, isWalletConnectConnected, getWalletConnectAccount } from '../../utils/walletConnect.js'
+import { loginWithWallet } from '../../utils/wallet-auth.js'
+import { walletStore } from '../../utils/wallet-store.js'
 // ElementPlus 图标
-import { User, Lock, Check, Connection, Phone, InfoFilled } from '@element-plus/icons-vue'
+import { User, Lock, Check, InfoFilled, Connection, Unlock, Plus, Download } from '@element-plus/icons-vue'
 
 // 图标渲染函数
 const renderIcon = (IconComponent, size = 28, color = '#333') => {
@@ -158,7 +322,37 @@ const agreements = reactive({
 })
 
 const isLoading = ref(false)
-const isConnecting = ref(false)
+const walletLoading = ref(false)
+const loginMode = ref('wallet') // 'normal' | 'wallet' - 默认显示钱包登录
+
+// 嵌入式钱包相关
+const showUnlockDialog = ref(false)
+const showCreateDialog = ref(false)
+const showImportDialog = ref(false)
+const unlockPassword = ref('')
+const createPassword = ref('')
+const confirmPassword = ref('')
+const importMnemonic = ref('')
+const importPassword = ref('')
+const mnemonic = ref('')
+const mnemonicWordCount = ref(12)
+
+// 计算属性
+const hasEmbeddedWallet = computed(() => walletStore.hasEncrypted)
+const embeddedWalletAddress = computed(() => {
+  const addr = walletStore.walletAddress
+  return addr ? `${addr.slice(0, 6)}...${addr.slice(-4)}` : ''
+})
+
+const isPasswordValid = computed(() => {
+  return createPassword.value.length >= 8 && createPassword.value === confirmPassword.value
+})
+
+const isMnemonicValid = computed(() => {
+  if (!importMnemonic.value) return false
+  const words = importMnemonic.value.trim().split(/\s+/).filter(w => w.length > 0)
+  return words.length === mnemonicWordCount.value
+})
 
 // 计算属性
 const canLogin = computed(() => {
@@ -168,6 +362,14 @@ const canLogin = computed(() => {
 		   agreements.terms &&
 		   !isLoading.value
 })
+
+// 切换登录方式
+const switchLoginMode = (mode) => {
+	loginMode.value = mode
+	// 切换时清空错误信息
+	errors.username = ''
+	errors.password = ''
+}
 
 // 方法
 const toggleRemember = () => {
@@ -279,135 +481,203 @@ const forgotPassword = () => {
 	})
 }
 
-const loginWithWalletConnect = async () => {
-	if (isConnecting.value) {
-		return
-	}
-
-	isConnecting.value = true
-
+// 手机钱包登录
+const handleWalletLogin = async () => {
+	if (walletLoading.value) return
+	
+	walletLoading.value = true
+	
 	try {
-		uni.showLoading({
-			title: '等待扫码连接...',
-			mask: true
-		})
-
-		// 1. 连接WalletConnect钱包（会显示二维码）
-		const result = await connectWalletConnect()
+		// 不显示 loading 遮罩层，让用户可以选择网络和钱包
+		// uni.showLoading 的遮罩层会阻止 WalletConnect Modal 的交互
 		
-		uni.showLoading({
-			title: '正在登录...',
-			mask: true
-		})
-
-		// 2. 调用后端钱包登录API
-		const response = await api.walletLogin({
-			walletAddress: result.address,
-			loginType: 2, // 2-WalletConnect
-			nickname: ''
-		})
-
-		uni.hideLoading()
-
-		// 3. 保存Token
-		const token = response.data
-		uni.setStorageSync('token', token)
+		// 使用挑战-签名机制登录
+		await loginWithWallet('walletconnect')
 		
-		// 4. 保存钱包地址
-		uni.setStorageSync('walletAddress', result.address)
-		uni.setStorageSync('loginType', 'walletconnect')
-
-		uni.showToast({
-			title: '登录成功',
-			icon: 'success'
-		})
-
-		// 5. 跳转首页
+		// 登录成功后显示成功提示
+		uni.showToast({ title: '登录成功', icon: 'success' })
+		
 		setTimeout(() => {
 			navigation.switchTab('/pages/index/index')
 		}, 1500)
-
 	} catch (error) {
-		uni.hideLoading()
-		console.error('WalletConnect登录失败:', error)
+		console.error('手机钱包登录失败:', error)
+		
+		// 处理 WebSocket 连接错误，提供更友好的提示
+		let errorMessage = error.message || '登录失败，请重试'
+		if (errorMessage.includes('WebSocket') || errorMessage.includes('Socket stalled')) {
+			errorMessage = '网络连接失败：无法连接到 WalletConnect 服务器。建议：1. 检查网络 2. 关闭 VPN 3. 使用浏览器钱包登录'
+		}
+		// 连接超时（用户未完成连接）
+		else if (errorMessage.includes('连接超时') && errorMessage.includes('请在手机上')) {
+			errorMessage = '请在手机上完成连接：1. 打开钱包应用 2. 扫描二维码 3. 确认连接'
+		}
 		
 		uni.showToast({
-			title: error.message || '登录失败，请重试',
+			title: errorMessage.length > 50 ? errorMessage.substring(0, 50) + '...' : errorMessage,
+			icon: 'none',
+			duration: 5000
+		})
+		
+		// 如果是 WebSocket 错误，延迟显示更详细的提示
+		if (errorMessage.includes('WebSocket') || errorMessage.includes('Socket stalled')) {
+			setTimeout(() => {
+				uni.showModal({
+					title: '连接失败',
+					content: '无法连接到 WalletConnect 服务器。这通常是由于网络限制导致的。\n\n建议：\n1. 检查网络连接\n2. 尝试关闭 VPN 或代理\n3. 切换到其他网络（如手机热点）\n4. 或使用浏览器钱包（MetaMask）登录',
+					showCancel: false,
+					confirmText: '我知道了'
+				})
+			}, 1000)
+		}
+		// 如果是用户未完成连接的错误，给出操作提示
+		else if (errorMessage.includes('请在手机上')) {
+			setTimeout(() => {
+				uni.showModal({
+					title: '连接步骤',
+					content: '请按照以下步骤完成连接：\n\n1. 在手机上打开钱包应用（如 MetaMask、Trust Wallet 等）\n2. 使用钱包应用扫描页面上的二维码\n3. 在手机上确认连接\n\n如果已经完成但仍无法连接，请尝试刷新页面重试。',
+					showCancel: false,
+					confirmText: '我知道了'
+				})
+			}, 1500)
+		}
+	} finally {
+		walletLoading.value = false
+	}
+}
+
+// 解锁嵌入式钱包
+const handleUnlockWallet = async () => {
+	if (!unlockPassword.value) {
+		uni.showToast({ title: '请输入密码', icon: 'none' })
+		return
+	}
+	
+	walletLoading.value = true
+	
+	try {
+		uni.showLoading({ title: '解锁钱包中...', mask: true })
+		
+		// 使用挑战-签名机制登录
+		await loginWithWallet('embedded', unlockPassword.value)
+		
+		uni.hideLoading()
+		showUnlockDialog.value = false
+		unlockPassword.value = ''
+		
+		uni.showToast({ title: '登录成功', icon: 'success' })
+		
+		setTimeout(() => {
+			navigation.switchTab('/pages/index/index')
+		}, 1500)
+	} catch (error) {
+		uni.hideLoading()
+		console.error('解锁失败:', error)
+		uni.showToast({
+			title: error.message || '解锁失败，密码错误',
 			icon: 'none',
 			duration: 3000
 		})
 	} finally {
-		isConnecting.value = false
+		walletLoading.value = false
 	}
 }
 
-const loginWithMetaMask = async () => {
-	if (isConnecting.value) {
+// 创建钱包
+const handleCreateWallet = async () => {
+	if (!isPasswordValid.value) {
+		uni.showToast({ title: '密码至少8位且两次输入必须一致', icon: 'none' })
 		return
 	}
-
-	isConnecting.value = true
-
+	
+	walletLoading.value = true
+	
 	try {
-		uni.showLoading({
-			title: '正在连接MetaMask...',
-			mask: true
-		})
-
-		// 1. 连接MetaMask钱包
-		const address = await connectMetaMask(true)
+		const address = await walletStore.createAndEncrypt(createPassword.value, { withMnemonic: true })
+		mnemonic.value = walletStore.tempMnemonic
 		
-		uni.showLoading({
-			title: '正在登录...',
-			mask: true
-		})
-
-		// 2. 调用后端钱包登录API
-		const response = await api.walletLogin({
-			walletAddress: address,
-			loginType: 1, // 1-MetaMask
-			nickname: ''
-		})
-
-		uni.hideLoading()
-
-		// 3. 保存Token
-		const token = response.data
-		uni.setStorageSync('token', token)
-		
-		// 4. 保存钱包地址
-		uni.setStorageSync('walletAddress', address)
-		uni.setStorageSync('loginType', 'metamask')
-
-		uni.showToast({
-			title: '登录成功',
-			icon: 'success'
-		})
-
-		// 5. 跳转首页
-		setTimeout(() => {
-			navigation.switchTab('/pages/index/index')
-		}, 1500)
-
+		uni.showToast({ title: '钱包创建成功！请保存助记词', icon: 'success' })
 	} catch (error) {
-		uni.hideLoading()
-		console.error('MetaMask登录失败:', error)
-		
-		uni.showToast({
-			title: error.message || '登录失败，请重试',
-			icon: 'none',
-			duration: 3000
-		})
-	} finally {
-		isConnecting.value = false
+		console.error('创建钱包失败:', error)
+		uni.showToast({ title: error.message || '创建钱包失败', icon: 'none' })
+		walletLoading.value = false
 	}
 }
 
-const loginWithPhone = () => {
-	uni.showToast({
-		title: '手机号登录功能开发中',
-		icon: 'none'
+// 确认助记词已保存
+const handleConfirmMnemonic = () => {
+	mnemonic.value = ''
+	showCreateDialog.value = false
+	createPassword.value = ''
+	confirmPassword.value = ''
+	walletLoading.value = false
+	uni.showToast({ title: '钱包已创建，现在可以使用嵌入式钱包登录', icon: 'success' })
+}
+
+// 取消创建
+const handleCancelCreate = () => {
+	if (mnemonic.value) {
+		walletStore.clearAll()
+	}
+	mnemonic.value = ''
+	showCreateDialog.value = false
+	createPassword.value = ''
+	confirmPassword.value = ''
+	walletLoading.value = false
+}
+
+// 设置助记词数量
+const setMnemonicWordCount = (count) => {
+	mnemonicWordCount.value = count
+}
+
+// 导入钱包
+const handleImportWallet = async () => {
+	if (!isMnemonicValid.value || !importPassword.value) {
+		uni.showToast({ title: '请填写完整的助记词和密码', icon: 'none' })
+		return
+	}
+	
+	walletLoading.value = true
+	
+	try {
+		await walletStore.restoreFromMnemonic(importMnemonic.value.trim(), importPassword.value, { overwrite: true })
+		
+		uni.showToast({ title: '钱包导入成功！', icon: 'success' })
+		handleCancelImport()
+	} catch (error) {
+		console.error('导入钱包失败:', error)
+		uni.showToast({ title: error.message || '导入钱包失败', icon: 'none' })
+	} finally {
+		walletLoading.value = false
+	}
+}
+
+// 取消导入
+const handleCancelImport = () => {
+	showImportDialog.value = false
+	importMnemonic.value = ''
+	importPassword.value = ''
+	mnemonicWordCount.value = 12
+}
+
+// 复制助记词
+const copyMnemonic = () => {
+	// #ifdef H5
+	navigator.clipboard.writeText(mnemonic.value).then(() => {
+		uni.showToast({ title: '助记词已复制到剪贴板', icon: 'success' })
+	}).catch(() => {
+		uni.showToast({ title: '复制失败，请手动复制', icon: 'none' })
 	})
+	// #endif
+	// #ifndef H5
+	uni.setClipboardData({
+		data: mnemonic.value,
+		success: () => {
+			uni.showToast({ title: '助记词已复制', icon: 'success' })
+		}
+	})
+	// #endif
 }
 
 const goToRegister = () => {
@@ -449,16 +719,32 @@ onMounted(() => {
 <style scoped>
 .container {
 	min-height: 100vh;
-	background-color: #f5f5f5;
-	padding-top: 60rpx;
+	background: linear-gradient(180deg, #f5f7fa 0%, #ffffff 100%);
+	padding-top: 0;
+	padding-bottom: 40rpx;
+	position: relative;
+}
+
+.container::before {
+	content: '';
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 0;
+	height: 200rpx;
+	background: linear-gradient(180deg, #f5f7fa 0%, rgba(245, 247, 250, 0.5) 100%);
+	z-index: 0;
 }
 
 /* 登录表单 */
 .login-form {
 	background-color: white;
 	border-radius: 30rpx 30rpx 0 0;
-	padding: 60rpx 40rpx;
+	padding: 60rpx 40rpx 80rpx;
 	margin-top: 0;
+	min-height: calc(100vh - 0rpx);
+	position: relative;
+	z-index: 1;
 }
 
 .form-header {
@@ -489,6 +775,64 @@ onMounted(() => {
 	font-weight: 600;
 	color: #333;
 	display: block;
+	margin-bottom: 40rpx;
+}
+
+/* 登录方式切换标签 */
+.login-tabs {
+	display: flex;
+	background-color: #f8f9fa;
+	border-radius: 16rpx;
+	padding: 6rpx;
+	margin-bottom: 40rpx;
+	gap: 6rpx;
+}
+
+.tab-item {
+	flex: 1;
+	padding: 20rpx 0;
+	text-align: center;
+	border-radius: 12rpx;
+	transition: all 0.3s ease;
+	cursor: pointer;
+}
+
+.tab-item text {
+	font-size: 28rpx;
+	font-weight: 500;
+	color: #7f8c8d;
+	transition: all 0.3s ease;
+}
+
+.tab-item.active {
+	background-color: #ffffff;
+	box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.08);
+}
+
+.tab-item.active text {
+	color: #3498db;
+	font-weight: 600;
+}
+
+/* 普通登录区域 */
+.normal-login {
+	animation: fadeIn 0.3s ease;
+}
+
+/* 钱包登录区域 */
+.wallet-login {
+	animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+	from {
+		opacity: 0;
+		transform: translateY(10rpx);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
 }
 
 .input-group {
@@ -618,7 +962,7 @@ onMounted(() => {
 
 .divider {
 	text-align: center;
-	margin-bottom: 40rpx;
+	margin-bottom: 48rpx;
 	position: relative;
 }
 
@@ -629,16 +973,17 @@ onMounted(() => {
 	left: 0;
 	right: 0;
 	height: 1rpx;
-	background-color: #e9ecef;
+	background: linear-gradient(to right, transparent, #e9ecef 20%, #e9ecef 80%, transparent);
 }
 
 .divider-text {
-	background-color: white;
-	padding: 0 30rpx;
+	background-color: #f5f5f5;
+	padding: 0 32rpx;
 	font-size: 24rpx;
-	color: #999;
+	color: #95a5a6;
 	position: relative;
 	z-index: 1;
+	font-weight: 500;
 }
 
 .third-party-buttons {
@@ -728,5 +1073,321 @@ onMounted(() => {
 	font-size: 22rpx;
 	color: #3498db;
 	text-decoration: underline;
+}
+
+/* 钱包登录样式 */
+.wallet-login {
+	margin-top: 0;
+}
+
+.wallet-login-options {
+	display: flex;
+	flex-direction: column;
+	gap: 24rpx;
+}
+
+.wallet-option-btn {
+	width: 100%;
+	padding: 36rpx 32rpx;
+	border-radius: 20rpx;
+	transition: all 0.3s ease;
+	box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.06);
+	position: relative;
+	overflow: hidden;
+}
+
+.wallet-option-btn:active:not(:disabled) {
+	transform: translateY(1rpx);
+	box-shadow: 0 1rpx 4rpx rgba(0, 0, 0, 0.1);
+	border-color: #3498db;
+}
+
+.wallet-option-btn:disabled {
+	opacity: 0.6;
+	cursor: not-allowed;
+}
+
+.wallet-btn-content {
+	display: flex;
+	align-items: center;
+	gap: 20rpx;
+}
+
+.wallet-icon-wrapper {
+	width: 64rpx;
+	height: 64rpx;
+	border-radius: 14rpx;
+	background-color: #f8f9fa;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	border: 1rpx solid #e9ecef;
+}
+
+.wallet-icon {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.wallet-btn-text {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 8rpx;
+	text-align: left;
+}
+
+.wallet-btn-title {
+	font-size: 32rpx;
+	font-weight: 600;
+	color: #2c3e50;
+	line-height: 1.2;
+	display: block;
+}
+
+.wallet-btn-desc {
+	font-size: 24rpx;
+	color: #7f8c8d;
+	line-height: 1.3;
+	display: block;
+}
+
+.wallet-btn {
+	background-color: #ffffff;
+	border: 2rpx solid #e9ecef;
+	color: #2c3e50;
+}
+
+.embedded-btn {
+	background-color: #ffffff;
+	border: 2rpx solid #e9ecef;
+	color: #2c3e50;
+}
+
+.create-btn {
+	background-color: #ffffff;
+	border: 2rpx solid #e9ecef;
+	color: #2c3e50;
+}
+
+.import-btn {
+	background-color: #ffffff;
+	border: 2rpx solid #e9ecef;
+	color: #2c3e50;
+}
+
+.embedded-wallet-section {
+	display: flex;
+	flex-direction: column;
+	gap: 24rpx;
+}
+
+.wallet-buttons-row {
+	display: flex;
+	gap: 20rpx;
+	width: 100%;
+}
+
+.wallet-btn-half {
+	flex: 1;
+	min-width: 0;
+}
+
+.wallet-address-info {
+	margin-top: 8rpx;
+	padding: 24rpx;
+	background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+	border-radius: 16rpx;
+	border: 1rpx solid #dee2e6;
+	display: flex;
+	flex-direction: column;
+	gap: 8rpx;
+}
+
+.wallet-address-label {
+	font-size: 22rpx;
+	color: #95a5a6;
+	font-weight: 500;
+	display: block;
+}
+
+.wallet-address-value {
+	font-size: 24rpx;
+	color: #2c3e50;
+	font-family: 'SF Mono', 'Monaco', 'Consolas', monospace;
+	word-break: break-all;
+	display: block;
+}
+
+/* 对话框样式 */
+.dialog-overlay {
+	position: fixed;
+	top: 0;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	background-color: rgba(0, 0, 0, 0.6);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	z-index: 1000;
+	padding: 40rpx;
+}
+
+.dialog {
+	background-color: white;
+	border-radius: 24rpx;
+	padding: 40rpx;
+	max-width: 600rpx;
+	width: 100%;
+	max-height: 80vh;
+	overflow-y: auto;
+}
+
+.dialog-title {
+	font-size: 32rpx;
+	font-weight: 600;
+	color: #333;
+	margin-bottom: 30rpx;
+	display: block;
+}
+
+.dialog-header {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	margin-bottom: 30rpx;
+}
+
+.word-count-selector {
+	display: flex;
+	gap: 16rpx;
+}
+
+.word-count-btn {
+	padding: 12rpx 24rpx;
+	border: 2rpx solid #e9ecef;
+	border-radius: 12rpx;
+	background-color: white;
+	color: #666;
+	font-size: 24rpx;
+	font-weight: 600;
+}
+
+.word-count-btn.active {
+	background-color: #34495e;
+	color: white;
+	border-color: #34495e;
+}
+
+.form-group {
+	margin-bottom: 30rpx;
+}
+
+.form-label {
+	display: block;
+	margin-bottom: 16rpx;
+	color: #333;
+	font-weight: 600;
+	font-size: 26rpx;
+}
+
+.form-input, .form-textarea {
+	width: 100%;
+	padding: 24rpx;
+	border: 2rpx solid #e9ecef;
+	border-radius: 16rpx;
+	font-size: 28rpx;
+	background-color: #f8f9fa;
+	box-sizing: border-box;
+}
+
+.form-textarea {
+	min-height: 200rpx;
+	resize: vertical;
+}
+
+.form-input:focus, .form-textarea:focus {
+	border-color: #3498db;
+	background-color: white;
+}
+
+.dialog-actions {
+	display: flex;
+	gap: 20rpx;
+	margin-top: 40rpx;
+}
+
+.btn-cancel, .btn-confirm {
+	flex: 1;
+	padding: 24rpx;
+	border-radius: 16rpx;
+	font-size: 28rpx;
+	font-weight: 600;
+	border: none;
+}
+
+.btn-cancel {
+	background-color: #f5f5f5;
+	color: #666;
+}
+
+.btn-confirm {
+	background-color: #34495e;
+	color: white;
+}
+
+.btn-confirm:disabled {
+	opacity: 0.6;
+}
+
+.mnemonic-box {
+	margin: 30rpx 0;
+	padding: 30rpx;
+	background-color: #fff3cd;
+	border-radius: 16rpx;
+	border: 2rpx solid #ffc107;
+}
+
+.warning {
+	color: #856404;
+	font-weight: 700;
+	margin-bottom: 20rpx;
+	font-size: 26rpx;
+	display: block;
+}
+
+.mnemonic-text {
+	background-color: white;
+	padding: 24rpx;
+	border-radius: 12rpx;
+	font-size: 24rpx;
+	margin-bottom: 20rpx;
+	color: #333;
+	word-break: break-all;
+	display: block;
+	line-height: 1.6;
+}
+
+.btn-copy {
+	width: 100%;
+	padding: 20rpx;
+	background-color: #f8f9fa;
+	border: 2rpx solid #e9ecef;
+	border-radius: 12rpx;
+	cursor: pointer;
+	font-size: 26rpx;
+	font-weight: 600;
+	color: #34495e;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.import-dialog {
+	max-width: 700rpx;
 }
 </style>

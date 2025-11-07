@@ -238,7 +238,8 @@
 						<text v-for="tag in record.tags" :key="tag" class="tag">{{ tag }}</text>
 					</view>
 					
-					<view class="record-actions" @click.stop>
+					<!-- 编辑和删除功能已隐藏 -->
+					<!-- <view class="record-actions" @click.stop>
 						<button class="action-btn secondary" @click="editRecord(record.id)">
 							<component :is="renderIcon(Edit, 20, '#3498db')" class="btn-icon" />
 							<text class="btn-text">编辑</text>
@@ -247,7 +248,7 @@
 							<component :is="renderIcon(Delete, 20, '#e74c3c')" class="btn-icon" />
 							<text class="btn-text">删除</text>
 						</button>
-					</view>
+					</view> -->
 				</view>
 			</view>
 
@@ -275,6 +276,7 @@
 import { ref, reactive, computed, onMounted, onUnmounted, h } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import { api } from '@/utils/api.js'
+import { navigation } from '@/utils/navigation.js'
 // ElementPlus 图标
 import { Document, Edit, Delete, Plus } from '@element-plus/icons-vue'
 
@@ -402,16 +404,8 @@ const deleteRecord = async (recordId) => {
 }
 
 const quickAdd = () => {
-	uni.showActionSheet({
-		itemList: ['视力检查', '眼压测量', '症状记录', '用药记录', '生活习惯'],
-		success: (res) => {
-			// 在当前页面实现快速添加功能
-			uni.showToast({
-				title: '请使用页面右上角的添加按钮',
-				icon: 'none'
-			})
-		}
-	})
+	// 跳转到区块链健康记录页面
+	navigation.navigate('/pages/health-record-blockchain/health-record-blockchain')
 }
 
 // 健康趋势相关方法

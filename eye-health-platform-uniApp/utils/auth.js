@@ -78,10 +78,46 @@ export function requireLogin(callback, message = '此操作需要登录，请先
 /**
  * 退出登录
  */
-export function logout() {
+export async function logout() {
 	// 清除本地存储
 	uni.removeStorageSync('token')
 	uni.removeStorageSync('userInfo')
+	
+	// 清除钱包相关数据
+	uni.removeStorageSync('walletAddress')
+	uni.removeStorageSync('loginType')
+	
+	// #ifdef H5
+	// 断开 WalletConnect 连接并清除浏览器缓存
+	try {
+		const { walletConnection } = await import('./wallet-connection-uniapp.js')
+		if (walletConnection) {
+			await walletConnection.disconnect()
+			console.log('✅ WalletConnect 连接已断开')
+		}
+	} catch (error) {
+		console.warn('断开 WalletConnect 连接失败:', error)
+	}
+	
+	// 清除浏览器 localStorage 中的 WalletConnect 缓存
+	try {
+		if (typeof window !== 'undefined' && window.localStorage) {
+			// 清除 WalletConnect v1 和 v2 的缓存
+			window.localStorage.removeItem('walletconnect')
+			window.localStorage.removeItem('walletconnect@2')
+			// 清除 Wagmi 的缓存
+			const wagmiKeys = Object.keys(window.localStorage).filter(key => 
+				key.startsWith('wagmi') || key.startsWith('wc@')
+			)
+			wagmiKeys.forEach(key => {
+				window.localStorage.removeItem(key)
+			})
+			console.log('✅ WalletConnect 浏览器缓存已清除')
+		}
+	} catch (error) {
+		console.warn('清除 WalletConnect 浏览器缓存失败:', error)
+	}
+	// #endif
 	
 	// 跳转到登录页
 	uni.reLaunch({

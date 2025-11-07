@@ -45,6 +45,13 @@
             <version>1.0.0</version>
         </dependency>
         
+        <!-- 文件上传模块 -->
+        <dependency>
+            <groupId>com.eyehealth</groupId>
+            <artifactId>eye-health-upload</artifactId>
+            <version>1.0.0</version>
+        </dependency>
+        
         <!-- HTTP客户端 -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -89,12 +96,12 @@
             <artifactId>spring-ai-pdf-document-reader</artifactId>
         </dependency>
 
-        <!-- 向量数据库依赖已注释
+         <!--向量数据库依赖已注释-->
         <dependency>
             <groupId>org.springframework.ai</groupId>
             <artifactId>spring-ai-starter-vector-store-redis</artifactId>
         </dependency>
-        -->
+
         <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
@@ -118,7 +125,6 @@
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
-
         </dependencies>
     </dependencyManagement>
 

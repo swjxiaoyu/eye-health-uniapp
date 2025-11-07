@@ -49,4 +49,5 @@ public class ChatSession extends BaseEntity {
     public static final String SESSION_TYPE_ADVICE = "advice";
     public static final String SESSION_TYPE_VISION = "vision";
     public static final String SESSION_TYPE_ANALYSIS = "analysis";
+    public static final String SESSION_TYPE_SCAN = "scan";
 }

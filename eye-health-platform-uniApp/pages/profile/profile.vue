@@ -105,6 +105,13 @@
 			<view class="menu-group">
 				<text class="group-title">健康管理</text>
 				<view class="menu-list">
+					<view class="menu-item" @click="navigateTo('/pages/eye-scan/eye-scan')">
+						<view class="menu-icon scan">
+							<component :is="renderIcon(Camera, 28, '#27ae60')" />
+						</view>
+						<text class="menu-text">眼健康分析</text>
+						<component :is="renderIcon(Right, 20, '#ccc')" class="menu-arrow" />
+					</view>
 					<view class="menu-item" @click="navigateTo('/pages/health-record-blockchain/health-record-blockchain')">
 						<view class="menu-icon blockchain">
 							<component :is="renderIcon(Connection, 28, '#9b59b6')" />
@@ -199,7 +206,7 @@ import { navigation } from '@/utils/navigation.js'
 import { api } from '@/utils/api.js'
 import { checkLoginAndRedirect } from '@/utils/auth.js'
 // ElementPlus 图标
-import { Edit, Box, Location, Star, Connection, MagicStick, ChatDotRound, Ticket, StarFilled, Setting, InfoFilled, Right, Document, ShoppingBag, Collection, Discount, SwitchButton, CircleClose } from '@element-plus/icons-vue'
+import { Edit, Box, Location, Star, Connection, MagicStick, ChatDotRound, Ticket, StarFilled, Setting, InfoFilled, Right, Document, ShoppingBag, Collection, Discount, SwitchButton, CircleClose, Camera } from '@element-plus/icons-vue'
 
 // 图标渲染函数
 const renderIcon = (IconComponent, size = 28, color = '#333') => {
@@ -293,33 +300,77 @@ const showAbout = () => {
 	})
 }
 
-const logout = () => {
+const logout = async () => {
 	uni.showModal({
 		title: '确认退出',
 		content: '确定要退出登录吗？',
-		success: (res) => {
+		success: async (res) => {
 			if (res.confirm) {
-				// 清除登录信息
-				uni.removeStorageSync('token')
-				uni.removeStorageSync('userInfo')
+				uni.showLoading({ title: '退出中...', mask: true })
 				
-				// 清除钱包相关数据
-				uni.removeStorageSync('walletAddress')
-				uni.removeStorageSync('loginType')
-				
-				console.log('✅ 已清除所有登录数据和钱包数据')
-				
-				uni.showToast({
-					title: '已退出登录',
-					icon: 'success'
-				})
-				
-				// 跳转到登录页
-				setTimeout(() => {
-					uni.navigateTo({
-						url: '/pages/login/login'
+				try {
+					// 清除登录信息
+					uni.removeStorageSync('token')
+					uni.removeStorageSync('userInfo')
+					
+					// 清除钱包相关数据
+					uni.removeStorageSync('walletAddress')
+					uni.removeStorageSync('loginType')
+					
+					// #ifdef H5
+					// 断开 WalletConnect 连接并清除浏览器缓存
+					try {
+						const { walletConnection } = await import('../../utils/wallet-connection-uniapp.js')
+						if (walletConnection) {
+							await walletConnection.disconnect()
+							console.log('✅ WalletConnect 连接已断开')
+						}
+					} catch (error) {
+						console.warn('断开 WalletConnect 连接失败:', error)
+					}
+					
+					// 清除浏览器 localStorage 中的 WalletConnect 缓存
+					try {
+						if (typeof window !== 'undefined' && window.localStorage) {
+							// 清除 WalletConnect v1 和 v2 的缓存
+							window.localStorage.removeItem('walletconnect')
+							window.localStorage.removeItem('walletconnect@2')
+							// 清除 Wagmi 的缓存
+							const wagmiKeys = Object.keys(window.localStorage).filter(key => 
+								key.startsWith('wagmi') || key.startsWith('wc@')
+							)
+							wagmiKeys.forEach(key => {
+								window.localStorage.removeItem(key)
+							})
+							console.log('✅ WalletConnect 浏览器缓存已清除')
+						}
+					} catch (error) {
+						console.warn('清除 WalletConnect 浏览器缓存失败:', error)
+					}
+					// #endif
+					
+					console.log('✅ 已清除所有登录数据和钱包数据')
+					
+					uni.hideLoading()
+					uni.showToast({
+						title: '已退出登录',
+						icon: 'success'
 					})
-				}, 1500)
+					
+					// 跳转到登录页
+					setTimeout(() => {
+						uni.reLaunch({
+							url: '/pages/login/login'
+						})
+					}, 1500)
+				} catch (error) {
+					uni.hideLoading()
+					console.error('退出登录失败:', error)
+					uni.showToast({
+						title: '退出登录失败',
+						icon: 'none'
+					})
+				}
 			}
 		}
 	})
@@ -1123,6 +1174,10 @@ const userHeaderStyle = computed(() => {
 
 .menu-icon.blockchain {
 	background: linear-gradient(135deg, rgba(155, 89, 182, 0.1) 0%, rgba(142, 68, 173, 0.05) 100%);
+}
+
+.menu-icon.scan {
+	background: linear-gradient(135deg, rgba(39, 174, 96, 0.1) 0%, rgba(46, 204, 113, 0.05) 100%);
 }
 
 .menu-icon.ai {

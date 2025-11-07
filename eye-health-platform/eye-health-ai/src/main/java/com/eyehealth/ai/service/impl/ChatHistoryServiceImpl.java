@@ -116,7 +116,7 @@ public class ChatHistoryServiceImpl extends ServiceImpl<ChatHistoryMapper, ChatH
     public List<ChatHistory> getSessionChatHistory(Long sessionId) {
         QueryWrapper<ChatHistory> queryWrapper = new QueryWrapper<>();
         queryWrapper.eq("session_id", sessionId);
-        queryWrapper.orderByAsc("created_at");
+        queryWrapper.orderByAsc("created_time");
         return list(queryWrapper);
     }
 

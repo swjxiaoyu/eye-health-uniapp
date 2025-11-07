@@ -92,6 +92,12 @@
             <artifactId>jjwt-jackson</artifactId>
         </dependency>
 
+        <!-- Web3j - 用于签名验证 -->
+        <dependency>
+            <groupId>org.web3j</groupId>
+            <artifactId>core</artifactId>
+        </dependency>
+
         <!-- Spring Boot Test -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
