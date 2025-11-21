@@ -1,35 +1,28 @@
 package com.eyehealth.coupon.entity;
 
-import com.baomidou.mybatisplus.annotation.IdType;
-import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.eyehealth.common.entity.BaseEntity;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
- * 优惠券实体类
+ * 优惠券实体
  */
 @Data
+@EqualsAndHashCode(callSuper = true)
 @TableName("coupon")
-public class Coupon {
-    
-    @TableId(type = IdType.AUTO)
-    private Long id;
+public class Coupon extends BaseEntity {
     
     /**
      * 优惠券名称
      */
     private String name;
-
-    /**
-     * 券码（可选）
-     */
-    private String code;
     
     /**
-     * 优惠券类型：1-满减券，2-折扣券，3-免邮券
+     * 类型 1-满减券 2-折扣券 3-代金券
      */
     private Integer type;
     
@@ -54,16 +47,6 @@ public class Coupon {
     private BigDecimal maxDiscount;
     
     /**
-     * 优惠券描述
-     */
-    private String description;
-    
-    /**
-     * 优惠券状态：0-未发布，1-已发布，2-已下架
-     */
-    private Integer status;
-    
-    /**
      * 发放总数
      */
     private Integer totalCount;
@@ -84,17 +67,15 @@ public class Coupon {
     private LocalDateTime validEndTime;
     
     /**
-     * 创建时间
+     * 状态 0-禁用 1-启用
      */
-    private LocalDateTime createdTime;
-    
-    /**
-     * 更新时间
-     */
-    private LocalDateTime updatedTime;
-    
-    /**
-     * 是否删除：0-未删除，1-已删除
-     */
-    private Integer deleted;
+    private Integer status;
 }
+
+
+
+
+
+
+
+

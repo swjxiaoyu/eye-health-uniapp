@@ -48,3 +48,11 @@ public interface BannerMapper {
     int incrementClickCount(@Param("id") Long id);
 }
 
+
+
+
+
+
+
+
+

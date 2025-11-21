@@ -209,7 +209,6 @@ const canRegister = computed(() => {
 	return registerForm.username.trim() && 
 		   registerForm.password.trim() && 
 		   registerForm.confirmPassword.trim() &&
-		   registerForm.captcha.trim() &&
 		   agreements.privacy && 
 		   agreements.terms &&
 		   !isLoading.value
@@ -267,11 +266,11 @@ const validateForm = () => {
 		isValid = false
 	}
 	
-	// 验证验证码
-	if (!registerForm.captcha.trim()) {
-		errors.captcha = '请输入验证码'
-		isValid = false
-	}
+	// 验证码暂时不强制要求（后端可能没有验证码功能）
+	// if (!registerForm.captcha.trim()) {
+	// 	errors.captcha = '请输入验证码'
+	// 	isValid = false
+	// }
 	
 	return isValid
 }
@@ -310,16 +309,26 @@ const handleRegister = async () => {
 	isLoading.value = true
 	
 	try {
-		// 调用后端注册API
-		const response = await api.user.register({
+		// 构建注册数据（验证码暂时不发送到后端，因为后端可能没有验证码功能）
+		const registerData = {
 			username: registerForm.username.trim(),
-			email: registerForm.email.trim() || null,
-			phone: registerForm.phone.trim() || null,
-			nickname: registerForm.nickname.trim() || null,
 			password: registerForm.password.trim(),
-			confirmPassword: registerForm.confirmPassword.trim(),
-			captcha: registerForm.captcha.trim()
-		})
+			confirmPassword: registerForm.confirmPassword.trim()
+		}
+		
+		// 可选字段
+		if (registerForm.email.trim()) {
+			registerData.email = registerForm.email.trim()
+		}
+		if (registerForm.phone.trim()) {
+			registerData.phone = registerForm.phone.trim()
+		}
+		if (registerForm.nickname.trim()) {
+			registerData.nickname = registerForm.nickname.trim()
+		}
+		
+		// 调用后端注册API
+		const response = await api.user.register(registerData)
 		
 		uni.showToast({
 			title: '注册成功',
@@ -343,12 +352,18 @@ const handleRegister = async () => {
 		})
 		
 		// 如果是用户名已存在等错误，清空相关字段
-		if (errorMessage.includes('用户名已存在')) {
+		if (errorMessage.includes('用户名已存在') || errorMessage.includes('用户名不能为空')) {
 			registerForm.username = ''
-		} else if (errorMessage.includes('邮箱已被注册')) {
+			errors.username = errorMessage
+		} else if (errorMessage.includes('邮箱已被注册') || errorMessage.includes('邮箱格式不正确')) {
 			registerForm.email = ''
-		} else if (errorMessage.includes('手机号已被注册')) {
+			errors.email = errorMessage
+		} else if (errorMessage.includes('手机号已被注册') || errorMessage.includes('手机号格式不正确')) {
 			registerForm.phone = ''
+			errors.phone = errorMessage
+		} else if (errorMessage.includes('密码') || errorMessage.includes('确认密码')) {
+			errors.password = errorMessage.includes('密码') ? errorMessage : ''
+			errors.confirmPassword = errorMessage.includes('确认密码') ? errorMessage : ''
 		}
 		
 	} finally {

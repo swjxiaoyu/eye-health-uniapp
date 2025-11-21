@@ -10,33 +10,20 @@ import java.math.BigDecimal;
 @Data
 public class OrderGoodsVO {
     
-    /**
-     * 商品ID
-     */
+    private Long id;
+    private Long orderId;
     private Long goodsId;
-    
-    /**
-     * 商品名称
-     */
     private String goodsName;
-    
-    /**
-     * 商品图片
-     */
     private String goodsImage;
-    
-    /**
-     * 商品单价
-     */
     private BigDecimal goodsPrice;
-    
-    /**
-     * 购买数量
-     */
     private Integer quantity;
-    
-    /**
-     * 小计金额
-     */
     private BigDecimal totalPrice;
 }
+
+
+
+
+
+
+
+

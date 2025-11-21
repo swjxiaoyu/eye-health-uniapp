@@ -178,28 +178,41 @@
 			<view v-if="cartCount > 0" class="cart-badge">{{ cartCount }}</view>
 		</view> -->
 		
-		<!-- 自定义底部导航栏 -->
-		<custom-tabbar />
+		<!-- 自定义底部导航栏 - 暂时注释掉，测试是否是它导致的问题 -->
+		<!-- <custom-tabbar /> -->
 	</view>
 </template>
 
 <script setup>
+console.log('[Index] 脚本开始加载')
+
 import { ref, reactive, onMounted, onUnmounted, h } from 'vue'
 import { navigation } from '@/utils/navigation.js'
 import { api } from '@/utils/api.js'
 // ElementPlus 图标
 import { Folder, Camera, ShoppingCart, Box, User, Service, MagicStick } from '@element-plus/icons-vue'
 
+console.log('[Index] 所有模块导入完成')
+
 // 图标渲染函数
-const renderIcon = (IconComponent) => {
-	return h(IconComponent, { 
-		class: 'icon-svg', 
-		style: { 
-			width: '48rpx', 
-			height: '48rpx', 
-			color: '#333' 
-		} 
-	})
+const renderIcon = (IconComponent, size = 48, color = '#333') => {
+	try {
+		if (!IconComponent) {
+			console.warn('[Index] IconComponent 为空')
+			return h('view', { style: { width: size + 'rpx', height: size + 'rpx' } })
+		}
+		return h(IconComponent, { 
+			class: 'icon-svg', 
+			style: { 
+				width: size + 'rpx', 
+				height: size + 'rpx', 
+				color: color 
+			} 
+		})
+	} catch (error) {
+		console.error('[Index] 渲染图标失败:', error)
+		return h('view', { style: { width: size + 'rpx', height: size + 'rpx', background: '#ccc' } })
+	}
 }
 
 // 响应式数据
@@ -377,28 +390,59 @@ const loadBanners = async () => {
 
 // 生命周期
 onMounted(() => {
-	// 检查登录状态
-	checkLoginStatus()
-	// 加载轮播图
-	loadBanners()
-	// 加载推荐产品
-	loadRecommendedProducts()
-	// 加载购物车数量
-	loadCartCount()
-	// 加载健康档案统计
-	loadHealthStats()
+	console.log('[Index] onMounted 开始执行')
 	
-	// 监听购物车数量变化事件
-	uni.$on('cartCountChanged', () => {
-		console.log('首页收到购物车数量变化事件，重新加载购物车数量')
-		loadCartCount()
-	})
-	
-	// 监听健康档案更新事件
-	uni.$on('healthRecordUpdated', () => {
-		console.log('首页收到健康档案更新事件，重新加载统计数据')
-		loadHealthStats()
-	})
+	// 延迟初始化，确保页面先渲染
+	setTimeout(() => {
+		console.log('[Index] 延迟初始化开始')
+		try {
+			// 检查登录状态
+			checkLoginStatus().catch(err => {
+				console.error('[Index] 检查登录状态失败:', err)
+			})
+			// 加载轮播图
+			loadBanners().catch(err => {
+				console.error('[Index] 加载轮播图失败:', err)
+			})
+			// 加载推荐产品
+			loadRecommendedProducts().catch(err => {
+				console.error('[Index] 加载推荐产品失败:', err)
+			})
+			// 加载购物车数量
+			loadCartCount().catch(err => {
+				console.error('[Index] 加载购物车数量失败:', err)
+			})
+			// 加载健康档案统计
+			loadHealthStats().catch(err => {
+				console.error('[Index] 加载健康档案统计失败:', err)
+			})
+			
+			// 监听购物车数量变化事件
+			uni.$on('cartCountChanged', () => {
+				console.log('[Index] 收到购物车数量变化事件')
+				loadCartCount().catch(err => {
+					console.error('[Index] 重新加载购物车数量失败:', err)
+				})
+			})
+			
+			// 监听健康档案更新事件
+			uni.$on('healthRecordUpdated', () => {
+				console.log('[Index] 收到健康档案更新事件')
+				loadHealthStats().catch(err => {
+					console.error('[Index] 重新加载健康档案统计失败:', err)
+				})
+			})
+			
+			console.log('[Index] 初始化完成')
+		} catch (error) {
+			console.error('[Index] 初始化异常:', error)
+			uni.showToast({
+				title: '页面加载异常: ' + (error.message || '未知错误'),
+				icon: 'none',
+				duration: 3000
+			})
+		}
+	}, 100) // 延迟100ms执行，确保页面先渲染
 })
 
 onUnmounted(() => {
@@ -700,6 +744,8 @@ const loadHealthStats = async () => {
 	min-height: 100vh;
 	background-color: #f5f5f5;
 	padding-bottom: 100rpx;
+	width: 100%;
+	box-sizing: border-box;
 }
 
 /* 头部样式 */

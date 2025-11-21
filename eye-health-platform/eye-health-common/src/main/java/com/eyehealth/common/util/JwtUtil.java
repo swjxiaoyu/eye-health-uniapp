@@ -2,11 +2,12 @@ package com.eyehealth.common.util;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.security.Keys;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
+import java.nio.charset.StandardCharsets;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
@@ -17,99 +18,82 @@ import java.util.Map;
 @Component
 public class JwtUtil {
     
-    // JWT密钥，实际项目中应该从配置文件读取
-    private static final String SECRET_KEY = "eye-health-platform-jwt-secret-key-2024";
+    @Value("${jwt.secret:eye-health-platform-secret-key-2024}")
+    private String secret;
     
-    // token过期时间（24小时）
-    private static final long EXPIRATION_TIME = 24 * 60 * 60 * 1000;
+    @Value("${jwt.expiration:86400000}") // 默认24小时
+    private Long expiration;
     
     /**
-     * 生成JWT token
+     * 生成Token
      */
     public String generateToken(Long userId, String username) {
         Map<String, Object> claims = new HashMap<>();
         claims.put("userId", userId);
         claims.put("username", username);
-        
         return createToken(claims, username);
     }
     
     /**
-     * 创建token
+     * 创建Token
      */
     private String createToken(Map<String, Object> claims, String subject) {
         Date now = new Date();
-        Date expiration = new Date(now.getTime() + EXPIRATION_TIME);
+        Date expiryDate = new Date(now.getTime() + expiration);
+        
+        SecretKey key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
         
         return Jwts.builder()
-                .setClaims(claims)
-                .setSubject(subject)
-                .setIssuedAt(now)
-                .setExpiration(expiration)
-                .signWith(getSignKey(), SignatureAlgorithm.HS256)
+                .claims(claims)
+                .subject(subject)
+                .issuedAt(now)
+                .expiration(expiryDate)
+                .signWith(key)
                 .compact();
     }
     
     /**
-     * 从token中获取用户ID
+     * 从Token中获取Claims
+     */
+    public Claims getClaimsFromToken(String token) {
+        SecretKey key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+        return Jwts.parser()
+                .verifyWith(key)
+                .build()
+                .parseSignedClaims(token)
+                .getPayload();
+    }
+    
+    /**
+     * 从Token中获取用户ID
      */
     public Long getUserIdFromToken(String token) {
-        try {
-            Claims claims = getClaimsFromToken(token);
-            return claims.get("userId", Long.class);
-        } catch (Exception e) {
-            return null;
+        Claims claims = getClaimsFromToken(token);
+        Object userId = claims.get("userId");
+        if (userId instanceof Integer) {
+            return ((Integer) userId).longValue();
         }
+        return (Long) userId;
     }
     
     /**
-     * 从token中获取用户名
+     * 从Token中获取用户名
      */
     public String getUsernameFromToken(String token) {
-        try {
-            Claims claims = getClaimsFromToken(token);
-            return claims.getSubject();
-        } catch (Exception e) {
-            return null;
-        }
+        Claims claims = getClaimsFromToken(token);
+        return claims.getSubject();
     }
     
     /**
-     * 验证token是否有效
+     * 验证Token是否有效
      */
-    public boolean validateToken(String token) {
+    public Boolean validateToken(String token) {
         try {
             Claims claims = getClaimsFromToken(token);
-            return !isTokenExpired(claims);
+            return !claims.getExpiration().before(new Date());
         } catch (Exception e) {
             return false;
         }
     }
-    
-    /**
-     * 从token中获取Claims
-     */
-    private Claims getClaimsFromToken(String token) {
-        return Jwts.parserBuilder()
-                .setSigningKey(getSignKey())
-                .build()
-                .parseClaimsJws(token)
-                .getBody();
-    }
-    
-    /**
-     * 检查token是否过期
-     */
-    private boolean isTokenExpired(Claims claims) {
-        Date expiration = claims.getExpiration();
-        return expiration.before(new Date());
-    }
-    
-    /**
-     * 获取签名密钥
-     */
-    private SecretKey getSignKey() {
-        byte[] keyBytes = SECRET_KEY.getBytes();
-        return Keys.hmacShaKeyFor(keyBytes);
-    }
 }
+

@@ -278,7 +278,7 @@ import { onShow } from '@dcloudio/uni-app'
 import { api } from '@/utils/api.js'
 import { navigation } from '@/utils/navigation.js'
 // ElementPlus 图标
-import { Document, Edit, Delete, Plus } from '@element-plus/icons-vue'
+import { Document, Edit, Delete, Plus, Folder } from '@element-plus/icons-vue'
 
 // 图标渲染函数
 const renderIcon = (IconComponent, size = 28, color = '#333') => {

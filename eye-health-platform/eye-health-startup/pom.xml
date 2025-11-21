@@ -14,8 +14,8 @@
     <artifactId>eye-health-startup</artifactId>
     <packaging>jar</packaging>
     <name>Eye Health Startup</name>
-    <description>启动模块 - 应用启动入口</description>
-    
+    <description>启动模块 - 项目启动入口</description>
+
     <dependencies>
         <!-- 公共模块 -->
         <dependency>
@@ -30,13 +30,6 @@
             <artifactId>eye-health-user</artifactId>
             <version>1.0.0</version>
         </dependency>
-        
-        <!-- 认证模块 - 暂时移除Spring Security -->
-        <!-- <dependency>
-            <groupId>com.eyehealth</groupId>
-            <artifactId>eye-health-auth</artifactId>
-            <version>1.0.0</version>
-        </dependency> -->
         
         <!-- 商品模块 -->
         <dependency>
@@ -59,14 +52,7 @@
             <version>1.0.0</version>
         </dependency>
         
-        <!-- 支付模块 -->
-        <dependency>
-            <groupId>com.eyehealth</groupId>
-            <artifactId>eye-health-pay</artifactId>
-            <version>1.0.0</version>
-        </dependency>
-        
-        <!-- 健康档案模块 -->
+        <!-- 健康模块 -->
         <dependency>
             <groupId>com.eyehealth</groupId>
             <artifactId>eye-health-health</artifactId>
@@ -80,38 +66,10 @@
             <version>1.0.0</version>
         </dependency>
         
-        <!-- 溯源模块 -->
-        <dependency>
-            <groupId>com.eyehealth</groupId>
-            <artifactId>eye-health-trace</artifactId>
-            <version>1.0.0</version>
-        </dependency>
-        
-        <!-- 钱包模块 -->
-        <dependency>
-            <groupId>com.eyehealth</groupId>
-            <artifactId>eye-health-wallet</artifactId>
-            <version>1.0.0</version>
-        </dependency>
-        
-        <!-- 通知模块 -->
-        <dependency>
-            <groupId>com.eyehealth</groupId>
-            <artifactId>eye-health-notification</artifactId>
-            <version>1.0.0</version>
-        </dependency>
-        
-        <!-- 文件上传模块 -->
+        <!-- 上传模块 -->
         <dependency>
             <groupId>com.eyehealth</groupId>
             <artifactId>eye-health-upload</artifactId>
-            <version>1.0.0</version>
-        </dependency>
-        
-        <!-- 管理后台模块 -->
-        <dependency>
-            <groupId>com.eyehealth</groupId>
-            <artifactId>eye-health-admin</artifactId>
             <version>1.0.0</version>
         </dependency>
     </dependencies>
@@ -121,6 +79,7 @@
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
+                <version>${spring-boot.version}</version>
                 <executions>
                     <execution>
                         <goals>
@@ -132,3 +91,11 @@
         </plugins>
     </build>
 </project>
+
+
+
+
+
+
+
+

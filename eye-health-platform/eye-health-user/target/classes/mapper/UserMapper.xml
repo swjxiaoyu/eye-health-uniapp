@@ -84,9 +84,9 @@
         AND deleted = 0
     </select>
 
-    <!-- 获取用户健康档案数量（只统计blockchain_health_record表） -->
+    <!-- 获取用户健康档案数量（统计eye_health_record表） -->
     <select id="getHealthRecordCount" resultType="int">
-        SELECT COUNT(*) FROM blockchain_health_record 
+        SELECT COUNT(*) FROM eye_health_record 
         WHERE user_id = #{userId} AND deleted = 0
     </select>
 

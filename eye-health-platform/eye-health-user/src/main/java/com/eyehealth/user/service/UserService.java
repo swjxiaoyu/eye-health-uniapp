@@ -29,17 +29,17 @@ public interface UserService {
     String walletLogin(WalletLoginDTO walletLoginDTO);
     
     /**
-     * 根据用户名查询用户
+     * 根据用户名查找用户
      */
     User findByUsername(String username);
     
     /**
-     * 根据邮箱查询用户
+     * 根据邮箱查找用户
      */
     User findByEmail(String email);
     
     /**
-     * 根据手机号查询用户
+     * 根据手机号查找用户
      */
     User findByPhone(String phone);
     
@@ -63,4 +63,11 @@ public interface UserService {
      */
     Map<String, Object> getUserStats(Long userId);
 }
+
+
+
+
+
+
+
 

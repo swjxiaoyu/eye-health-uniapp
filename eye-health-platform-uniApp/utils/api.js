@@ -1,8 +1,19 @@
 // API请求工具
-const BASE_URL = 'http://localhost:8080/api'
+// 导入配置（支持动态配置和不同环境）
+import { BASE_URL as CONFIG_BASE_URL } from './config.js'
+
+// 使用配置的 BASE_URL，如果没有配置则使用默认值
+const BASE_URL = CONFIG_BASE_URL || 'http://localhost:8080/api'
 
 // 开发环境配置
-const isDev = process.env.NODE_ENV === 'development'
+let isDev = false
+try {
+  // #ifdef H5
+  isDev = process.env.NODE_ENV === 'development'
+  // #endif
+} catch (e) {
+  isDev = false
+}
 
 // 获取当前用户ID
 const getCurrentUserId = () => {
@@ -13,12 +24,31 @@ const getCurrentUserId = () => {
 // 请求拦截器（导出供其他模块使用）
 export const request = (options) => {
 	return new Promise((resolve, reject) => {
+		let loadingShown = false
+		
 		// 添加loading
 		if (options.loading !== false) {
-			uni.showLoading({
-				title: options.loadingText || '请求中...',
-				mask: true
-			})
+			try {
+				uni.showLoading({
+					title: options.loadingText || '请求中...',
+					mask: true
+				})
+				loadingShown = true
+			} catch (e) {
+				console.warn('showLoading 失败:', e)
+			}
+		}
+		
+		// 确保 hideLoading 总是被调用
+		const hideLoadingSafe = () => {
+			if (loadingShown) {
+				try {
+					uni.hideLoading()
+					loadingShown = false
+				} catch (e) {
+					// 忽略 hideLoading 错误
+				}
+			}
 		}
 		
 		// 构建完整URL
@@ -27,6 +57,7 @@ export const request = (options) => {
 		// 构建请求头
 		const header = {
 			'Content-Type': 'application/json',
+			'ngrok-skip-browser-warning': 'true', // 跳过 ngrok 浏览器警告（如果使用 ngrok）
 			...options.header
 		}
 		
@@ -52,9 +83,9 @@ export const request = (options) => {
 			method: options.method || 'GET',
 			data: options.data,
 			header,
-			timeout: options.timeout || 10000,
+			timeout: options.timeout || 15000, // 增加超时时间到15秒
 			success: (res) => {
-				uni.hideLoading()
+				hideLoadingSafe()
 				
 				// 开发环境打印响应信息
 				if (isDev) {
@@ -65,15 +96,21 @@ export const request = (options) => {
 				if (res.statusCode === 200) {
 					if (res.data && res.data.code === 200) {
 						resolve(res.data)
-					} else {
-						// 业务错误
-						const errorMsg = res.data?.message || '请求失败'
-						uni.showToast({
-							title: errorMsg,
-							icon: 'none',
-							duration: 3000
-						})
+					} else if (res.data && res.data.code !== undefined && res.data.code !== 200) {
+						// 业务错误（有code但不是200）
+						const errorMsg = res.data?.message || '系统异常，请联系管理员'
+						// 如果设置了 showError: false，则不显示错误提示
+						if (options.showError !== false) {
+							uni.showToast({
+								title: errorMsg,
+								icon: 'none',
+								duration: 3000
+							})
+						}
 						reject(new Error(errorMsg))
+					} else {
+						// 没有code字段，可能是直接返回数据
+						resolve(res.data)
 					}
 				} else if (res.statusCode === 401) {
 					// 未授权，清除token并跳转登录
@@ -101,7 +138,7 @@ export const request = (options) => {
 				}
 			},
 			fail: (err) => {
-				uni.hideLoading()
+				hideLoadingSafe()
 				
 				// 开发环境打印错误信息
 				if (isDev) {
@@ -116,17 +153,24 @@ export const request = (options) => {
 						errorMsg = '跨域请求被阻止，请检查后端CORS配置'
 					} else if (err.errMsg.includes('timeout')) {
 						errorMsg = '请求超时，请重试'
-					} else if (err.errMsg.includes('fail')) {
-						errorMsg = '网络连接失败，请检查网络'
+					} else if (err.errMsg.includes('fail') || err.errMsg.includes('ERR_CONNECTION_REFUSED')) {
+						errorMsg = '无法连接到服务器，请检查后端服务是否运行'
 					}
 				}
 				
-				uni.showToast({
-					title: errorMsg,
-					icon: 'none',
-					duration: 3000
-				})
+				// 如果设置了 showError: false，则不显示错误提示
+				if (options.showError !== false) {
+					uni.showToast({
+						title: errorMsg,
+						icon: 'none',
+						duration: 3000
+					})
+				}
 				reject(new Error(errorMsg))
+			},
+			complete: () => {
+				// 确保在请求完成时关闭 loading
+				hideLoadingSafe()
 			}
 		})
 	})
@@ -159,10 +203,11 @@ export const api = {
 		},
 		
 		// 获取用户信息
-		getUserInfo() {
+		getUserInfo(options = {}) {
 			return request({
 				url: '/user/info',
-				method: 'GET'
+				method: 'GET',
+				...options
 			})
 		},
 		
@@ -177,10 +222,11 @@ export const api = {
 		},
 		
 		// 获取用户统计数据
-		getUserStats() {
+		getUserStats(options = {}) {
 			return request({
 				url: '/user/stats',
-				method: 'GET'
+				method: 'GET',
+				...options
 			})
 		},
 		
@@ -273,7 +319,8 @@ export const api = {
 		getGoodsCategories() {
 			return request({
 				url: '/goods/categories/list',
-				method: 'GET'
+				method: 'GET',
+				showError: false // 分类列表加载失败时不显示错误提示
 			})
 		},
 		
@@ -307,7 +354,9 @@ export const api = {
 		checkFavoriteStatus(goodsId) {
 			return request({
 				url: `/goods/favorites/${goodsId}/status`,
-				method: 'GET'
+				method: 'GET',
+				showError: false, // 收藏状态检查失败时不显示错误提示
+				loading: false // 不显示loading
 			})
 		},
 		

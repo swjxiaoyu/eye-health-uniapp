@@ -218,8 +218,24 @@
 
 <script setup>
 import { ref, reactive, computed, onMounted, h } from 'vue'
-import { formatAddress, formatTimestamp, getContract, getSigner, sendTransaction, waitForTransaction, checkNetwork } from '@/utils/blockchain'
-import { walletConnection } from '@/utils/wallet-connection-uniapp.js'
+// 暂时注释掉区块链相关导入，避免在 App 环境中访问全局对象
+// import { formatAddress, formatTimestamp, getContract, getSigner, sendTransaction, waitForTransaction, checkNetwork } from '@/utils/blockchain'
+// import { walletConnection } from '@/utils/wallet-connection-uniapp.js'
+
+// 使用空实现
+const formatAddress = (addr) => addr ? `${addr.slice(0, 6)}...${addr.slice(-4)}` : ''
+const formatTimestamp = (ts) => new Date(ts).toLocaleString('zh-CN')
+const getContract = async () => { throw new Error('区块链功能暂时禁用') }
+const getSigner = async () => { throw new Error('区块链功能暂时禁用') }
+const sendTransaction = async () => { throw new Error('区块链功能暂时禁用') }
+const waitForTransaction = async () => { throw new Error('区块链功能暂时禁用') }
+const checkNetwork = async () => false
+const walletConnection = {
+  mode: null,
+  currentAddress: null,
+  connect: async () => { throw new Error('区块链功能暂时禁用') },
+  disconnect: () => {}
+}
 import { api } from '@/utils/api'
 // ElementPlus 图标
 import { ArrowLeft, Connection, Plus, InfoFilled, Clock, Box, Document, Refresh, Lock, Check, Close, Link } from '@element-plus/icons-vue'

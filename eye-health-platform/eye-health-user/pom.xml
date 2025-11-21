@@ -14,8 +14,8 @@
     <artifactId>eye-health-user</artifactId>
     <packaging>jar</packaging>
     <name>Eye Health User</name>
-    <description>用户模块 - 用户管理、个人中心</description>
-    
+    <description>用户模块 - 用户管理、认证</description>
+
     <dependencies>
         <!-- 公共模块 -->
         <dependency>
@@ -32,3 +32,4 @@
         </dependency>
     </dependencies>
 </project>
+

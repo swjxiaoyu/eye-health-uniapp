@@ -1,4 +1,17 @@
 {
+  "name": "eye-health-platform-uniapp",
+  "version": "1.0.0",
+  "description": "眼健康平台移动端应用",
+  "scripts": {
+    "dev:h5": "uni",
+    "dev:mp-weixin": "uni -p mp-weixin",
+    "dev:app": "uni -p app",
+    "build:h5": "uni build",
+    "build:mp-weixin": "uni build -p mp-weixin",
+    "build:app": "uni build -p app",
+    "build:app-android": "uni build -p app-android",
+    "build:app-ios": "uni build -p app-ios"
+  },
   "dependencies": {
     "@element-plus/icons-vue": "^2.3.2",
     "@reown/appkit": "^1.8.11",
@@ -15,7 +28,10 @@
     "vue": "^3.5.22"
   },
   "devDependencies": {
-    "@vitejs/plugin-vue": "^6.0.1",
-    "vite": "^7.1.11"
+    "@dcloudio/uni-app": "^2.0.2-4080420251103001",
+    "@dcloudio/uni-components": "^3.0.0-alpha-3000020210521001",
+    "@dcloudio/vite-plugin-uni": "^3.0.0-alpha-4080620251107001",
+    "@vitejs/plugin-vue": "^5.0.0",
+    "vite": "^5.2.8"
   }
 }

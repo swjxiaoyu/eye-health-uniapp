@@ -330,6 +330,7 @@ const logout = async () => {
 					}
 					
 					// 清除浏览器 localStorage 中的 WalletConnect 缓存
+					// #ifdef H5
 					try {
 						if (typeof window !== 'undefined' && window.localStorage) {
 							// 清除 WalletConnect v1 和 v2 的缓存
@@ -347,6 +348,7 @@ const logout = async () => {
 					} catch (error) {
 						console.warn('清除 WalletConnect 浏览器缓存失败:', error)
 					}
+					// #endif
 					// #endif
 					
 					console.log('✅ 已清除所有登录数据和钱包数据')
@@ -377,10 +379,14 @@ const logout = async () => {
 }
 
 // 生命周期
-onMounted(() => {
-	// 检查登录状态
-	if (!checkLoginAndRedirect(false)) {
+onMounted(async () => {
+	// 检查登录状态（异步）
+	const isLoggedIn = await checkLoginAndRedirect(false)
+	console.log('onMounted - 登录状态检查结果:', isLoggedIn)
+	
+	if (!isLoggedIn) {
 		// 未登录，会跳转到登录页
+		console.log('onMounted - 用户未登录，准备跳转到登录页')
 		return
 	}
 	
@@ -390,12 +396,16 @@ onMounted(() => {
 })
 
 // 页面显示时自动刷新数据面板
-onShow(() => {
+onShow(async () => {
 	console.log('个人中心页面显示，自动刷新数据面板')
 	
-	// 检查登录状态
-	if (!checkLoginAndRedirect(false)) {
+	// 检查登录状态（异步）
+	const isLoggedIn = await checkLoginAndRedirect(false)
+	console.log('登录状态检查结果:', isLoggedIn)
+	
+	if (!isLoggedIn) {
 		// 未登录，会跳转到登录页
+		console.log('用户未登录，准备跳转到登录页')
 		return
 	}
 	
@@ -436,9 +446,12 @@ const loadUserInfo = async (forceRefresh = false) => {
 			})
 		}
 		
-		// 然后从服务器获取最新信息
-		const response = await api.user.getUserInfo()
-		const userData = response.data
+		// 然后从服务器获取最新信息（不显示错误提示，使用本地数据作为后备）
+		const response = await api.user.getUserInfo({
+			showError: false, // 不显示错误提示，静默失败
+			loading: false // 不显示loading，因为已经有本地数据
+		})
+		const userData = response?.data
 		
 		// 更新用户信息，包括背景图
 		if (userData) {
@@ -494,7 +507,10 @@ const loadUserStats = async (forceRefresh = false) => {
 		lastLoadTime.value = now
 		console.log(forceRefresh ? '开始强制刷新用户统计数据...' : '开始加载用户统计数据...')
 		
-		const response = await api.user.getUserStats()
+		const response = await api.user.getUserStats({
+			showError: false, // 不显示错误提示，静默失败
+			loading: false // 不显示loading
+		})
 		console.log('用户统计数据API响应:', response)
 		
 		if (response.data) {

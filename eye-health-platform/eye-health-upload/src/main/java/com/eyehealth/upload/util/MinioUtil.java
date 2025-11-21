@@ -1,161 +1,150 @@
 package com.eyehealth.upload.util;
 
-import com.eyehealth.upload.config.MinioConfig;
-import io.minio.*;
-import io.minio.http.Method;
-import io.minio.errors.*;
+import io.minio.BucketExistsArgs;
+import io.minio.MakeBucketArgs;
+import io.minio.MinioClient;
+import io.minio.PutObjectArgs;
+import io.minio.RemoveObjectArgs;
+import io.minio.SetBucketPolicyArgs;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.IOException;
 import java.io.InputStream;
-import java.security.InvalidKeyException;
-import java.security.NoSuchAlgorithmException;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
+import java.text.SimpleDateFormat;
+import java.util.Date;
 import java.util.UUID;
 
 /**
- * MinIO 工具类
+ * MinIO工具类
  */
 @Slf4j
 @Component
 public class MinioUtil {
-    
-    private final MinioClient minioClient;
-    private final MinioConfig minioConfig;
-    private final String bucketName = "eye";
-    
-    @Autowired
-    public MinioUtil(MinioClient minioClient, MinioConfig minioConfig) {
-        this.minioClient = minioClient;
-        this.minioConfig = minioConfig;
+
+    @Value("${minio.endpoint:http://localhost:9000}")
+    private String endpoint;
+
+    @Value("${minio.accessKey:minioadmin}")
+    private String accessKey;
+
+    @Value("${minio.secretKey:minioadmin}")
+    private String secretKey;
+
+    @Value("${minio.bucketName:eye-health}")
+    private String bucketName;
+
+    private MinioClient minioClient;
+
+    /**
+     * 获取MinioClient实例
+     */
+    private MinioClient getMinioClient() {
+        if (minioClient == null) {
+            minioClient = MinioClient.builder()
+                    .endpoint(endpoint)
+                    .credentials(accessKey, secretKey)
+                    .build();
+        }
+        return minioClient;
     }
-    
+
+    /**
+     * 确保bucket存在
+     */
+    private void ensureBucketExists() throws Exception {
+        MinioClient client = getMinioClient();
+        boolean found = client.bucketExists(BucketExistsArgs.builder().bucket(bucketName).build());
+        if (!found) {
+            client.makeBucket(MakeBucketArgs.builder().bucket(bucketName).build());
+            log.info("创建bucket: {}", bucketName);
+        }
+    }
+
     /**
      * 上传文件
-     * 
-     * @param file 文件
-     * @param folder 文件夹名称（如：goods-reviews）
-     * @return 文件URL
      */
-    public String uploadFile(MultipartFile file, String folder) {
-        try {
-            // 确保 bucket 存在
-            ensureBucketExists(bucketName);
-            
-            // 生成文件名
-            String fileName = generateFileName(file.getOriginalFilename());
-            String objectName = folder + "/" + fileName;
-            
-            // 获取文件输入流
-            InputStream inputStream = file.getInputStream();
-            
-            // 上传文件
-            minioClient.putObject(
+    public String uploadFile(MultipartFile file, String folder) throws Exception {
+        ensureBucketExists();
+
+        // 生成文件名
+        String originalFilename = file.getOriginalFilename();
+        String extension = "";
+        if (originalFilename != null && originalFilename.contains(".")) {
+            extension = originalFilename.substring(originalFilename.lastIndexOf("."));
+        }
+        String fileName = folder + "/" + new SimpleDateFormat("yyyy/MM/dd").format(new Date()) 
+                + "/" + UUID.randomUUID().toString().replace("-", "") + extension;
+
+        // 上传文件
+        MinioClient client = getMinioClient();
+        try (InputStream inputStream = file.getInputStream()) {
+            client.putObject(
                     PutObjectArgs.builder()
                             .bucket(bucketName)
-                            .object(objectName)
+                            .object(fileName)
                             .stream(inputStream, file.getSize(), -1)
                             .contentType(file.getContentType())
                             .build()
             );
-            
-            // 生成预签名URL（有效期为7天）用于访问私有文件
-            String url = minioClient.getPresignedObjectUrl(
-                    GetPresignedObjectUrlArgs.builder()
-                            .method(Method.GET)
-                            .bucket(bucketName)
-                            .object(objectName)
-                            .expiry(604800) // 7天有效期（秒）
-                            .build()
-            );
-            
-            log.info("文件上传成功: {}", url);
-            
-            return url;
-            
-        } catch (Exception e) {
-            log.error("文件上传失败: {}", e.getMessage(), e);
-            throw new RuntimeException("文件上传失败: " + e.getMessage());
         }
+
+        // 返回文件URL
+        String url = endpoint + "/" + bucketName + "/" + fileName;
+        log.info("文件上传成功: {}", url);
+        return url;
     }
-    
+
     /**
      * 删除文件
-     * 
-     * @param url 文件URL
      */
-    public void deleteFile(String url) {
-        try {
-            // 从URL中提取对象名称
-            String objectName = extractObjectNameFromUrl(url);
-            
-            minioClient.removeObject(
-                    RemoveObjectArgs.builder()
-                            .bucket(bucketName)
-                            .object(objectName)
-                            .build()
-            );
-            
-            log.info("文件删除成功: {}", url);
-            
-        } catch (Exception e) {
-            log.error("文件删除失败: {}", e.getMessage(), e);
-            throw new RuntimeException("文件删除失败: " + e.getMessage());
+    public void deleteFile(String url) throws Exception {
+        if (url == null || url.isEmpty()) {
+            throw new IllegalArgumentException("文件URL不能为空");
         }
-    }
-    
-    /**
-     * 确保 bucket 存在
-     */
-    private void ensureBucketExists(String bucketName) {
-        try {
-            boolean found = minioClient.bucketExists(BucketExistsArgs.builder().bucket(bucketName).build());
-            if (!found) {
-                minioClient.makeBucket(MakeBucketArgs.builder().bucket(bucketName).build());
-                log.info("创建 bucket: {}", bucketName);
-            }
-        } catch (Exception e) {
-            log.error("检查 bucket 失败: {}", e.getMessage(), e);
+
+        // 从URL中提取对象名称
+        String objectName = extractObjectNameFromUrl(url);
+        if (objectName == null || objectName.isEmpty()) {
+            throw new IllegalArgumentException("无法从URL中提取对象名称: " + url);
         }
+
+        MinioClient client = getMinioClient();
+        client.removeObject(RemoveObjectArgs.builder()
+                .bucket(bucketName)
+                .object(objectName)
+                .build());
+
+        log.info("文件删除成功: {}", objectName);
     }
-    
-    /**
-     * 生成文件名
-     */
-    private String generateFileName(String originalFilename) {
-        String timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss"));
-        String extension = "";
-        
-        if (originalFilename != null && originalFilename.contains(".")) {
-            extension = originalFilename.substring(originalFilename.lastIndexOf("."));
-        }
-        
-        return timestamp + "_" + UUID.randomUUID().toString().substring(0, 8) + extension;
-    }
-    
+
     /**
      * 从URL中提取对象名称
-     * 支持普通URL和预签名URL
      */
     private String extractObjectNameFromUrl(String url) {
         try {
-            // 去除查询参数（预签名URL可能包含）
-            String cleanUrl = url.split("\\?")[0];
-            
-            // 查找bucket后面的路径
-            // 格式: http://host:port/bucket/object 或 /bucket/object
-            int bucketIndex = cleanUrl.indexOf("/" + bucketName + "/");
-            if (bucketIndex != -1) {
-                return cleanUrl.substring(bucketIndex + bucketName.length() + 2);
+            // 格式: http://localhost:9000/bucket-name/folder/file.ext
+            String prefix = endpoint + "/" + bucketName + "/";
+            if (url.startsWith(prefix)) {
+                return url.substring(prefix.length());
             }
+            // 如果URL不包含完整路径，尝试直接使用
+            if (url.contains(bucketName + "/")) {
+                int index = url.indexOf(bucketName + "/");
+                return url.substring(index + bucketName.length() + 1);
+            }
+            return url;
         } catch (Exception e) {
-            log.error("从URL提取对象名称失败: {}", e.getMessage());
+            log.error("提取对象名称失败: {}", e.getMessage());
+            return null;
         }
-        return url;
     }
 }
+
+
+
+
+
+
 

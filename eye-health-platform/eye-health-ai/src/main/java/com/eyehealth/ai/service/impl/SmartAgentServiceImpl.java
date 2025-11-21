@@ -71,6 +71,14 @@ public class SmartAgentServiceImpl implements SmartAgentService {
     @Override
     public Flux<ServerSentEvent<String>> smartChatStream(String message, Long userId, Long sessionId, List<String> fileUrls) {
         try {
+            // 检查 chatClient 是否已注入
+            if (chatClient == null) {
+                log.error("chatClient 未注入，无法处理聊天请求");
+                return Flux.just(ServerSentEvent.<String>builder("AI服务未正确配置，请联系管理员")
+                        .event("error")
+                        .build());
+            }
+            
             // 1. 获取上下文（和 sync 逻辑一致）
             List<Map<String, Object>> context = getSessionContext(sessionId);
             String intent = analyzeUserIntent(message);

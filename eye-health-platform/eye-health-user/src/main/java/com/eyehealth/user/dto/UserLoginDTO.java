@@ -1,8 +1,7 @@
 package com.eyehealth.user.dto;
 
-import lombok.Data;
-
 import jakarta.validation.constraints.NotBlank;
+import lombok.Data;
 
 /**
  * 用户登录DTO
@@ -21,14 +20,7 @@ public class UserLoginDTO {
      */
     @NotBlank(message = "密码不能为空")
     private String password;
-    
-    /**
-     * 验证码
-     */
-    private String captcha;
-    
-    /**
-     * 记住我
-     */
-    private Boolean rememberMe = false;
 }
+
+
+

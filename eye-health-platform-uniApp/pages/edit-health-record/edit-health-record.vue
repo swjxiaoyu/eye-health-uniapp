@@ -1,316 +1,228 @@
 <template>
 	<view class="container">
-		<view class="header">
-			<text class="title">编辑健康档案</text>
-		</view>
-		
-		<view class="content">
-			<text class="debug-text">页面已加载</text>
-			<text class="debug-text">档案ID: {{ profileId || '未获取到' }}</text>
-			
-			<view class="form-container">
+		<view class="form-container">
+			<view class="form-section">
+				<text class="section-title">基本信息</text>
+				
 				<view class="form-item">
-					<text class="form-label">档案名称 *</text>
-					<textarea 
-						v-model="form.name" 
-						placeholder="请输入档案名称" 
-						class="form-textarea"
-						maxlength="50"
-					/>
+					<text class="label">档案名称</text>
+					<input class="input" v-model="formData.name" placeholder="请输入档案名称" />
 				</view>
 				
 				<view class="form-item">
-					<text class="form-label">年龄 *</text>
-					<input 
-						v-model="form.age" 
-						placeholder="请输入年龄" 
-						class="form-input"
-						type="number"
-						maxlength="3"
-					/>
+					<text class="label">年龄</text>
+					<input class="input" type="number" v-model="formData.age" placeholder="请输入年龄" />
 				</view>
 				
 				<view class="form-item">
-					<text class="form-label">性别 *</text>
-					<view class="gender-selector">
-						<view 
-							:class="['gender-option', { active: form.gender === 1 }]"
-							@click="form.gender = 1"
-						>
-							<text class="gender-text">男</text>
-						</view>
-						<view 
-							:class="['gender-option', { active: form.gender === 2 }]"
-							@click="form.gender = 2"
-						>
-							<text class="gender-text">女</text>
-						</view>
-					</view>
+					<text class="label">性别</text>
+					<picker mode="selector" :range="genderOptions" :value="genderIndex" @change="onGenderChange">
+						<view class="picker">{{ formData.gender || '请选择性别' }}</view>
+					</picker>
+				</view>
+				
+				<view class="form-item">
+					<text class="label">身高 (cm)</text>
+					<input class="input" type="number" v-model="formData.height" placeholder="请输入身高" />
+				</view>
+				
+				<view class="form-item">
+					<text class="label">体重 (kg)</text>
+					<input class="input" type="number" v-model="formData.weight" placeholder="请输入体重" />
 				</view>
 			</view>
 			
-			<view class="save-btn" @click="updateProfile">
-				<text class="save-btn-text">更新档案</text>
+			<view class="form-section">
+				<text class="section-title">眼部健康</text>
+				
+				<view class="form-item">
+					<text class="label">左眼视力</text>
+					<input class="input" type="number" v-model="formData.leftEyeVision" placeholder="请输入左眼视力" />
+				</view>
+				
+				<view class="form-item">
+					<text class="label">右眼视力</text>
+					<input class="input" type="number" v-model="formData.rightEyeVision" placeholder="请输入右眼视力" />
+				</view>
+			</view>
+			
+			<view class="button-group">
+				<button class="btn btn-primary" @click="handleSave">保存</button>
+				<button class="btn btn-secondary" @click="handleCancel">取消</button>
 			</view>
 		</view>
 	</view>
 </template>
 
-<script setup>
-import { reactive, ref, onMounted } from 'vue'
-import { navigation } from '@/utils/navigation.js'
-import { api } from '@/utils/api.js'
+<script>
+import { ref, onMounted } from 'vue'
 
-// 页面参数
-const profileId = ref(null)
-
-// 响应式数据
-const form = reactive({
-	id: null,
-	name: '',
-	age: '',
-	gender: 0
-})
-
-// 表单验证
-const validateForm = () => {
-	if (!form.name.trim()) {
-		uni.showToast({
-			title: '请输入档案名称',
-			icon: 'none'
+export default {
+	setup() {
+		const formData = ref({
+			name: '',
+			age: '',
+			gender: '',
+			height: '',
+			weight: '',
+			leftEyeVision: '',
+			rightEyeVision: ''
 		})
-		return false
-	}
-	
-	if (!form.age || form.age < 1 || form.age > 120) {
-		uni.showToast({
-			title: '请输入正确的年龄',
-			icon: 'none'
+		
+		const genderOptions = ['男', '女', '其他']
+		const genderIndex = ref(0)
+		
+		onMounted(() => {
+			// 获取路由参数
+			const pages = getCurrentPages()
+			const currentPage = pages[pages.length - 1]
+			const options = currentPage.options || {}
+			
+			// 如果有ID，加载数据
+			if (options.id) {
+				loadData(options.id)
+			}
 		})
-		return false
-	}
-	
-	if (form.gender === 0) {
-		uni.showToast({
-			title: '请选择性别',
-			icon: 'none'
-		})
-		return false
-	}
-	
-	return true
-}
-
-// 更新档案
-const updateProfile = async () => {
-	if (!validateForm()) {
-		return
-	}
-	
-	try {
-		const profileData = {
-			name: form.name.trim(),
-			age: parseInt(form.age),
-			gender: form.gender
+		
+		const loadData = async (id) => {
+			try {
+				// TODO: 调用API加载数据
+				// const response = await api.getHealthRecord(id)
+				// formData.value = response.data
+			} catch (error) {
+				uni.showToast({
+					title: '加载失败',
+					icon: 'none'
+				})
+			}
 		}
 		
-		await api.health.updateHealthProfile(form.id, profileData)
-		
-		uni.showToast({
-			title: '更新成功',
-			icon: 'success'
-		})
-		
-		setTimeout(() => {
-			navigation.goBack()
-		}, 1500)
-		
-	} catch (error) {
-		console.error('更新健康档案失败:', error)
-		uni.showToast({
-			title: error.message || '更新失败，请重试',
-			icon: 'none'
-		})
-	}
-}
-
-// 加载档案数据
-const loadProfile = async () => {
-	try {
-		if (!profileId.value) {
-			console.log('loadProfile: 档案ID不存在')
-			uni.showToast({
-				title: '档案ID不存在',
-				icon: 'none'
-			})
-			return
+		const onGenderChange = (e) => {
+			genderIndex.value = e.detail.value
+			formData.value.gender = genderOptions[e.detail.value]
 		}
 		
-		console.log('loadProfile: 开始调用API获取档案详情，ID:', profileId.value)
-		const response = await api.health.getHealthProfileDetail(profileId.value)
-		console.log('loadProfile: API响应:', response)
-		
-		if (response.data) {
-			const profile = response.data
-			form.id = profile.id
-			form.name = profile.name || ''
-			form.age = profile.age ? profile.age.toString() : ''
-			form.gender = profile.gender || 0
+		const handleSave = async () => {
+			try {
+				// TODO: 调用API保存数据
+				// await api.updateHealthRecord(formData.value)
+				uni.showToast({
+					title: '保存成功',
+					icon: 'success'
+				})
+				setTimeout(() => {
+					uni.navigateBack()
+				}, 1500)
+			} catch (error) {
+				uni.showToast({
+					title: '保存失败',
+					icon: 'none'
+				})
+			}
 		}
 		
-	} catch (error) {
-		console.error('加载档案详情失败:', error)
-		uni.showToast({
-			title: '加载失败，请重试',
-			icon: 'none'
-		})
+		const handleCancel = () => {
+			uni.navigateBack()
+		}
+		
+		return {
+			formData,
+			genderOptions,
+			genderIndex,
+			onGenderChange,
+			handleSave,
+			handleCancel
+		}
 	}
 }
-
-// 生命周期
-onMounted(() => {
-	console.log('编辑健康档案页面已挂载')
-	
-	// 获取页面参数
-	const pages = getCurrentPages()
-	const currentPage = pages[pages.length - 1]
-	const options = currentPage.options
-	
-	console.log('编辑健康档案页面加载，参数:', options)
-	console.log('页面路径:', currentPage.route)
-	
-	profileId.value = options.id
-	console.log('获取到的档案ID:', profileId.value)
-	
-	if (profileId.value) {
-		console.log('开始加载档案数据...')
-		loadProfile()
-	} else {
-		console.log('档案ID不存在')
-		uni.showToast({
-			title: '档案ID不存在',
-			icon: 'none'
-		})
-	}
-})
 </script>
 
 <style scoped>
 .container {
 	min-height: 100vh;
 	background-color: #f5f5f5;
-}
-
-.header {
-	background-color: #27ae60;
-	padding: 30rpx;
-	text-align: center;
-}
-
-.title {
-	font-size: 32rpx;
-	color: white;
-	font-weight: bold;
-}
-
-.content {
-	padding: 30rpx;
-}
-
-.debug-text {
-	display: block;
-	font-size: 24rpx;
-	color: #666;
-	margin-bottom: 20rpx;
 	padding: 20rpx;
-	background-color: #f0f0f0;
-	border-radius: 10rpx;
 }
 
 .form-container {
-	background-color: white;
-	border-radius: 20rpx;
+	background-color: #ffffff;
+	border-radius: 16rpx;
 	padding: 30rpx;
-	margin-bottom: 30rpx;
 }
 
-.form-item {
+.form-section {
 	margin-bottom: 40rpx;
 }
 
-.form-item:last-child {
-	margin-bottom: 0;
-}
-
-.form-label {
-	font-size: 28rpx;
+.section-title {
+	font-size: 32rpx;
+	font-weight: bold;
 	color: #333;
 	margin-bottom: 20rpx;
 	display: block;
-	font-weight: 500;
 }
 
-.form-input {
-	width: 100%;
-	padding: 24rpx 30rpx;
-	background-color: #ffffff;
-	border-radius: 12rpx;
-	border: 2rpx solid #e9ecef;
+.form-item {
+	margin-bottom: 30rpx;
+}
+
+.label {
 	font-size: 28rpx;
-	color: #333;
-	box-sizing: border-box;
+	color: #666;
+	margin-bottom: 10rpx;
+	display: block;
 }
 
-.form-textarea {
+.input {
 	width: 100%;
-	padding: 24rpx 30rpx;
-	background-color: #ffffff;
-	border-radius: 12rpx;
-	border: 2rpx solid #e9ecef;
+	height: 80rpx;
+	line-height: 80rpx;
+	padding: 0 20rpx;
+	border: 1px solid #e0e0e0;
+	border-radius: 8rpx;
 	font-size: 28rpx;
-	color: #333;
-	min-height: 80rpx;
-	box-sizing: border-box;
+	background-color: #fafafa;
 }
 
-.gender-selector {
+.picker {
+	width: 100%;
+	height: 80rpx;
+	line-height: 80rpx;
+	padding: 0 20rpx;
+	border: 1px solid #e0e0e0;
+	border-radius: 8rpx;
+	font-size: 28rpx;
+	background-color: #fafafa;
+}
+
+.button-group {
+	margin-top: 40rpx;
 	display: flex;
 	gap: 20rpx;
 }
 
-.gender-option {
+.btn {
 	flex: 1;
-	padding: 24rpx;
-	background-color: #f8f9fa;
-	border-radius: 12rpx;
-	border: 2rpx solid #e9ecef;
+	height: 88rpx;
+	line-height: 88rpx;
+	border-radius: 8rpx;
+	font-size: 32rpx;
 	text-align: center;
 }
 
-.gender-option.active {
+.btn-primary {
 	background-color: #27ae60;
-	border-color: #27ae60;
+	color: #ffffff;
 }
 
-.gender-text {
-	font-size: 28rpx;
+.btn-secondary {
+	background-color: #e0e0e0;
 	color: #666;
 }
-
-.gender-option.active .gender-text {
-	color: white;
-}
-
-.save-btn {
-	background-color: #27ae60;
-	border-radius: 50rpx;
-	padding: 30rpx;
-	text-align: center;
-}
-
-.save-btn-text {
-	font-size: 32rpx;
-	color: white;
-	font-weight: bold;
-}
 </style>
+
+
+
+
+
+

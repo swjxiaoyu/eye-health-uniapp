@@ -9,7 +9,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
- * 订单信息实体
+ * 订单实体
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
@@ -75,5 +75,17 @@ public class Order extends BaseEntity {
      * 订单备注
      */
     private String remark;
+    
+    /**
+     * 是否已评价 0-未评价 1-已评价
+     */
+    private Integer commented;
 }
+
+
+
+
+
+
+
 

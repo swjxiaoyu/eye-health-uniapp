@@ -17,32 +17,32 @@ public interface ChatHistoryService extends IService<ChatHistory> {
     void saveUserMessage(Long userId, String content, Long sessionId);
 
     /**
-     * 保存AI回复
+     * 保存AI消息
      */
     void saveAiMessage(Long userId, String content, Long sessionId);
-    
+
     /**
-     * 根据会话ID删除消息
-     */
-    void deleteBySessionId(Long sessionId);
-    
-    /**
-     * 获取用户的聊天历史记录
+     * 获取用户聊天历史
      */
     List<ChatHistory> getUserChatHistory(Long userId, int limit);
-    
+
     /**
-     * 根据会话ID获取聊天记录
+     * 获取会话聊天历史
      */
     List<ChatHistory> getSessionChatHistory(Long sessionId);
-    
+
     /**
-     * 清空用户的聊天记录
+     * 清空用户聊天历史
      */
     void clearUserChatHistory(Long userId);
-    
+
     /**
-     * 批量保存聊天记录
+     * 根据会话ID删除聊天记录
+     */
+    void deleteBySessionId(Long sessionId);
+
+    /**
+     * 保存聊天记录
      */
     void saveChatRecord(Long sessionId, String title, List<Map<String, Object>> messages, Long userId, String userName);
 }

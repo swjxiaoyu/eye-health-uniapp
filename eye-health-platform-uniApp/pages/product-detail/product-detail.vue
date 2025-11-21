@@ -329,7 +329,26 @@ const loadProductReviews = async (goodsId) => {
 		
 		// 调用后端API获取商品评价（只获取前几条，用于商品详情页展示）
 		const response = await api.goods.getReviewsByGoods(goodsId, 1, 5)
-		const reviewsList = response.data || []
+		console.log('商品评价API响应:', response)
+		
+		// 解析响应数据，兼容多种格式
+		let reviewsList = []
+		if (response && response.data) {
+			// 如果 data 是数组，直接使用
+			if (Array.isArray(response.data)) {
+				reviewsList = response.data
+			}
+			// 如果 data 是对象，尝试从 list 字段获取
+			else if (response.data.list && Array.isArray(response.data.list)) {
+				reviewsList = response.data.list
+			}
+			// 如果 data 是对象但没有 list 字段，尝试从 data 字段获取
+			else if (response.data.data && Array.isArray(response.data.data)) {
+				reviewsList = response.data.data
+			}
+		}
+		
+		console.log('解析后的评价列表:', reviewsList, '类型:', typeof reviewsList, '是否为数组:', Array.isArray(reviewsList))
 		
 		// 转换为前端需要的格式
 		product.reviews = reviewsList.map(review => ({
@@ -352,6 +371,7 @@ const loadProductReviews = async (goodsId) => {
 		console.error('加载商品评价失败:', error)
 		// 加载失败不影响其他功能，只显示空评价列表
 		product.reviews = []
+		product.reviewCount = 0
 	}
 }
 
@@ -481,11 +501,19 @@ const checkFavoriteStatus = async () => {
 		}
 		
 		const response = await api.goods.checkFavoriteStatus(product.id)
-		isFavorite.value = response.data || false
+		// 处理响应数据格式
+		if (response && response.data !== undefined) {
+			isFavorite.value = response.data === true || response.data === 1 || response.data === '1'
+		} else if (response && typeof response === 'boolean') {
+			isFavorite.value = response
+		} else {
+			isFavorite.value = false
+		}
 		console.log('收藏状态:', isFavorite.value)
 		
 	} catch (error) {
 		console.error('检查收藏状态失败:', error)
+		// 收藏状态检查失败不影响页面显示，默认为未收藏
 		isFavorite.value = false
 	}
 }
@@ -560,7 +588,14 @@ const loadProductDetail = async (productId) => {
 		
 		// 调用后端API获取产品详情
 		const response = await api.goods.getGoodsDetail(productId)
-		const productData = response.data
+		// 处理响应数据格式
+		let productData = null
+		if (response && response.data) {
+			productData = response.data
+		} else if (response && !response.data && response.id) {
+			// 如果response本身就是商品数据
+			productData = response
+		}
 		
 		if (productData) {
 		// 更新产品信息

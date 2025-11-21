@@ -1,56 +1,119 @@
 package com.eyehealth.common.config;
 
-import com.eyehealth.common.interceptor.JwtInterceptor;
+import com.eyehealth.common.context.UserContext;
+import com.eyehealth.common.util.JwtUtil;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.util.StringUtils;
+import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 /**
- * Web配置
+ * Web配置类
+ * 配置CORS和JWT拦截器
  */
 @Configuration
 public class WebConfig implements WebMvcConfigurer {
     
     @Autowired
-    private JwtInterceptor jwtInterceptor;
+    private JwtUtil jwtUtil;
     
     /**
-     * 跨域配置
+     * 配置CORS
      */
     @Override
     public void addCorsMappings(CorsRegistry registry) {
         registry.addMapping("/**")
-                // 放宽允许源以避免开发端口变化导致CORS失败
                 .allowedOriginPatterns("*")
-                // 允许的HTTP方法
-                .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS", "HEAD", "PATCH")
-                // 允许的请求头
+                .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH")
                 .allowedHeaders("*")
-                // 允许携带凭证
-                .allowCredentials(true)
-                // 预检请求的缓存时间
-                .maxAge(3600)
-                // 暴露的响应头
-                .exposedHeaders("Authorization", "Content-Type", "X-Requested-With", "accept", "Origin", "Access-Control-Request-Method", "Access-Control-Request-Headers", "X-User-Id");
+                .exposedHeaders("Cache-Control", "Content-Language", "Content-Length", "Last-Event-ID", "X-Accel-Buffering")
+                .allowCredentials(false)
+                .maxAge(3600);
     }
     
     /**
-     * 注册拦截器
+     * 配置拦截器
      */
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
-        // 通用JWT拦截器（用于前台用户）
-        registry.addInterceptor(jwtInterceptor)
-                .addPathPatterns("/**") // 拦截所有请求
+        registry.addInterceptor(new JwtInterceptor())
+                .addPathPatterns("/**")
                 .excludePathPatterns(
-                    "/api/admin/**",     // 排除后台管理接口（由AdminInterceptor处理）
-                    "/user/login",       // 排除登录接口
-                    "/user/register",    // 排除注册接口
-                    "/error",            // 排除错误页面
-                    "/favicon.ico"       // 排除favicon
+                        "/",  // 根路径
+                        "/health",  // 健康检查
+                        "/user/login",
+                        "/user/register",
+                        "/auth/**",
+                        "/banner/list",
+                        "/goods/**",
+                        "/health/**",
+                        "/upload/**",
+                        "/ai/chat-stream",
+                        "/actuator/**"
                 );
     }
+    
+    /**
+     * JWT拦截器
+     */
+    private class JwtInterceptor implements HandlerInterceptor {
+        
+        @Override
+        public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
+            // OPTIONS请求直接放行
+            if ("OPTIONS".equals(request.getMethod())) {
+                return true;
+            }
+            
+            // 获取Token
+            String token = getTokenFromRequest(request);
+            
+            if (!StringUtils.hasText(token)) {
+                // 没有Token，可能是公开接口，放行
+                return true;
+            }
+            
+            // 验证Token
+            if (!jwtUtil.validateToken(token)) {
+                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                return false;
+            }
+            
+            // 从Token中获取用户ID并设置到上下文
+            try {
+                Long userId = jwtUtil.getUserIdFromToken(token);
+                UserContext.setUserId(userId);
+            } catch (Exception e) {
+                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                return false;
+            }
+            
+            return true;
+        }
+        
+        @Override
+        public void afterCompletion(HttpServletRequest request, HttpServletResponse response, Object handler, Exception ex) {
+            // 请求完成后清除上下文
+            UserContext.clear();
+        }
+        
+        /**
+         * 从请求中获取Token
+         */
+        private String getTokenFromRequest(HttpServletRequest request) {
+            String bearerToken = request.getHeader("Authorization");
+            if (StringUtils.hasText(bearerToken) && bearerToken.startsWith("Bearer ")) {
+                return bearerToken.substring(7);
+            }
+            return null;
+        }
+    }
 }
+
+
 

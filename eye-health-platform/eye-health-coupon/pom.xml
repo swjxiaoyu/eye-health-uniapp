@@ -14,8 +14,8 @@
     <artifactId>eye-health-coupon</artifactId>
     <packaging>jar</packaging>
     <name>Eye Health Coupon</name>
-    <description>优惠券模块 - 优惠券管理、用户优惠券</description>
-    
+    <description>优惠券模块 - 优惠券管理</description>
+
     <dependencies>
         <!-- 公共模块 -->
         <dependency>
@@ -24,6 +24,13 @@
             <version>1.0.0</version>
         </dependency>
         
+        <!-- 用户模块 -->
+        <dependency>
+            <groupId>com.eyehealth</groupId>
+            <artifactId>eye-health-user</artifactId>
+            <version>1.0.0</version>
+        </dependency>
+
         <!-- Lombok -->
         <dependency>
             <groupId>org.projectlombok</groupId>
@@ -32,3 +39,5 @@
         </dependency>
     </dependencies>
 </project>
+
+

@@ -14,8 +14,8 @@
     <artifactId>eye-health-upload</artifactId>
     <packaging>jar</packaging>
     <name>Eye Health Upload</name>
-    <description>文件上传模块 - MinIO 文件上传服务</description>
-    
+    <description>上传模块 - 文件上传、MinIO</description>
+
     <dependencies>
         <!-- 公共模块 -->
         <dependency>
@@ -23,25 +23,21 @@
             <artifactId>eye-health-common</artifactId>
             <version>1.0.0</version>
         </dependency>
-        
+
+        <!-- MinIO -->
+        <dependency>
+            <groupId>io.minio</groupId>
+            <artifactId>minio</artifactId>
+            <version>8.5.7</version>
+        </dependency>
+
         <!-- Lombok -->
         <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
             <optional>true</optional>
         </dependency>
-        
-        <!-- MinIO -->
-        <dependency>
-            <groupId>io.minio</groupId>
-            <artifactId>minio</artifactId>
-        </dependency>
-        
-        <!-- Spring Web -->
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-web</artifactId>
-        </dependency>
     </dependencies>
 </project>
+
 

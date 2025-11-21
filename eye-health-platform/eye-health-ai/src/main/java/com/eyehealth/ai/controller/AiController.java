@@ -195,8 +195,34 @@ public class AiController {
 
         try {
             log.info("用户ID: {}, 用户问题: {}, Token: {}", userId, message, token != null ? "已提供" : "未提供");
-            log.info("原始消息长度: {}, 消息内容: '{}'", message.length(), message);
+            log.info("原始消息长度: {}, 消息内容: '{}'", message != null ? message.length() : 0, message);
             log.info("附带文件: {}", fileIds);
+
+            // 检查必需的服务是否已注入
+            if (chatSessionService == null) {
+                log.error("chatSessionService 未注入");
+                return Flux.just(
+                        ServerSentEvent.<String>builder("服务器配置错误：聊天会话服务未初始化")
+                                .event("error")
+                                .build()
+                );
+            }
+            if (chatHistoryService == null) {
+                log.error("chatHistoryService 未注入");
+                return Flux.just(
+                        ServerSentEvent.<String>builder("服务器配置错误：聊天历史服务未初始化")
+                                .event("error")
+                                .build()
+                );
+            }
+            if (smartAgentService == null) {
+                log.error("smartAgentService 未注入");
+                return Flux.just(
+                        ServerSentEvent.<String>builder("服务器配置错误：智能体服务未初始化")
+                                .event("error")
+                                .build()
+                );
+            }
 
             if (userId == null || message == null || message.trim().isEmpty()) {
                 return Flux.just(
@@ -213,71 +239,100 @@ public class AiController {
 
             // ===== 使用 defer 延迟执行，避免阻塞 Reactor 主线程 =====
             return Flux.defer(() -> {
-                // ===== 聊天上下文、会话处理 =====
-                ChatSession finalSession = (sessionId != null) ?
-                        chatSessionService.getById(sessionId) :
-                        chatSessionService.findExistingSession(userId, ChatSession.SESSION_TYPE_CHAT);
+                try {
+                    // ===== 聊天上下文、会话处理 =====
+                    ChatSession finalSession = (sessionId != null) ?
+                            chatSessionService.getById(sessionId) :
+                            chatSessionService.findExistingSession(userId, ChatSession.SESSION_TYPE_CHAT);
 
-                ChatSession sessionToUse = finalSession;
-                if (sessionToUse == null) {
-                    String chatTitle = generateChatTitle(trimmedMessage);
-                    if (chatTitle == null || chatTitle.trim().isEmpty()) {
-                        chatTitle = "新聊天";
-                    }
-                    sessionToUse = chatSessionService.createSession(userId, chatTitle, ChatSession.SESSION_TYPE_CHAT);
-                } else {
-                    boolean isDefaultTitle = "新聊天".equals(sessionToUse.getTitle());
-                    boolean isFirstMessage = sessionToUse.getMessageCount() == 0;
-                    if (isFirstMessage && isDefaultTitle) {
-                        String newTitle = generateChatTitle(trimmedMessage);
-                        if (newTitle != null && !newTitle.trim().isEmpty() && !"新聊天".equals(newTitle.trim())) {
-                            // 更新标题
-                            sessionToUse.setTitle(newTitle.trim());
-                            chatSessionService.updateById(sessionToUse); // 假设你用的是 MyBatis-Plus 的 updateById
-                            log.info("已更新会话 {} 标题为: {}", sessionToUse.getId(), newTitle);
+                    ChatSession sessionToUse = finalSession;
+                    if (sessionToUse == null) {
+                        String chatTitle = generateChatTitle(trimmedMessage);
+                        if (chatTitle == null || chatTitle.trim().isEmpty()) {
+                            chatTitle = "新聊天";
+                        }
+                        sessionToUse = chatSessionService.createSession(userId, chatTitle, ChatSession.SESSION_TYPE_CHAT);
+                        log.info("创建新会话: {}", sessionToUse.getId());
+                    } else {
+                        boolean isDefaultTitle = "新聊天".equals(sessionToUse.getTitle());
+                        boolean isFirstMessage = sessionToUse.getMessageCount() == 0;
+                        if (isFirstMessage && isDefaultTitle) {
+                            String newTitle = generateChatTitle(trimmedMessage);
+                            if (newTitle != null && !newTitle.trim().isEmpty() && !"新聊天".equals(newTitle.trim())) {
+                                // 更新标题
+                                sessionToUse.setTitle(newTitle.trim());
+                                chatSessionService.updateById(sessionToUse);
+                                log.info("已更新会话 {} 标题为: {}", sessionToUse.getId(), newTitle);
+                            }
                         }
                     }
-                }
 
-                chatHistoryService.saveUserMessage(userId, trimmedMessage, sessionToUse.getId());
-                chatSessionService.updateLastMessageTime(sessionToUse.getId());
-                chatSessionService.incrementMessageCount(sessionToUse.getId());
+                    chatHistoryService.saveUserMessage(userId, trimmedMessage, sessionToUse.getId());
+                    chatSessionService.updateLastMessageTime(sessionToUse.getId());
+                    chatSessionService.incrementMessageCount(sessionToUse.getId());
 
-                AtomicReference<StringBuilder> fullResponseRef = new AtomicReference<>(new StringBuilder());
-                final ChatSession sessionFinal = sessionToUse;
+                    AtomicReference<StringBuilder> fullResponseRef = new AtomicReference<>(new StringBuilder());
+                    final ChatSession sessionFinal = sessionToUse;
 
-                // ===== 调用 AI 流式服务（已返回 ServerSentEvent）=====
-                return smartAgentService.smartChatStream(trimmedMessage, userId, sessionToUse.getId(), fileUrls)
-                        .doOnNext(sse -> {
-                            // 每收到一个事件块，追加内容用于后续保存
-                            String content = sse.data(); // 提取文本内容
-                            log.debug("SSE 数据块: event={}, data={}", sse.event(), content);
-                            if ("message".equals(sse.event())) { // 只记录正常消息
-                                fullResponseRef.get().append(content);
-                            }
-                        })
-                        .doOnComplete(() -> {
-                            String fullResponse = fullResponseRef.get().toString().trim();
-                            if (!fullResponse.isEmpty()) {
+                    // ===== 调用 AI 流式服务（已返回 ServerSentEvent）=====
+                    return smartAgentService.smartChatStream(trimmedMessage, userId, sessionToUse.getId(), fileUrls)
+                            .doOnNext(sse -> {
+                                // 每收到一个事件块，追加内容用于后续保存
+                                String content = sse.data(); // 提取文本内容
+                                log.debug("SSE 数据块: event={}, data={}", sse.event(), content);
+                                if ("message".equals(sse.event())) { // 只记录正常消息
+                                    fullResponseRef.get().append(content);
+                                }
+                            })
+                            .doOnComplete(() -> {
+                                String fullResponse = fullResponseRef.get().toString().trim();
+                                if (!fullResponse.isEmpty()) {
+                                    CompletableFuture.runAsync(() -> {
+                                        try {
+                                            chatHistoryService.saveAiMessage(userId, fullResponse, sessionFinal.getId());
+                                            smartAgentService.saveToSessionContext(
+                                                    sessionFinal.getId(),
+                                                    trimmedMessage,
+                                                    fullResponse,
+                                                    null,
+                                                    null
+                                            );
+                                        } catch (Exception e) {
+                                            log.error("保存AI消息失败", e);
+                                        }
+                                    });
+                                }
+                            })
+                            .doOnError(error -> {
+                                log.error("AI流式生成错误", error);
                                 CompletableFuture.runAsync(() -> {
-                                    chatHistoryService.saveAiMessage(userId, fullResponse, sessionFinal.getId());
-                                    smartAgentService.saveToSessionContext(
-                                            sessionFinal.getId(),
-                                            trimmedMessage,
-                                            fullResponse,
-                                            null,
-                                            null
-                                    );
+                                    try {
+                                        chatHistoryService.saveAiMessage(userId, "❌ AI 生成异常：" + error.getMessage(), sessionFinal.getId());
+                                    } catch (Exception e) {
+                                        log.error("保存错误消息失败", e);
+                                    }
                                 });
-                            }
-                        })
-                        .doOnError(error -> {
-                            CompletableFuture.runAsync(() -> {
-                                chatHistoryService.saveAiMessage(userId, "❌ AI 生成异常：" + error.getMessage(), sessionFinal.getId());
+                            })
+                            .onErrorResume(throwable -> {
+                                log.error("AI流式生成异常，返回错误事件", throwable);
+                                return Flux.just(ServerSentEvent.<String>builder("❌ AI生成异常：" + throwable.getMessage())
+                                        .event("error")
+                                        .build());
                             });
-                        });
 
-            }).subscribeOn(Schedulers.boundedElastic());
+                } catch (Exception e) {
+                    log.error("处理聊天请求时发生异常", e);
+                    return Flux.just(ServerSentEvent.<String>builder("处理请求失败：" + e.getMessage())
+                            .event("error")
+                            .build());
+                }
+            }).subscribeOn(Schedulers.boundedElastic())
+                    .onErrorResume(throwable -> {
+                        log.error("Flux defer 异常", throwable);
+                        return Flux.just(ServerSentEvent.<String>builder("服务器内部错误：" + throwable.getMessage())
+                                .event("error")
+                                .build());
+                    });
 
         } catch (Exception e) {
             log.error("流式聊天异常", e);

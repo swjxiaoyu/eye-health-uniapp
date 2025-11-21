@@ -1,26 +1,24 @@
 package com.eyehealth.goods.service;
 
-import com.eyehealth.goods.vo.GoodsCategoryVO;
+import com.baomidou.mybatisplus.extension.service.IService;
+import com.eyehealth.goods.entity.GoodsCategory;
 
 import java.util.List;
 
 /**
  * 商品分类服务接口
  */
-public interface GoodsCategoryService {
+public interface GoodsCategoryService extends IService<GoodsCategory> {
     
     /**
-     * 获取所有分类
+     * 获取所有启用的分类列表
+     * @return 分类列表
      */
-    List<GoodsCategoryVO> getCategoryList();
-    
-    /**
-     * 获取一级分类
-     */
-    List<GoodsCategoryVO> getParentCategories();
-    
-    /**
-     * 根据父分类获取子分类
-     */
-    List<GoodsCategoryVO> getChildrenCategories(Long parentId);
+    List<GoodsCategory> getCategoryList();
 }
+
+
+
+
+
+

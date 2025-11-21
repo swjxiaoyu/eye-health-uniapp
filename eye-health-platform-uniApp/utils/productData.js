@@ -1,72 +1,141 @@
 /**
- * 产品数据解析工具
- * 用于解析产品验证结果数据
+ * 产品数据工具函数
+ * 用于解析和处理产品溯源数据
  */
 
 /**
- * 解析产品数据字符串
- * 格式: productId,name,manufacturer,batchNumber,productionDate,expiryDate,isValid,owner,stepName1,location1,timestamp1,operator1,notes1,...
+ * 格式化 Unix 时间戳
+ * @param {number|string} timestamp Unix 时间戳（秒）
+ * @returns {string} 格式化后的时间字符串
  */
-export function parseProductData(dataString) {
-  const parts = dataString.split(',')
+export const formatUnixTimestamp = (timestamp) => {
+  if (!timestamp) return '未知时间'
   
-  if (parts.length < 8) {
-    throw new Error('数据格式不正确，至少需要8个字段')
-  }
-  
-  // 解析基本信息
-  const productInfo = {
-    productId: parts[0],
-    productName: parts[1],
-    manufacturer: parts[2],
-    batchNumber: parts[3],
-    productionDate: parseInt(parts[4]),
-    expiryDate: parseInt(parts[5]),
-    isValid: parts[6] === 'true',
-    owner: parts[7]
-  }
-  
-  // 解析供应链步骤（每组5个字段）
-  const supplyChainSteps = []
-  const stepCount = (parts.length - 8) / 5
-  
-  for (let i = 0; i < stepCount; i++) {
-    const startIndex = 8 + (i * 5)
-    supplyChainSteps.push({
-      stepName: parts[startIndex],
-      location: parts[startIndex + 1],
-      timestamp: parseInt(parts[startIndex + 2]),
-      operator: parts[startIndex + 3],
-      notes: parts[startIndex + 4]
+  try {
+    // 如果是字符串，转换为数字
+    const ts = typeof timestamp === 'string' ? parseInt(timestamp) : timestamp
+    
+    // 如果是毫秒时间戳，转换为秒
+    const seconds = ts > 10000000000 ? Math.floor(ts / 1000) : ts
+    
+    const date = new Date(seconds * 1000)
+    
+    // 格式化为中文日期时间
+    return date.toLocaleString('zh-CN', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit'
     })
+  } catch (error) {
+    console.error('格式化时间戳失败:', error)
+    return '未知时间'
   }
+}
+
+/**
+ * 解析产品数据
+ * @param {any} data 原始产品数据
+ * @returns {object} 解析后的产品信息
+ */
+export const parseProductData = (data) => {
+  if (!data) {
+    return {
+      productId: '',
+      productName: '未知产品',
+      productionDate: '未知',
+      batchNumber: '',
+      manufacturer: '未知',
+      isVerified: false
+    }
+  }
+  
+  try {
+    // 如果数据是字符串，尝试解析为 JSON
+    let productInfo = data
+    if (typeof data === 'string') {
+      try {
+        productInfo = JSON.parse(data)
+      } catch (e) {
+        // 如果不是 JSON，直接使用字符串
+        productInfo = { productName: data }
+      }
+    }
+    
+    return {
+      productId: productInfo.productId || productInfo.id || '',
+      productName: productInfo.productName || productInfo.name || '未知产品',
+      productionDate: productInfo.productionDate 
+        ? formatUnixTimestamp(productInfo.productionDate) 
+        : (productInfo.productionDate || '未知'),
+      batchNumber: productInfo.batchNumber || productInfo.batch || '',
+      manufacturer: productInfo.manufacturer || productInfo.factory || '未知',
+      isVerified: productInfo.isVerified !== false // 默认为 true
+    }
+  } catch (error) {
+    console.error('解析产品数据失败:', error)
+    return {
+      productId: '',
+      productName: '未知产品',
+      productionDate: '未知',
+      batchNumber: '',
+      manufacturer: '未知',
+      isVerified: false
+    }
+  }
+}
+
+/**
+ * 解析示例数据（用于测试）
+ * @returns {object} 示例产品信息和供应链数据
+ */
+export const parseExampleData = () => {
+  const now = Math.floor(Date.now() / 1000)
+  const oneMonthAgo = now - 30 * 24 * 60 * 60
+  const twoWeeksAgo = now - 14 * 24 * 60 * 60
+  const oneWeekAgo = now - 7 * 24 * 60 * 60
   
   return {
-    productInfo,
-    supplyChainSteps
+    productInfo: {
+      productId: 'PROD001',
+      productName: '护眼蓝光眼镜',
+      productionDate: oneMonthAgo,
+      batchNumber: 'BATCH-2024-001',
+      manufacturer: '眼健康科技有限公司',
+      isVerified: true
+    },
+    supplyChainSteps: [
+      {
+        stepName: '原材料采购',
+        location: '深圳',
+        timestamp: oneMonthAgo,
+        operator: '供应商A',
+        notes: '采购优质镜片材料'
+      },
+      {
+        stepName: '生产制造',
+        location: '东莞工厂',
+        timestamp: twoWeeksAgo,
+        operator: '生产部门',
+        notes: '完成镜框和镜片组装'
+      },
+      {
+        stepName: '质量检测',
+        location: '质检中心',
+        timestamp: oneWeekAgo,
+        operator: '质检部门',
+        notes: '通过所有质量检测标准'
+      },
+      {
+        stepName: '包装发货',
+        location: '仓库',
+        timestamp: now - 3 * 24 * 60 * 60,
+        operator: '物流部门',
+        notes: '完成包装并准备发货'
+      }
+    ]
   }
-}
-
-/**
- * 格式化Unix时间戳为日期字符串
- */
-export function formatUnixTimestamp(timestamp) {
-  const date = new Date(timestamp * 1000)
-  return date.toLocaleString('zh-CN', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit'
-  })
-}
-
-/**
- * 解析示例数据并返回格式化的结果
- */
-export function parseExampleData() {
-  const dataString = `PROD001,叶黄素护眼胶囊,健康制药有限公司,BATCH-2025-001,1761378558,1792914558,true,0x2a1a0f3E9FE021b7C838c3B66f5588c22165b8F9,原料采购,健康制药有限公司原料基地,1761378597,采购员张三,原料采购完成，天然叶黄素提取，护眼效果显著,生产制造,健康制药有限公司生产车间,1761378603,生产主管李四,生产制造完成，天然叶黄素提取，护眼效果显著,质量检测,健康制药有限公司质检中心,1761378609,质检员王五,质量检测完成，天然叶黄素提取，护眼效果显著,包装入库,健康制药有限公司仓库,1761378615,仓管员赵六,包装入库完成，天然叶黄素提取，护眼效果显著,出厂检验,健康制药有限公司质检部门,1761378621,质检主管钱七,出厂检验完成，天然叶黄素提取，护眼效果显著`
-  
-  return parseProductData(dataString)
 }
 

@@ -9,39 +9,36 @@ import java.math.BigDecimal;
  */
 @Data
 public class GoodsQueryDTO {
-    
+
     /**
-     * 商品名称
+     * 商品名称（模糊查询）
      */
     private String name;
-    
+
     /**
      * 分类ID
      */
     private Long categoryId;
-    
+
     /**
-     * 最小价格
+     * 最低价格
      */
     private BigDecimal minPrice;
-    
+
     /**
-     * 最大价格
+     * 最高价格
      */
     private BigDecimal maxPrice;
-    
+
     /**
-     * 状态
+     * 状态 0-下架 1-上架
      */
     private Integer status;
-    
-    /**
-     * 排序字段
-     */
-    private String orderBy;
-    
-    /**
-     * 排序方向
-     */
-    private String orderDirection;
 }
+
+
+
+
+
+
+

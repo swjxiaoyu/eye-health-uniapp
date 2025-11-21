@@ -10,3 +10,10 @@ import org.apache.ibatis.annotations.Mapper;
 @Mapper
 public interface EyeHealthAnalysisMapper extends BaseMapper<EyeHealthAnalysis> {
 }
+
+
+
+
+
+
+

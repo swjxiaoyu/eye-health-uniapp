@@ -1,91 +1,69 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.eyehealth.order.mapper.ShoppingCartMapper">
-
-    <!-- 结果映射 -->
-    <resultMap id="BaseResultMap" type="com.eyehealth.order.entity.ShoppingCart">
-        <id column="id" property="id" jdbcType="BIGINT"/>
-        <result column="user_id" property="userId" jdbcType="BIGINT"/>
-        <result column="goods_id" property="goodsId" jdbcType="BIGINT"/>
-        <result column="quantity" property="quantity" jdbcType="INTEGER"/>
-        <result column="created_time" property="createdTime" jdbcType="TIMESTAMP"/>
-        <result column="updated_time" property="updatedTime" jdbcType="TIMESTAMP"/>
+    
+    <resultMap id="ShoppingCartWithGoodsMap" type="com.eyehealth.order.entity.ShoppingCart">
+        <id column="id" property="id"/>
+        <result column="user_id" property="userId"/>
+        <result column="goods_id" property="goodsId"/>
+        <result column="quantity" property="quantity"/>
+        <result column="created_time" property="createdTime"/>
+        <result column="updated_time" property="updatedTime"/>
+        <result column="deleted" property="deleted"/>
+        <!-- 扩展字段，用于存储商品信息（通过关联查询获取） -->
+        <result column="goods_name" property="goodsName"/>
+        <result column="goods_price" property="goodsPrice"/>
+        <result column="goods_image" property="goodsImage"/>
     </resultMap>
-
-    <!-- 基础字段 -->
-    <sql id="Base_Column_List">
-        id, user_id, goods_id, quantity, created_time, updated_time
-    </sql>
-
-    <!-- 根据用户ID查询购物车列表 -->
-    <select id="selectByUserId" resultMap="BaseResultMap">
+    
+    <!-- 根据用户ID查询购物车列表（包含商品信息） -->
+    <select id="selectCartListWithGoods" resultMap="ShoppingCartWithGoodsMap">
         SELECT 
-        <include refid="Base_Column_List"/>
-        FROM shopping_cart
-        WHERE user_id = #{userId}
-        ORDER BY created_time DESC
+            sc.id,
+            sc.user_id,
+            sc.goods_id,
+            sc.quantity,
+            sc.created_time,
+            sc.updated_time,
+            sc.deleted,
+            g.name as goods_name,
+            g.price as goods_price,
+            CASE 
+                WHEN g.images IS NOT NULL AND g.images != '' 
+                THEN JSON_EXTRACT(g.images, '$[0]')
+                ELSE NULL
+            END as goods_image
+        FROM shopping_cart sc
+        LEFT JOIN goods_info g ON sc.goods_id = g.id AND g.deleted = 0
+        WHERE sc.user_id = #{userId}
+          AND sc.deleted = 0
+        ORDER BY sc.created_time DESC
     </select>
-
-    <!-- 根据用户ID和商品ID查询购物车项 -->
-    <select id="selectByUserIdAndGoodsId" resultMap="BaseResultMap">
+    
+    <!-- 根据用户ID和商品ID查询购物车 -->
+    <select id="selectByUserIdAndGoodsId" resultMap="ShoppingCartWithGoodsMap">
         SELECT 
-        <include refid="Base_Column_List"/>
-        FROM shopping_cart
-        WHERE user_id = #{userId}
-        AND goods_id = #{goodsId}
+            sc.id,
+            sc.user_id,
+            sc.goods_id,
+            sc.quantity,
+            sc.created_time,
+            sc.updated_time,
+            sc.deleted,
+            g.name as goods_name,
+            g.price as goods_price,
+            CASE 
+                WHEN g.images IS NOT NULL AND g.images != '' 
+                THEN JSON_EXTRACT(g.images, '$[0]')
+                ELSE NULL
+            END as goods_image
+        FROM shopping_cart sc
+        LEFT JOIN goods_info g ON sc.goods_id = g.id AND g.deleted = 0
+        WHERE sc.user_id = #{userId}
+          AND sc.goods_id = #{goodsId}
+          AND sc.deleted = 0
         LIMIT 1
     </select>
-
-    <!-- 根据用户ID和商品ID查询购物车项（包括已删除的记录） -->
-    <select id="selectByUserIdAndGoodsIdIncludeDeleted" resultMap="BaseResultMap">
-        SELECT 
-        <include refid="Base_Column_List"/>
-        FROM shopping_cart
-        WHERE user_id = #{userId}
-        AND goods_id = #{goodsId}
-        LIMIT 1
-    </select>
-
-    <!-- 插入购物车项 -->
-    <insert id="insert" parameterType="com.eyehealth.order.entity.ShoppingCart" useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO shopping_cart (
-            user_id,
-            goods_id,
-            quantity,
-            created_time,
-            updated_time
-        ) VALUES (
-            #{userId},
-            #{goodsId},
-            #{quantity},
-            #{createdTime},
-            #{updatedTime}
-        )
-    </insert>
-
-    <!-- 更新购物车项 -->
-    <update id="updateById" parameterType="com.eyehealth.order.entity.ShoppingCart">
-        UPDATE shopping_cart
-        SET 
-            quantity = #{quantity},
-            updated_time = #{updatedTime}
-        WHERE id = #{id}
-    </update>
-
-    <!-- 批量更新购物车项 -->
-    <update id="updateBatchByIds" parameterType="java.util.List">
-        <foreach collection="list" item="item" separator=";">
-            UPDATE shopping_cart
-            SET 
-                quantity = #{item.quantity},
-                updated_time = #{item.updatedTime}
-            WHERE id = #{item.id}
-        </foreach>
-    </update>
-
-    <!-- 根据ID删除购物车项 -->
-    <delete id="deleteById">
-        DELETE FROM shopping_cart WHERE id = #{id}
-    </delete>
-
+    
 </mapper>
+

@@ -27,5 +27,20 @@ public class ShoppingCart extends BaseEntity {
      * 数量
      */
     private Integer quantity;
+    
+    /**
+     * 商品名称（关联查询字段，不映射到数据库）
+     */
+    private transient String goodsName;
+    
+    /**
+     * 商品价格（关联查询字段，不映射到数据库）
+     */
+    private transient java.math.BigDecimal goodsPrice;
+    
+    /**
+     * 商品图片（关联查询字段，不映射到数据库）
+     */
+    private transient String goodsImage;
 }
 

@@ -1,13 +1,14 @@
 <template>
-	<view class="countdown-wrapper" v-if="countdown > 0">
-		<view class="countdown-box">
-			<text class="countdown-icon">⏰</text>
-			<text class="countdown-text">剩余 {{ formatTime(countdown) }}</text>
+	<view class="countdown-container">
+		<view class="countdown-content">
+			<view class="countdown-icon">
+				<text class="icon">⏰</text>
+			</view>
+			<view class="countdown-info">
+				<text class="countdown-title">订单即将超时</text>
+				<text class="countdown-text">请在 {{ displayTime }} 内完成支付</text>
+			</view>
 		</view>
-	</view>
-	<view class="timeout-box" v-else-if="!orderCancelled">
-		<text class="timeout-icon">⚠️</text>
-		<text class="timeout-text">订单已超时</text>
 	</view>
 </template>
 
@@ -15,69 +16,98 @@
 import { ref, onMounted, onUnmounted } from 'vue'
 
 const props = defineProps({
+	// 订单创建时间（时间戳，毫秒或秒）
 	createdTime: {
-		type: String,
+		type: [Number, String],
 		required: true
+	},
+	// 超时时间（分钟），默认30分钟
+	timeoutMinutes: {
+		type: Number,
+		default: 30
 	}
 })
 
-const countdown = ref(0)
-const orderCancelled = ref(false)
-let countdownTimer = null
+const emit = defineEmits(['timeout'])
 
-// 格式化时间显示
+const displayTime = ref('00:00:00')
+let timer = null
+
+// 格式化时间
 const formatTime = (seconds) => {
-	const minutes = Math.floor(seconds / 60)
+	if (seconds <= 0) {
+		return '00:00:00'
+	}
+	
+	const hours = Math.floor(seconds / 3600)
+	const minutes = Math.floor((seconds % 3600) / 60)
 	const secs = seconds % 60
-	return `${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`
+	
+	return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(secs).padStart(2, '0')}`
 }
 
 // 计算剩余时间
 const calculateRemainingTime = () => {
 	try {
-		const createdTime = new Date(props.createdTime).getTime()
-		const now = new Date().getTime()
-		const elapsed = Math.floor((now - createdTime) / 1000) // 已过时间（秒）
-		const remaining = 30 * 60 - elapsed // 剩余时间（30分钟）
+		// 获取订单创建时间
+		let createdTimestamp = props.createdTime
 		
-		return remaining > 0 ? remaining : 0
+		// 如果是字符串，转换为数字
+		if (typeof createdTimestamp === 'string') {
+			createdTimestamp = parseInt(createdTimestamp)
+		}
+		
+		// 如果是秒级时间戳，转换为毫秒
+		if (createdTimestamp < 10000000000) {
+			createdTimestamp = createdTimestamp * 1000
+		}
+		
+		const createdTime = new Date(createdTimestamp)
+		const now = new Date()
+		
+		// 计算超时时间（创建时间 + 超时分钟数）
+		const timeoutTime = new Date(createdTime.getTime() + props.timeoutMinutes * 60 * 1000)
+		
+		// 计算剩余时间（秒）
+		const remainingSeconds = Math.floor((timeoutTime - now) / 1000)
+		
+		if (remainingSeconds <= 0) {
+			// 已超时
+			displayTime.value = '00:00:00'
+			emit('timeout')
+			if (timer) {
+				clearInterval(timer)
+				timer = null
+			}
+			return
+		}
+		
+		// 更新显示时间
+		displayTime.value = formatTime(remainingSeconds)
 	} catch (error) {
 		console.error('计算剩余时间失败:', error)
-		return 0
+		displayTime.value = '00:00:00'
 	}
 }
 
-// 开始倒计时
+// 启动倒计时
 const startCountdown = () => {
-	const remaining = calculateRemainingTime()
-	countdown.value = remaining
+	// 立即计算一次
+	calculateRemainingTime()
 	
-	if (remaining <= 0) {
-		orderCancelled.value = true
-		return
-	}
-	
-	countdownTimer = setInterval(() => {
-		countdown.value--
-		
-		if (countdown.value <= 0) {
-			clearInterval(countdownTimer)
-			orderCancelled.value = true
-			// 触发超时事件
-			emit('timeout')
-		}
+	// 每秒更新一次
+	timer = setInterval(() => {
+		calculateRemainingTime()
 	}, 1000)
 }
 
 // 停止倒计时
 const stopCountdown = () => {
-	if (countdownTimer) {
-		clearInterval(countdownTimer)
-		countdownTimer = null
+	if (timer) {
+		clearInterval(timer)
+		timer = null
 	}
 }
-
-const emit = defineEmits(['timeout'])
 
 onMounted(() => {
 	startCountdown()
@@ -89,48 +119,61 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-.countdown-wrapper {
-	margin-bottom: 10rpx;
+.countdown-container {
+	background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+	border-radius: 16rpx;
+	padding: 30rpx;
+	margin: 20rpx 0;
+	box-shadow: 0 4rpx 12rpx rgba(255, 107, 107, 0.3);
 }
 
-.countdown-box {
-	background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
-	border-radius: 10rpx;
-	padding: 15rpx 20rpx;
+.countdown-content {
 	display: flex;
 	align-items: center;
-	justify-content: center;
+	gap: 20rpx;
 }
 
 .countdown-icon {
-	font-size: 28rpx;
-	margin-right: 10rpx;
-}
-
-.countdown-text {
-	color: white;
-	font-size: 26rpx;
-	font-weight: bold;
-}
-
-.timeout-box {
-	background-color: #ff3b30;
-	border-radius: 10rpx;
-	padding: 15rpx 20rpx;
+	width: 80rpx;
+	height: 80rpx;
+	background-color: rgba(255, 255, 255, 0.2);
+	border-radius: 50%;
 	display: flex;
 	align-items: center;
 	justify-content: center;
+	flex-shrink: 0;
 }
 
-.timeout-icon {
-	font-size: 28rpx;
-	margin-right: 10rpx;
+.countdown-icon .icon {
+	font-size: 48rpx;
 }
 
-.timeout-text {
-	color: white;
-	font-size: 26rpx;
+.countdown-info {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	gap: 8rpx;
+}
+
+.countdown-title {
+	font-size: 32rpx;
 	font-weight: bold;
+	color: #ffffff;
+}
+
+.countdown-text {
+	font-size: 28rpx;
+	color: rgba(255, 255, 255, 0.9);
+}
+
+.countdown-text .time {
+	font-weight: bold;
+	font-size: 32rpx;
+	color: #ffffff;
 }
 </style>
+
+
+
+
 

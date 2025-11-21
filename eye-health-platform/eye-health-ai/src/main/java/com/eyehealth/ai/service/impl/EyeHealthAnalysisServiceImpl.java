@@ -557,20 +557,40 @@ public class EyeHealthAnalysisServiceImpl extends ServiceImpl<EyeHealthAnalysisM
     /**
      * 计算平均视力
      */
-    private double calculateAverageVision(BigDecimal leftEyeVision, BigDecimal rightEyeVision) {
-        if (leftEyeVision == null && rightEyeVision == null) {
+    private double calculateAverageVision(String leftEyeVision, String rightEyeVision) {
+        if ((leftEyeVision == null || leftEyeVision.trim().isEmpty()) && 
+            (rightEyeVision == null || rightEyeVision.trim().isEmpty())) {
             return 1.0; // 默认视力
         }
         
-        if (leftEyeVision == null) {
-            return rightEyeVision.doubleValue();
+        double left = 1.0;
+        double right = 1.0;
+        
+        try {
+            if (leftEyeVision != null && !leftEyeVision.trim().isEmpty()) {
+                left = Double.parseDouble(leftEyeVision.trim());
+            }
+        } catch (NumberFormatException e) {
+            log.warn("无法解析左眼视力值: {}", leftEyeVision);
         }
         
-        if (rightEyeVision == null) {
-            return leftEyeVision.doubleValue();
+        try {
+            if (rightEyeVision != null && !rightEyeVision.trim().isEmpty()) {
+                right = Double.parseDouble(rightEyeVision.trim());
+            }
+        } catch (NumberFormatException e) {
+            log.warn("无法解析右眼视力值: {}", rightEyeVision);
         }
         
-        return (leftEyeVision.doubleValue() + rightEyeVision.doubleValue()) / 2.0;
+        if (leftEyeVision == null || leftEyeVision.trim().isEmpty()) {
+            return right;
+        }
+        
+        if (rightEyeVision == null || rightEyeVision.trim().isEmpty()) {
+            return left;
+        }
+        
+        return (left + right) / 2.0;
     }
     
     /**

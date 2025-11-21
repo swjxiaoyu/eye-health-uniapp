@@ -8,6 +8,29 @@
 			}
 		},
 		{
+			"path": "pages/index/index-minimal",
+			"style": {
+				"navigationBarTitleText": "EyeHealth",
+				"navigationStyle": "custom"
+			}
+		},
+		{
+			"path": "pages/blank/blank",
+			"style": {
+				"navigationBarTitleText": "测试",
+				"navigationBarBackgroundColor": "#ffffff",
+				"navigationBarTextStyle": "black"
+			}
+		},
+		{
+			"path": "pages/test/test",
+			"style": {
+				"navigationBarTitleText": "测试",
+				"navigationBarBackgroundColor": "#ffffff",
+				"navigationBarTextStyle": "black"
+			}
+		},
+		{
 			"path": "pages/mall/mall",
 			"style": {
 				"navigationBarTitleText": "商城",
@@ -227,6 +250,14 @@
 			"path": "pages/account-settings/account-settings",
 			"style": {
 				"navigationBarTitleText": "账户设置",
+				"navigationBarBackgroundColor": "#ffffff",
+				"navigationBarTextStyle": "black"
+			}
+		},
+		{
+			"path": "pages/api-settings/api-settings",
+			"style": {
+				"navigationBarTitleText": "API 配置",
 				"navigationBarBackgroundColor": "#ffffff",
 				"navigationBarTextStyle": "black"
 			}

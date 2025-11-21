@@ -14,8 +14,8 @@
     <artifactId>eye-health-health</artifactId>
     <packaging>jar</packaging>
     <name>Eye Health Health</name>
-    <description>健康档案模块 - 健康档案、视力检测</description>
-    
+    <description>健康模块 - 健康档案、区块链</description>
+
     <dependencies>
         <!-- 公共模块 -->
         <dependency>
@@ -30,12 +30,13 @@
             <artifactId>eye-health-user</artifactId>
             <version>1.0.0</version>
         </dependency>
-        
-        <!-- Lombok -->
-        <dependency>
-            <groupId>org.projectlombok</groupId>
-            <artifactId>lombok</artifactId>
-            <optional>true</optional>
-        </dependency>
     </dependencies>
 </project>
+
+
+
+
+
+
+
+

@@ -2,253 +2,108 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.eyehealth.goods.mapper.GoodsMapper">
 
-    <!-- 商品结果映射 -->
     <resultMap id="BaseResultMap" type="com.eyehealth.goods.entity.Goods">
-        <id column="id" property="id" jdbcType="BIGINT"/>
-        <result column="name" property="name" jdbcType="VARCHAR"/>
-        <result column="category_id" property="categoryId" jdbcType="BIGINT"/>
-        <result column="price" property="price" jdbcType="DECIMAL"/>
-        <result column="original_price" property="originalPrice" jdbcType="DECIMAL"/>
-        <result column="stock" property="stock" jdbcType="INTEGER"/>
-        <result column="sales" property="sales" jdbcType="INTEGER"/>
-        <result column="description" property="description" jdbcType="VARCHAR"/>
-        <result column="images" property="images" jdbcType="VARCHAR"/>
-        <result column="specifications" property="specifications" jdbcType="VARCHAR"/>
-        <result column="usage_method" property="usageMethod" jdbcType="VARCHAR"/>
-        <result column="precautions" property="precautions" jdbcType="VARCHAR"/>
-        <result column="trace_code" property="traceCode" jdbcType="VARCHAR"/>
-        <result column="status" property="status" jdbcType="INTEGER"/>
-        <result column="product_id" property="productId" jdbcType="VARCHAR"/>
-        <result column="manufacturer" property="manufacturer" jdbcType="VARCHAR"/>
-        <result column="batch_number" property="batchNumber" jdbcType="VARCHAR"/>
-        <result column="production_date" property="productionDate" jdbcType="BIGINT"/>
-        <result column="expiry_date" property="expiryDate" jdbcType="BIGINT"/>
-        <result column="blockchain_tx_hash" property="blockchainTxHash" jdbcType="VARCHAR"/>
-        <result column="blockchain_registered" property="blockchainRegistered" jdbcType="INTEGER"/>
-        <result column="created_time" property="createdTime" jdbcType="TIMESTAMP"/>
-        <result column="updated_time" property="updatedTime" jdbcType="TIMESTAMP"/>
-        <result column="deleted" property="deleted" jdbcType="INTEGER"/>
+        <id column="id" property="id"/>
+        <result column="name" property="name"/>
+        <result column="category_id" property="categoryId"/>
+        <result column="price" property="price"/>
+        <result column="original_price" property="originalPrice"/>
+        <result column="stock" property="stock"/>
+        <result column="sales" property="sales"/>
+        <result column="description" property="description"/>
+        <result column="images" property="images"/>
+        <result column="specifications" property="specifications"/>
+        <result column="usage_method" property="usageMethod"/>
+        <result column="precautions" property="precautions"/>
+        <result column="trace_code" property="traceCode"/>
+        <result column="status" property="status"/>
+        <result column="product_id" property="productId"/>
+        <result column="manufacturer" property="manufacturer"/>
+        <result column="batch_number" property="batchNumber"/>
+        <result column="production_date" property="productionDate"/>
+        <result column="expiry_date" property="expiryDate"/>
+        <result column="blockchain_tx_hash" property="blockchainTxHash"/>
+        <result column="blockchain_registered" property="blockchainRegistered"/>
+        <result column="created_time" property="createdTime"/>
+        <result column="updated_time" property="updatedTime"/>
+        <result column="deleted" property="deleted"/>
     </resultMap>
 
-    <!-- 根据ID查询商品 -->
-    <select id="selectById" parameterType="java.lang.Long" resultMap="BaseResultMap">
-        SELECT * FROM goods_info 
-        WHERE id = #{id} AND deleted = 0
-    </select>
-    
-    <!-- 根据产品ID（区块链产品ID）查询商品 -->
-    <select id="selectByProductId" parameterType="java.lang.String" resultMap="BaseResultMap">
-        SELECT * FROM goods_info 
-        WHERE product_id = #{productId} AND deleted = 0
-        LIMIT 1
-    </select>
-
-    <!-- 分页查询商品列表 -->
+    <!-- 查询商品列表 -->
     <select id="selectGoodsList" resultMap="BaseResultMap">
-        SELECT * FROM goods_info 
-        WHERE deleted = 0
-        <if test="queryDTO.status != null">
-            AND status = #{queryDTO.status}
-        </if>
-        <if test="queryDTO.name != null and queryDTO.name != ''">
-            AND name LIKE CONCAT('%', #{queryDTO.name}, '%')
-        </if>
-        <if test="queryDTO.categoryId != null">
-            AND category_id = #{queryDTO.categoryId}
-        </if>
-        <if test="queryDTO.minPrice != null">
-            AND price >= #{queryDTO.minPrice}
-        </if>
-        <if test="queryDTO.maxPrice != null">
-            AND price &lt;= #{queryDTO.maxPrice}
-        </if>
-        <choose>
-            <when test="queryDTO.orderBy == 'price'">
-                <if test="queryDTO.orderDirection == 'asc'">
-                    ORDER BY price ASC
-                </if>
-                <if test="queryDTO.orderDirection == 'desc'">
-                    ORDER BY price DESC
-                </if>
-            </when>
-            <when test="queryDTO.orderBy == 'sales'">
-                ORDER BY sales DESC
-            </when>
-            <otherwise>
-                ORDER BY created_time DESC
-            </otherwise>
-        </choose>
+        SELECT * FROM goods_info
+        <where>
+            deleted = 0
+            <if test="queryDTO.status != null">
+                AND status = #{queryDTO.status}
+            </if>
+            <if test="queryDTO.categoryId != null">
+                AND category_id = #{queryDTO.categoryId}
+            </if>
+            <if test="queryDTO.name != null and queryDTO.name != ''">
+                AND name LIKE CONCAT('%', #{queryDTO.name}, '%')
+            </if>
+            <if test="queryDTO.minPrice != null">
+                AND price &gt;= #{queryDTO.minPrice}
+            </if>
+            <if test="queryDTO.maxPrice != null">
+                AND price &lt;= #{queryDTO.maxPrice}
+            </if>
+        </where>
+        ORDER BY created_time DESC
         LIMIT #{offset}, #{size}
-    </select>
-
-    <!-- 统计商品总数（与列表条件保持一致） -->
-    <select id="countGoods" resultType="int">
-        SELECT COUNT(1) FROM goods_info
-        WHERE deleted = 0
-        <if test="queryDTO.status != null">
-            AND status = #{queryDTO.status}
-        </if>
-        <if test="queryDTO.name != null and queryDTO.name != ''">
-            AND name LIKE CONCAT('%', #{queryDTO.name}, '%')
-        </if>
-        <if test="queryDTO.categoryId != null">
-            AND category_id = #{queryDTO.categoryId}
-        </if>
-        <if test="queryDTO.minPrice != null">
-            AND price &gt;= #{queryDTO.minPrice}
-        </if>
-        <if test="queryDTO.maxPrice != null">
-            AND price &lt;= #{queryDTO.maxPrice}
-        </if>
     </select>
 
     <!-- 查询推荐商品 -->
     <select id="selectRecommendGoods" resultMap="BaseResultMap">
-        SELECT * FROM goods_info 
-        WHERE status = 1 AND deleted = 0
-        ORDER BY sales DESC
+        SELECT * FROM goods_info
+        WHERE deleted = 0 AND status = 1
+        ORDER BY sales DESC, created_time DESC
         LIMIT #{limit}
     </select>
 
     <!-- 搜索商品 -->
     <select id="searchGoods" resultMap="BaseResultMap">
-        SELECT * FROM goods_info 
+        SELECT * FROM goods_info
         WHERE deleted = 0 AND status = 1
-        AND (name LIKE CONCAT('%', #{keyword}, '%') 
-             OR description LIKE CONCAT('%', #{keyword}, '%'))
-        ORDER BY sales DESC
+        <if test="keyword != null and keyword != ''">
+            AND (name LIKE CONCAT('%', #{keyword}, '%')
+            OR description LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+        ORDER BY sales DESC, created_time DESC
         LIMIT #{offset}, #{size}
     </select>
 
     <!-- 根据分类查询商品 -->
     <select id="selectByCategory" resultMap="BaseResultMap">
-        SELECT * FROM goods_info 
-        WHERE category_id = #{categoryId} 
-        AND status = 1 AND deleted = 0
-        ORDER BY created_time DESC
+        SELECT * FROM goods_info
+        WHERE deleted = 0 AND status = 1
+        <if test="categoryId != null">
+            AND category_id = #{categoryId}
+        </if>
+        ORDER BY sales DESC, created_time DESC
         LIMIT #{offset}, #{size}
     </select>
 
     <!-- 更新商品销量 -->
     <update id="updateSales">
-        UPDATE goods_info 
+        UPDATE goods_info
         SET sales = sales + #{quantity},
             updated_time = NOW()
-        WHERE id = #{goodsId} 
-        AND deleted = 0
+        WHERE id = #{goodsId} AND deleted = 0
     </update>
 
     <!-- 根据ID列表查询商品 -->
     <select id="selectByIds" resultMap="BaseResultMap">
-        SELECT * FROM goods_info 
+        SELECT * FROM goods_info
         WHERE deleted = 0
         AND id IN
-        <foreach collection="ids" item="id" open="(" separator="," close=")">
+        <foreach collection="goodsIds" item="id" open="(" separator="," close=")">
             #{id}
         </foreach>
         ORDER BY created_time DESC
     </select>
 
-    <!-- 管理端：全量商品总数 -->
-    <select id="countAll" resultType="int">
-        SELECT COUNT(1) FROM goods_info WHERE deleted = 0
-    </select>
-
-    <!-- 新增商品 -->
-    <insert id="insert" parameterType="com.eyehealth.goods.entity.Goods" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
-        INSERT INTO goods_info (
-            name, category_id, price, original_price, stock, sales,
-            description, images, specifications, usage_method, precautions,
-            trace_code, status
-            <if test="productId != null">, product_id</if>
-            <if test="manufacturer != null">, manufacturer</if>
-            <if test="batchNumber != null">, batch_number</if>
-            <if test="productionDate != null">, production_date</if>
-            <if test="expiryDate != null">, expiry_date</if>
-            <if test="blockchainTxHash != null">, blockchain_tx_hash</if>
-            <if test="blockchainRegistered != null">, blockchain_registered</if>
-            , created_time, updated_time, deleted
-        ) VALUES (
-            #{name}, #{categoryId}, #{price}, #{originalPrice}, #{stock}, #{sales},
-            #{description}, #{images}, #{specifications}, #{usageMethod}, #{precautions},
-            #{traceCode}, #{status}
-            <if test="productId != null">, #{productId}</if>
-            <if test="manufacturer != null">, #{manufacturer}</if>
-            <if test="batchNumber != null">, #{batchNumber}</if>
-            <if test="productionDate != null">, #{productionDate}</if>
-            <if test="expiryDate != null">, #{expiryDate}</if>
-            <if test="blockchainTxHash != null">, #{blockchainTxHash}</if>
-            <if test="blockchainRegistered != null">, #{blockchainRegistered}</if>
-            , NOW(), NOW(), 0
-        )
-    </insert>
-
-    <!-- 更新商品 -->
-    <update id="updateById" parameterType="com.eyehealth.goods.entity.Goods">
-        UPDATE goods_info
-        <set>
-            <if test="name != null">name = #{name},</if>
-            <if test="categoryId != null">category_id = #{categoryId},</if>
-            <if test="price != null">price = #{price},</if>
-            <if test="originalPrice != null">original_price = #{originalPrice},</if>
-            <if test="stock != null">stock = #{stock},</if>
-            <if test="sales != null">sales = #{sales},</if>
-            <if test="description != null">description = #{description},</if>
-            <if test="images != null">images = #{images},</if>
-            <if test="specifications != null">specifications = #{specifications},</if>
-            <if test="usageMethod != null">usage_method = #{usageMethod},</if>
-            <if test="precautions != null">precautions = #{precautions},</if>
-            <if test="traceCode != null">trace_code = #{traceCode},</if>
-            <if test="status != null">status = #{status},</if>
-            <if test="productId != null">product_id = #{productId},</if>
-            <if test="manufacturer != null">manufacturer = #{manufacturer},</if>
-            <if test="batchNumber != null">batch_number = #{batchNumber},</if>
-            <if test="productionDate != null">production_date = #{productionDate},</if>
-            <if test="expiryDate != null">expiry_date = #{expiryDate},</if>
-            <if test="blockchainTxHash != null">blockchain_tx_hash = #{blockchainTxHash},</if>
-            <if test="blockchainRegistered != null">blockchain_registered = #{blockchainRegistered},</if>
-            updated_time = NOW()
-        </set>
-        WHERE id = #{id} AND deleted = 0
-    </update>
-
-    <!-- 逻辑删除商品 -->
-    <update id="deleteById">
-        UPDATE goods_info SET deleted = 1, updated_time = NOW() WHERE id = #{id}
-    </update>
-
-    <!-- 库存预警商品数（库存小于指定数量） -->
-    <select id="countLowStock" resultType="int">
-        SELECT COUNT(1) FROM goods_info
-        WHERE deleted = 0
-          AND status = 1
-          AND stock &lt; #{threshold}
-    </select>
-
-    <!-- 热门商品TOP N（按销量） -->
-    <select id="selectTopSalesGoods" resultMap="BaseResultMap">
-        SELECT * FROM goods_info
-        WHERE deleted = 0 AND status = 1
-        ORDER BY sales DESC
-        LIMIT #{limit}
-    </select>
-
-    <!-- 商品分类销售统计 -->
-    <select id="selectCategorySalesStats" resultType="java.util.HashMap">
-        SELECT 
-            g.category_id as categoryId,
-            COALESCE(gc.name, CONCAT('分类', g.category_id)) as categoryName,
-            COUNT(DISTINCT g.id) as goodsCount,
-            COALESCE(SUM(g.sales), 0) as totalSales,
-            COALESCE(SUM(og.total_price), 0) as totalRevenue
-        FROM goods_info g
-        LEFT JOIN goods_category gc ON g.category_id = gc.id AND gc.deleted = 0
-        LEFT JOIN order_goods og ON g.id = og.goods_id 
-            AND og.order_id IN (SELECT id FROM order_info WHERE status IN (2,3,4) AND deleted = 0)
-        WHERE g.deleted = 0 AND g.status = 1
-        GROUP BY g.category_id, gc.name
-        HAVING totalSales > 0 OR totalRevenue > 0 OR goodsCount > 0
-        ORDER BY totalSales DESC, totalRevenue DESC
-    </select>
-
 </mapper>
+
+

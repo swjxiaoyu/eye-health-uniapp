@@ -385,7 +385,28 @@ const loadProducts = async () => {
 		console.log('商品列表请求参数:', params)
 		
 		const response = await api.goods.getGoodsList(params)
-		const rawData = response.data || []
+		console.log('商品列表响应:', response)
+		console.log('response.data 类型:', typeof response.data, '是否为数组:', Array.isArray(response.data))
+		console.log('response.data 内容:', JSON.stringify(response.data))
+		
+		// 后端返回的数据结构：{ code: 200, data: { list: [...] } }
+		let rawData = []
+		if (response && response.data) {
+			// 如果 data 是数组，直接使用
+			if (Array.isArray(response.data)) {
+				rawData = response.data
+			}
+			// 如果 data 是对象，检查是否有 list 字段
+			else if (response.data.list && Array.isArray(response.data.list)) {
+				rawData = response.data.list
+			}
+			// 如果 data 是对象，检查是否有 data 字段
+			else if (response.data.data && Array.isArray(response.data.data)) {
+				rawData = response.data.data
+			}
+		}
+		
+		console.log('解析后的商品列表:', rawData, '数量:', rawData.length)
 		
 		// 处理商品数据，添加缺失的字段
 		products.value = rawData.map(product => ({
@@ -415,19 +436,57 @@ const loadProducts = async () => {
 const loadCategories = async () => {
 	try {
 		const response = await api.goods.getGoodsCategories()
-		const categoryList = response.data || []
+		console.log('分类API响应:', response)
+		console.log('response 类型:', typeof response, '是否为数组:', Array.isArray(response))
+		console.log('response 内容:', JSON.stringify(response))
+		
+		// 后端返回的数据结构可能是：
+		// 1. { code: 200, data: [...] } - 直接数组
+		// 2. { code: 200, data: { list: [...] } } - 对象包含list
+		// 3. { code: 200, data: { data: [...] } } - 嵌套data
+		// 4. 或者 response 本身就是数组（如果api.js已经解析过）
+		let categoryList = []
+		
+		// 如果 response 本身就是数组
+		if (Array.isArray(response)) {
+			categoryList = response
+		}
+		// 如果 response 有 data 字段
+		else if (response && response.data) {
+			// 如果 data 是数组，直接使用
+			if (Array.isArray(response.data)) {
+				categoryList = response.data
+			}
+			// 如果 data 是对象，检查是否有 list 字段
+			else if (response.data.list && Array.isArray(response.data.list)) {
+				categoryList = response.data.list
+			}
+			// 如果 data 是对象，检查是否有 data 字段
+			else if (response.data.data && Array.isArray(response.data.data)) {
+				categoryList = response.data.data
+			}
+		}
+		
+		console.log('解析后的分类列表:', categoryList, '数量:', categoryList.length)
 		
 		// 添加"全部"选项
-		categories.value = [
-			{ id: 0, name: '全部' },
-			...categoryList.map(cat => ({
-				id: cat.id,
-				name: cat.name
-			}))
-		]
+		if (categoryList && categoryList.length > 0) {
+			categories.value = [
+				{ id: 0, name: '全部' },
+				...categoryList.map(cat => ({
+					id: cat.id,
+					name: cat.name
+				}))
+			]
+		} else {
+			// 如果没有数据，至少显示"全部"选项
+			categories.value = [{ id: 0, name: '全部' }]
+		}
 		
 	} catch (error) {
 		console.error('加载分类失败:', error)
+		// 如果加载失败，至少显示"全部"选项
+		categories.value = [{ id: 0, name: '全部' }]
 	}
 }
 
@@ -539,26 +598,10 @@ const handleTouchEnd = (e) => {
 // 图片加载处理
 const handleImageLoad = (e) => {
 	try {
-		const img = e.target
-		console.log('图片加载成功:', img.src)
-		
-		// 获取图片的父容器
-		const wrapper = e.currentTarget?.parentElement || img.parentElement
-		if (wrapper) {
-			// 查找占位符
-			const placeholder = wrapper.querySelector('.image-placeholder')
-			if (placeholder) {
-				// 淡出占位符
-				placeholder.style.opacity = '0'
-				setTimeout(() => {
-					placeholder.style.display = 'none'
-				}, 300)
-			}
-			// 确保图片显示
-			if (img) {
-				img.style.opacity = '1'
-			}
-		}
+		// UniApp中，事件对象可能不包含target，直接记录成功即可
+		const imgSrc = e?.detail?.src || e?.target?.src || 'unknown'
+		console.log('图片加载成功:', imgSrc)
+		// UniApp的image组件不支持直接操作DOM，这里只记录日志
 	} catch (error) {
 		console.error('图片加载处理失败:', error)
 	}
@@ -567,23 +610,11 @@ const handleImageLoad = (e) => {
 // 图片加载失败处理
 const handleImageError = (e) => {
 	try {
-		const img = e.target
-		console.error('图片加载失败:', img.src)
-		
-		// 尝试使用默认图片
-		if (img.src && !img.src.includes('default-product.jpg')) {
-			img.src = '/static/images/default-product.jpg'
-		}
-		
-		// 显示占位符
-		const wrapper = img.parentElement
-		if (wrapper) {
-			const placeholder = wrapper.querySelector('.image-placeholder')
-			if (placeholder) {
-				placeholder.style.display = 'flex'
-				placeholder.style.opacity = '1'
-			}
-		}
+		// UniApp中，事件对象可能不包含target，直接记录失败即可
+		const imgSrc = e?.detail?.src || e?.target?.src || 'unknown'
+		console.warn('图片加载失败:', imgSrc)
+		// UniApp的image组件不支持直接修改src，这里只记录日志
+		// 如果需要显示默认图片，应该在模板中使用条件渲染
 	} catch (error) {
 		console.error('图片错误处理失败:', error)
 	}
@@ -643,20 +674,38 @@ const loadMore = async () => {
 
 // 生命周期
 onMounted(async () => {
-	// 加载分类数据
-	await loadCategories()
-	
-	// 加载商品数据
-	await loadProducts()
-	
-	// 加载购物车数量
-	await loadCartCount()
-	
-	// 监听购物车数量变化事件
-	uni.$on('cartCountChanged', () => {
-		console.log('商品页面收到购物车数量变化事件，重新加载购物车数量')
-		loadCartCount()
-	})
+	try {
+		// 加载分类数据
+		await loadCategories().catch(err => {
+			console.error('加载分类失败:', err)
+		})
+		
+		// 加载商品数据
+		await loadProducts().catch(err => {
+			console.error('加载商品失败:', err)
+		})
+		
+		// 加载购物车数量
+		await loadCartCount().catch(err => {
+			console.error('加载购物车数量失败:', err)
+		})
+		
+		// 监听购物车数量变化事件
+		uni.$on('cartCountChanged', () => {
+			console.log('商品页面收到购物车数量变化事件，重新加载购物车数量')
+			loadCartCount().catch(err => {
+				console.error('重新加载购物车数量失败:', err)
+			})
+		})
+	} catch (error) {
+		console.error('商城页面初始化失败:', error)
+		// 即使初始化失败，也要确保页面能显示
+		uni.showToast({
+			title: '页面加载异常，请重试',
+			icon: 'none',
+			duration: 2000
+		})
+	}
 })
 
 onUnmounted(() => {

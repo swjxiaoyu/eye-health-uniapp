@@ -15,7 +15,7 @@
     <packaging>jar</packaging>
     <name>Eye Health Order</name>
     <description>订单模块 - 订单管理、购物车</description>
-    
+
     <dependencies>
         <!-- 公共模块 -->
         <dependency>
@@ -37,7 +37,7 @@
             <artifactId>eye-health-user</artifactId>
             <version>1.0.0</version>
         </dependency>
-        
+
         <!-- Lombok -->
         <dependency>
             <groupId>org.projectlombok</groupId>
@@ -46,3 +46,5 @@
         </dependency>
     </dependencies>
 </project>
+
+

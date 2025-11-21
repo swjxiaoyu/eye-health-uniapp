@@ -1,6 +1,7 @@
 package com.eyehealth.coupon.service;
 
-import com.eyehealth.coupon.vo.CouponVO;
+import com.eyehealth.coupon.entity.Coupon;
+import com.eyehealth.coupon.entity.UserCoupon;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -13,25 +14,28 @@ public interface CouponService {
     /**
      * 获取可领取的优惠券列表
      */
-    List<CouponVO> getAvailableCoupons(Long userId);
+    List<Coupon> getAvailableCoupons();
     
     /**
      * 获取用户优惠券列表
      */
-    List<CouponVO> getUserCoupons(Long userId, Integer status);
-    
-    /**
-     * 领取优惠券
-     */
-    CouponVO receiveCoupon(Long userId, Long couponId);
+    List<UserCoupon> getUserCoupons(Long userId, Integer status);
     
     /**
      * 获取用户可用的优惠券（用于订单）
      */
-    List<CouponVO> getAvailableUserCoupons(Long userId, BigDecimal amount);
+    List<UserCoupon> getAvailableUserCoupons(Long userId, BigDecimal amount);
     
     /**
-     * 使用优惠券
+     * 领取优惠券
      */
-    void useCoupon(Long userId, Long couponId, Long orderId);
+    UserCoupon receiveCoupon(Long userId, Long couponId);
 }
+
+
+
+
+
+
+
+

@@ -225,12 +225,17 @@ public class UserServiceImpl implements UserService {
         }
         
         // 验证旧密码
-        if (!BCrypt.checkpw(oldPassword, user.getPassword())) {
+        if (StrUtil.isNotBlank(user.getPassword()) && !BCrypt.checkpw(oldPassword, user.getPassword())) {
             throw new BusinessException("原密码错误");
         }
         
+        // 验证新密码长度
+        if (newPassword.length() < 6 || newPassword.length() > 20) {
+            throw new BusinessException("新密码长度必须在6-20位之间");
+        }
+        
         // 更新密码
-        user.setPassword(BCrypt.hashpw(newPassword, BCrypt.gensalt()));
+        user.setPassword(BCrypt.hashpw(newPassword));
         user.setUpdatedTime(LocalDateTime.now());
         
         userMapper.updateById(user);

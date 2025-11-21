@@ -1,5 +1,10 @@
 <template>
 	<view class="container">
+		<!-- 返回按钮 -->
+		<view class="back-button" @click="handleBack">
+			<component :is="renderIcon(ArrowLeft, 24, '#333')" class="back-icon" />
+		</view>
+		
 		<!-- 登录表单 -->
 		<view class="login-form">
 			<view class="form-header">
@@ -290,7 +295,8 @@ import { api } from '../../utils/api.js'
 import { loginWithWallet } from '../../utils/wallet-auth.js'
 import { walletStore } from '../../utils/wallet-store.js'
 // ElementPlus 图标
-import { User, Lock, Check, InfoFilled, Connection, Unlock, Plus, Download } from '@element-plus/icons-vue'
+import { User, Lock, Check, InfoFilled, Connection, Unlock, Plus, Download, ArrowLeft } from '@element-plus/icons-vue'
+
 
 // 图标渲染函数
 const renderIcon = (IconComponent, size = 28, color = '#333') => {
@@ -424,23 +430,34 @@ const handleLogin = async () => {
 		// 调用后端登录API
 		const response = await api.user.login({
 			username: loginForm.username.trim(),
-			password: loginForm.password.trim(),
-			rememberMe: loginForm.rememberMe
+			password: loginForm.password.trim()
 		})
 		
 		// 保存token
 		const token = response.data
+		if (!token) {
+			throw new Error('登录失败：未获取到token')
+		}
+		
 		uni.setStorageSync('token', token)
 		
 		// 获取用户信息
-		const userInfoResponse = await api.user.getUserInfo()
-		const userInfo = userInfoResponse.data
-		
-		// 保存用户信息
-		uni.setStorageSync('userInfo', userInfo)
+		try {
+			const userInfoResponse = await api.user.getUserInfo()
+			if (userInfoResponse && userInfoResponse.data) {
+				const userInfo = userInfoResponse.data
+				// 保存用户信息
+				uni.setStorageSync('userInfo', userInfo)
+			}
+		} catch (userInfoError) {
+			console.warn('获取用户信息失败，但登录成功:', userInfoError)
+			// 即使获取用户信息失败，也认为登录成功
+		}
 		
 		if (loginForm.rememberMe) {
 			uni.setStorageSync('rememberMe', true)
+		} else {
+			uni.removeStorageSync('rememberMe')
 		}
 		
 		uni.showToast({
@@ -457,17 +474,24 @@ const handleLogin = async () => {
 		console.error('登录失败:', error)
 		
 		// 显示错误信息
-		const errorMessage = error.message || '登录失败，请重试'
+		let errorMessage = error.message || '登录失败，请重试'
+		
+		// 处理常见的错误信息
+		if (errorMessage.includes('用户不存在')) {
+			errors.username = '用户不存在'
+			loginForm.password = ''
+		} else if (errorMessage.includes('密码错误')) {
+			errors.password = '密码错误'
+			loginForm.password = ''
+		} else if (errorMessage.includes('已被禁用')) {
+			errorMessage = '账户已被禁用，请联系管理员'
+		}
+		
 		uni.showToast({
 			title: errorMessage,
 			icon: 'none',
 			duration: 3000
 		})
-		
-		// 如果是用户名或密码错误，清空密码
-		if (errorMessage.includes('用户不存在') || errorMessage.includes('密码错误')) {
-			loginForm.password = ''
-		}
 		
 	} finally {
 		isLoading.value = false
@@ -700,6 +724,31 @@ const viewTermsOfService = () => {
 	})
 }
 
+// 返回处理
+const handleBack = () => {
+	const pages = getCurrentPages()
+	// 如果页面栈中有多个页面，返回上一页
+	if (pages.length > 1) {
+		uni.navigateBack({
+			delta: 1,
+			success: () => {
+				console.log('返回上一页成功')
+			},
+			fail: (err) => {
+				console.error('返回上一页失败:', err)
+				// 如果返回失败，跳转到首页
+				navigation.switchTab('/pages/index/index')
+			}
+		})
+	} else {
+		// 如果没有上一页，跳转到首页
+		navigation.switchTab('/pages/index/index')
+	}
+}
+
+// 注意：H5环境不支持onBackPress，用户可以通过点击返回按钮返回
+// 在App和MP环境中，物理返回键会触发浏览器的返回行为，用户可以通过返回按钮手动返回
+
 // 生命周期
 onMounted(() => {
 	// 检查是否记住登录状态
@@ -723,6 +772,35 @@ onMounted(() => {
 	padding-top: 0;
 	padding-bottom: 40rpx;
 	position: relative;
+}
+
+/* 返回按钮 */
+.back-button {
+	position: fixed;
+	top: 60rpx;
+	left: 30rpx;
+	width: 64rpx;
+	height: 64rpx;
+	background-color: rgba(255, 255, 255, 0.9);
+	border-radius: 50%;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.1);
+	z-index: 1000;
+	cursor: pointer;
+	transition: all 0.3s ease;
+}
+
+.back-button:active {
+	transform: scale(0.95);
+	background-color: rgba(255, 255, 255, 1);
+}
+
+.back-icon {
+	display: flex;
+	align-items: center;
+	justify-content: center;
 }
 
 .container::before {
