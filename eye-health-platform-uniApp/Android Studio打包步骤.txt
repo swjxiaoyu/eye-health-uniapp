@@ -1,0 +1,36 @@
+========================================
+Android Studio 打包步骤（简化版）
+========================================
+
+第一步：在 HBuilderX 中导出 Android 项目
+----------------------------------------
+1. 打开 HBuilderX
+2. 打开项目：文件 → 打开目录 → eye-health-platform-uniApp
+3. 导出：
+   发行 → 原生 App-本地打包 → 生成本地打包 App 资源
+   选择 Android 平台
+   导出到：unpackage/android（或您指定的目录）
+   点击"生成"
+
+第二步：在 Android Studio 中打开
+----------------------------------------
+1. 打开 Android Studio
+2. File → Open → 选择导出的 Android 项目目录
+3. 等待 Gradle 同步完成
+
+第三步：构建 APK
+----------------------------------------
+方式一（图形界面）：
+Build → Build Bundle(s) / APK(s) → Build APK(s)
+
+方式二（命令行）：
+在项目根目录执行：gradlew assembleRelease
+
+第四步：找到 APK
+----------------------------------------
+位置：app/build/outputs/apk/release/app-release.apk
+
+========================================
+
+
+

@@ -1,0 +1,43 @@
+========================================
+Android Studio 运行应用指南
+========================================
+
+方式一：直接运行到设备/模拟器（推荐）
+----------------------------------------
+1. 连接 Android 设备或启动模拟器
+   - USB 连接手机，开启 USB 调试
+   - 或：Tools → Device Manager → 创建/启动模拟器
+
+2. 在 Android Studio 中：
+   - 点击顶部工具栏的绿色"运行"按钮（▶️）
+   - 或按快捷键：Shift + F10
+   - 或：Run → Run 'app'
+
+3. 选择运行目标：
+   - 选择已连接的设备或模拟器
+   - 点击 OK
+
+4. 等待构建和安装完成，应用会自动启动
+
+方式二：安装已生成的 APK
+----------------------------------------
+1. 找到 APK 文件：
+   app/build/outputs/apk/release/app-release.apk
+   或
+   app/build/outputs/apk/debug/app-debug.apk
+
+2. 安装到设备：
+   方式 A：直接传输到手机安装
+   方式 B：使用 adb 命令：
+      adb install app-release.apk
+
+方式三：使用 Gradle 命令运行
+----------------------------------------
+在 Terminal 中执行：
+gradlew installRelease    # 安装 Release 版本
+gradlew installDebug      # 安装 Debug 版本
+
+========================================
+
+
+
