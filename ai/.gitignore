@@ -1,0 +1,69 @@
+# 通用
+.DS_Store
+*.log
+*.tmp
+*.swp
+*~
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+.venv
+*.egg-info/
+dist/
+build/
+
+# Node.js
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnp
+.pnp.js
+dist/
+.vite/
+.env.local
+.env.*.local
+
+# Java
+target/
+.classpath
+.project
+.settings/
+*.iml
+.idea/
+
+# Docker
+.dockerignore
+
+# 数据文件
+*.jpg
+*.jpeg
+*.png
+*.mp4
+data/
+models/
+checkpoints/
+
+# 环境变量
+.env
+.env.local
+*.env
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+Thumbs.db
+.DS_Store
+
+

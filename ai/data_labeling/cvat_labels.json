@@ -1,0 +1,66 @@
+{
+  "version": "1.0",
+  "labels": [
+    {
+      "id": 0,
+      "name": "landmarks",
+      "color": "#00ff00",
+      "attributes": [],
+      "type": "points",
+      "description": "眼部关键点标注"
+    },
+    {
+      "id": 1,
+      "name": "dark_circle",
+      "color": "#8b4513",
+      "attributes": [
+        {
+          "id": 0,
+          "name": "severity",
+          "input_type": "select",
+          "default_value": "mild",
+          "values": ["mild", "moderate", "severe"],
+          "description": "黑眼圈严重程度"
+        }
+      ],
+      "type": "polygon",
+      "description": "黑眼圈区域标注"
+    },
+    {
+      "id": 2,
+      "name": "eye_bag",
+      "color": "#ffb6c1",
+      "attributes": [
+        {
+          "id": 0,
+          "name": "severity",
+          "input_type": "select",
+          "default_value": "mild",
+          "values": ["mild", "moderate", "severe"],
+          "description": "眼袋严重程度"
+        }
+      ],
+      "type": "polygon",
+      "description": "眼袋区域标注"
+    },
+    {
+      "id": 3,
+      "name": "conjunctiva_red",
+      "color": "#ff0000",
+      "attributes": [
+        {
+          "id": 0,
+          "name": "severity",
+          "input_type": "select",
+          "default_value": "mild",
+          "values": ["mild", "moderate", "severe"],
+          "description": "红血丝严重程度"
+        }
+      ],
+      "type": "polygon",
+      "description": "结膜红血丝区域标注"
+    }
+  ]
+}
+
+

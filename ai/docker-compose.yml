@@ -1,0 +1,94 @@
+services:
+  # MinIO (S3 模拟存储)
+  minio:
+    image: minio/minio:latest
+    container_name: eye-health-minio
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    command: server /data --console-address ":9001"
+    volumes:
+      - minio_data:/data
+    networks:
+      - eye-health-network
+
+  # AI 微服务
+  ai-service:
+    build:
+      context: ./ai_service
+      dockerfile: Dockerfile
+    container_name: eye-health-ai
+    ports:
+      - "8000:8000"
+    environment:
+      - ENV=production
+      - LOG_LEVEL=INFO
+    volumes:
+      - ./ai_service:/app
+      - ai_models:/app/models
+    networks:
+      - eye-health-network
+    depends_on:
+      - minio
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # 后端网关
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: eye-health-backend
+    ports:
+      - "8080:8080"
+    environment:
+      - SPRING_PROFILES_ACTIVE=prod
+      - AI_SERVICE_URL=http://ai-service:8000
+      - MINIO_ENDPOINT=http://minio:9000
+      - MINIO_ACCESS_KEY=minioadmin
+      - MINIO_SECRET_KEY=minioadmin
+    volumes:
+      - ./backend:/app
+    networks:
+      - eye-health-network
+    depends_on:
+      - ai-service
+      - minio
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # 前端应用
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: eye-health-frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - VITE_API_BASE_URL=http://localhost:8080
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    networks:
+      - eye-health-network
+    depends_on:
+      - backend
+
+networks:
+  eye-health-network:
+    driver: bridge
+
+volumes:
+  minio_data:
+  ai_models:
+
